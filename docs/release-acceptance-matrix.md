@@ -20,6 +20,12 @@ Use this matrix for final production release decisions.
 - Not confirmed: public production TLS/header/browser smoke (the available fetch tool could not reach the URLs), regional/legal approval for `iad1`, DDoS/WAF plan coverage, DNSSEC, production cron/log/alert delivery, deployment approvals and current build/scan evidence.
 - No production setting or deployment was changed. These observations do not pass any blocking gate. Decision remains **NO-GO**.
 
+## Update 2026-12-02 — DNSSEC audit
+
+- Read-only public DNS checks found no `DS` answer for `closeflowapp.de` via `1.1.1.1` and `8.8.8.8`; the earlier direct `.de` authoritative lookup also returned no DS, and the IONOS child nameserver returned no DNSKEY.
+- The domain uses IONOS standard nameservers. IONOS lists `.de` as DNSSEC-compatible, but requires DNS Pro or Domain Guard and disabled Secondary DNS. Those account prerequisites are not verified.
+- DNSSEC remains open. No DNS setting was changed; enable only after account prerequisites are confirmed, then validate DS/DNSKEY/RRSIG and successful validation from independent resolvers. Decision remains **NO-GO**.
+
 ## Update 2026-12-02 — Local release and security checks
 
 - Passed: `npm run lint:tenancy` after allowlisting the self-only membership lookup in `/api/me/security-status`; the lookup is restricted to the authenticated `user.id` and only feeds that user's MFA gate.
