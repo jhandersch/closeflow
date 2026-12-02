@@ -7,6 +7,7 @@ const migrationUrl = new URL(
   import.meta.url,
 );
 const routeUrl = new URL("../src/lib/supabase/route.ts", import.meta.url);
+const recoveryUrl = new URL("../src/app/api/security/mfa/recover/route.ts", import.meta.url);
 
 test("privileged AAL2 requires the matching live Supabase auth session", async () => {
   const migration = await readFile(migrationUrl, "utf8");
@@ -23,4 +24,15 @@ test("HTTP AAL2 check fails closed when active-session validation errors", async
   const route = await readFile(routeUrl, "utf8");
   assert.match(route, /supabase\.rpc\("has_active_aal2_session"\)/);
   assert.match(route, /!error && activeSession === true[\s\S]*?:\s*"aal1"/);
+});
+
+test("MFA recovery globally revokes sessions after resetting factors", async () => {
+  const recovery = await readFile(recoveryUrl, "utf8");
+  assert.match(recovery, /admin\.auth\.admin\.signOut\(accessToken, "global"\)/);
+  assert.match(recovery, /stage: "session_revoke"/);
+  assert.ok(
+    recovery.indexOf('admin.auth.admin.signOut(accessToken, "global")') <
+      recovery.indexOf('await recordRecoveryEvent(user.id, "mfa.recovery.completed"'),
+    "recovery completion must be recorded only after the session revocation attempt",
+  );
 });

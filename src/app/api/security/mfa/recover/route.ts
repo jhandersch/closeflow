@@ -112,6 +112,43 @@ export async function POST(request: Request) {
     }
   }
 
+  // Factor deletion alone does not revoke already-issued access JWTs. Revoke
+  // every Supabase session for this user so active-session RLS gates also reject
+  // stale AAL2 tokens immediately after recovery.
+  const authorization = request.headers.get("authorization") ?? request.headers.get("Authorization");
+  const bearerToken = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
+  let accessToken = bearerToken;
+  if (!accessToken) {
+    const { data: { session } } = await supabase.auth.getSession();
+    accessToken = session?.access_token ?? null;
+  }
+  if (!accessToken) {
+    await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "session_revoke" });
+    return NextResponse.json(
+      { error: "MFA factors were reset, but active sessions could not be revoked. Contact support." },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
+  try {
+    const { error: revokeError } = await admin.auth.admin.signOut(accessToken, "global");
+    if (revokeError && ![401, 403, 404].includes(revokeError.status ?? 0)) {
+      console.error("MFA SESSION REVOCATION ERROR:", revokeError.message);
+      await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "session_revoke" });
+      return NextResponse.json(
+        { error: "MFA factors were reset, but active sessions could not be revoked. Contact support." },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+  } catch (revokeError) {
+    console.error("MFA SESSION REVOCATION ERROR:", revokeError);
+    await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "session_revoke" });
+    return NextResponse.json(
+      { error: "MFA factors were reset, but active sessions could not be revoked. Contact support." },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
+
   await recordRecoveryEvent(user.id, "mfa.recovery.completed", {
     factors_reset: factorsData.factors.length,
   });
