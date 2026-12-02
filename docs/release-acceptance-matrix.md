@@ -26,6 +26,11 @@ Use this matrix for final production release decisions.
 - The domain uses IONOS standard nameservers. IONOS lists `.de` as DNSSEC-compatible, but requires DNS Pro or Domain Guard and disabled Secondary DNS. Those account prerequisites are not verified.
 - DNSSEC remains open. No DNS setting was changed; enable only after account prerequisites are confirmed, then validate DS/DNSKEY/RRSIG and successful validation from independent resolvers. Decision remains **NO-GO**.
 
+## Update 2026-12-02 — Local DAST image pull
+
+- Retried the pinned ZAP 2.17.1 image pull to run the passive scan locally. Docker reported the bulk of its layers as already present, then made no further progress for more than two minutes; the pull was canceled before any scanner container started.
+- No scan report was produced, and no application or production data was changed. Control 06.07 remains open pending a successful scan and report triage; the first remote CI scan also requires a PR or push to `main`.
+
 ## Update 2026-12-02 — Local release and security checks
 
 - Passed: `npm run lint:tenancy` after allowlisting the self-only membership lookup in `/api/me/security-status`; the lookup is restricted to the authenticated `user.id` and only feeds that user's MFA gate.
