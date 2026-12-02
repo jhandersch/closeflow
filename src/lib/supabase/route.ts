@@ -84,7 +84,14 @@ export async function getRequestAal(request: RouteRequest, supabase: Awaited<Ret
         return "aal1";
     }
     const payload = decodeJwtPayload(token);
-    return payload?.aal === "aal2"
+    if (payload?.aal !== "aal2") {
+        return "aal1";
+    }
+    // Supabase access JWTs remain verifiable until exp after sign-out or MFA
+    // recovery. Check the JWT's session_id against auth.sessions through a
+    // narrowly scoped database function; any RPC failure denies AAL2.
+    const { data: activeSession, error } = await supabase.rpc("has_active_aal2_session");
+    return !error && activeSession === true
         ? "aal2"
         : "aal1";
 }

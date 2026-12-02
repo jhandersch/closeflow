@@ -22,7 +22,8 @@ const unavailableRateLimitResult = (): RateLimitResult => ({
     resetAt: Date.now() + 60 * 1000,
 });
 
-// Per-instance fallback, used only when the shared limiter is unavailable.
+// Per-instance fallback for non-production only. Production callers fail closed
+// when the shared limiter is unavailable so serverless instances cannot bypass limits.
 export function rateLimit(key: string, options: RateLimitOptions): RateLimitResult {
     const now = Date.now();
     const existing = store.get(key);
@@ -55,8 +56,9 @@ export function rateLimit(key: string, options: RateLimitOptions): RateLimitResu
 
 /**
  * Shared limiter backed by Postgres (works across serverless instances).
- * Falls back to the in-memory limiter if the database call fails, so an
- * outage of the limiter never blocks legitimate traffic.
+ * Uses the in-memory limiter only outside production. In production, a missing
+ * or unavailable shared limiter fails closed so limits remain consistent across
+ * serverless instances.
  */
 export async function checkRateLimit(key: string, options: RateLimitOptions): Promise<RateLimitResult> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

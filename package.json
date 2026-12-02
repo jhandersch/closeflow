@@ -23,7 +23,7 @@
     "test:usage-quota": "node --experimental-strip-types --test tests/usage-quota.test.mjs",
     "test:workspace-auth": "node --experimental-strip-types --test tests/workspace-auth.test.mjs",
     "test:mfa-recovery": "node --test tests/mfa-recovery.test.mjs",
-    "test:auth-session-security": "node --test tests/auth-session-security.test.mjs",
+    "test:auth-session-security": "node --test tests/auth-session-security.test.mjs tests/active-session-mfa.contract.test.mjs",
     "test:security-error-contract": "node --test tests/security-error-contract.test.mjs",
     "test:session-timeout": "node --test tests/session-timeout.test.mjs",
     "test:invite-email-confirmation": "node --test tests/invite-email-confirmation.test.mjs",
@@ -90,7 +90,11 @@
     "test:local-delete-rpc": "node tests/local-delete-account-rpc.mjs",
     "test:preview-smoke": "node tests/preview-smoke.mjs",
     "test:local-stripe-routes": "node tests/local-stripe-routes-authz.mjs",
-    "test:local-stripe-webhook": "node tests/local-stripe-webhook-integration.mjs"
+    "test:local-stripe-webhook": "node tests/local-stripe-webhook-integration.mjs",
+    "test:local-privileged-security-migrations": "node tests/local-privileged-security-migrations.test.mjs",
+    "test:local-cron-auth": "node tests/local-cron-auth.mjs",
+    "test:cron-notification-failure-contract": "node --test tests/cron-notification-failure-contract.test.mjs",
+    "test:local-privileged-mfa": "node tests/local-privileged-mfa-routes.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

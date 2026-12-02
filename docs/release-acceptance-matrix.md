@@ -2,6 +2,41 @@
 
 Use this matrix for final production release decisions.
 
+## Update 2026-12-02 — MFA session revocation gap
+
+- A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.
+- Added migration `20261202100000_require_active_session_for_privileged_access.sql` and an API AAL2 check that fails closed. Locally applied migration and passed tests for active/revoked/mismatched session claims, 20 workspace-scoped tables, 35 public-table leak checks, and static API contracts.
+- The Windows build generated all 109 pages in a temporary single-worker/worker-thread mode; `tsc --noEmit` passed separately and that temporary build config was removed. The prescribed `verify:release` command still encounters Windows `spawn EPERM` in Next's page/type worker. The Linux-container retry could not download Next SWC.
+- The HTTP recovery integration test could not complete because local Supabase containers reported `unhealthy` and loopback ports were unavailable. Recovery session revocation is therefore not yet verified end-to-end. Migration is not deployed to production. Release remains **NO-GO**.
+
+## Update 2026-12-02 — Vercel read-only check
+
+- Confirmed through the Vercel connector: one Production deployment is `READY` from `main` at commit `704b1f32701a54b74c6823538daec41bd8ed9f98`; its function region is `iad1`.
+- Confirmed: `closeflowapp.de`, `www.closeflowapp.de`, and `closeflow-green.vercel.app` are verified project domains; Vercel configures an HTTP 308 redirect from the apex to `www`.
+- Confirmed: no custom Vercel firewall config is active (`configured: false`); default firewall applies. Vercel SSO protects deployment URLs except custom domains; Trusted IP and password protection are disabled.
+- Not confirmed: public production TLS/header/browser smoke (the available fetch tool could not reach the URLs), regional/legal approval for `iad1`, DDoS/WAF plan coverage, DNSSEC, production cron/log/alert delivery, deployment approvals and current build/scan evidence.
+- No production setting or deployment was changed. These observations do not pass any blocking gate. Decision remains **NO-GO**.
+
+## Update 2026-12-02 — Local release and security checks
+
+- Passed: `npm run lint:tenancy` after allowlisting the self-only membership lookup in `/api/me/security-status`; the lookup is restricted to the authenticated `user.id` and only feeds that user's MFA gate.
+- Passed after the dependency fix: `npm run lint` in the Node 24 Linux container with 0 errors and 126 warnings. Two newly introduced unused-variable warnings were removed before the run; the remaining warnings are existing project warnings and are not counted as resolved.
+- Passed: `tsc --noEmit`.
+- Passed: 14/14 selected security contracts using `node --test --test-isolation=none` (API auth/cache, calendar and abuse limits, cron authentication/failure handling, MFA recovery, RLS grants, storage/realtime, GitHub Actions pinning). This mode avoids the Windows worker-spawn `EPERM` seen with default Node test isolation.
+- Passed: `npm run verify:release` after a read-only network-enabled build retry fetched the existing Manrope and Space Grotesk font assets from `fonts.googleapis.com`; the tenancy guard, optimized production build, TypeScript build phase, and 109 generated pages all completed. This proves the current local source builds; it does not prove that these changes are deployed to Vercel.
+- Re-run after the `cross-spawn` lockfile fix: `npm run verify:release` passed in the Node 24 Linux container with the repository mounted read-only and isolated build output; tenancy guard, optimized Next.js build, TypeScript check, and 109 static pages passed.
+- Passed after package-lock update: all 52 Unit/Security scripts from `.github/workflows/ci.yml` in the official Node 24 Linux container with normal test worker isolation. The first Windows run could not spawn Node test workers (`EPERM`) and did not execute those tests; the Linux run passed all 52.
+- Passed: full `npm audit` after upgrading transitive development dependency `cross-spawn` from 7.0.6 to 7.1.2 (0 vulnerabilities); the CI production dependency audit (`--omit=dev --audit-level=high`) also reports 0 vulnerabilities. License check passed for 88 production packages, and CycloneDX SBOM generation produced 82 components.
+- Passed locally on loopback: roles/workspace (14), MFA/privileged migrations (7), RLS cross-tenant matrix (20 workspace tables), RLS leak check (33/33 fixture tables; 35/35 meaningful table checks), Stripe webhook (10), Stripe route authorization (15), MFA recovery (3), Cron auth (8 unauthorized requests), account deletion RPC (3), onboarding/account deletion (15), duplicate lead RPC (5), legacy API ACL (40 grants), lead import/export (13), customer import concurrency (4), and import limits (5). The tests used synthetic `.invalid` accounts; transacted RLS checks rolled back and HTTP fixture scripts clean up. No remote DB was used.
+- Remaining: production/staging negative RLS, real provider/webhook delivery, legal/privacy approvals, production backup/restore, external DAST/pentest, and monitoring window. No production change or live payment was made.
+- Decision remains **NO-GO**: the local build and local test gates now pass; target-system integration, provider and privacy evidence, restore proof, independent DAST/pentest, the observation window, and formal release sign-off remain open.
+
+## Update 2026-12-02 — Stripe provider check
+
+- The connected Stripe account list contains one `CloseFlow` account and it is test mode (`livemode: false`). Per user direction, Stripe Live setup is deferred until the company exists; no live account or credentials are expected before then.
+- A read-only list of classic webhook endpoints in that test account returned 0 endpoints; the V2 event-destination list also returned 0.
+- No Stripe mutations, test payments, or live requests were made. Production webhook, live keys/prices, event delivery/replay, and payment/refund smoke remain unverified and block commercial billing/go-live; they are intentionally deferred until company formation. The current NO-GO also has independent security, privacy, provider, restore, monitoring, and sign-off blockers.
+
 ## Gate Status Definitions
 
 - GO: All blocking checks pass.
@@ -59,13 +94,13 @@ Current decision record (2026-10-28):
 - Commander: pending assignment
 - Engineering approver: pending assignment
 - Product approver: pending assignment
-- Result: **NO-GO** (Production smoke now passes; the new observation window, Stripe Live verification and sign-off remain)
+- Result: **NO-GO** (historical decision from 2026-10-28; production smoke passed, while its observation window and sign-off remained open. Stripe Live is separately deferred until company formation.)
 - Notes:
 	- Passed 2026-10-28: `npm run verify:release`; extended live app smoke against `www.closeflowapp.de` (ALL PASS, including B17 post-delete and cross-workspace file isolation; fixture cleanup 0 users/0 workspaces); health endpoint reports version `3e5a97b`, database/config OK; immediate 1-hour monitoring snapshot reports zero errors/test leftovers and reachable DB (not the final 24–48-hour observation).
 	- Previously passed 2026-10-27/28: `npm run test:ai-cost` (16/16); `npm run test:ai-routes` (6/6); `npm run test:workflow-automations` (3/3); `npm run test:local-lead-duplicates` (5/5); `npm run test:local-import-export` (12/12); `npm run test:local-permissions` (13/13); preview smoke (12/12); schema-health check (0 problems); browser UI run on Production for permissions, workspace switching, mobile, tasks, calendar and invitations.
 	- Fixed: invite privilege escalation (20261027020000); workspace management RLS (20261027030000); race-safe duplicate protection (migration 10); viewer read-only UI; stale workspace fallback; mixed locale and language.
 	- Done: duplicate migration and app code deployed; preview smoke passed. The file-upload cache-control change and health version field were deployed from the local working tree for this smoke retest; the reported version is the current Git HEAD, not a clean-commit attestation.
-	- Blocking: Stripe Live configuration/payment is not verified; it needs live keys, price IDs, the live webhook, an approved amount and a refund procedure. Real paid provider calls are evidenced only for /api/ai/email-generator; the other AI routes are covered by the static contract test.
+	- Commercial billing gate (deferred): Stripe Live configuration/payment is intentionally postponed until company formation. Before enabling paid plans, add live keys and price IDs, configure and verify the live webhook, approve a test amount and refund procedure, and smoke-test event delivery/replay. Real paid provider calls are evidenced only for /api/ai/email-generator; the other AI routes are covered by the static contract test.
 	- Blocking: observe 24–48 hours after the latest deployment (restarted 2026-10-28 ca. 09:53 CET; run `npm run monitor:snapshot -- 24` and `-- 48`; next cron run in this window is 2026-10-29 06:00 UTC) and capture the final sign-off.
 	- Non-blocking, owner only: platform `/admin` check with a platform-admin account, Safari and real devices, OAuth/PKCE and mail deliverability across more providers, weekly backup calendar entry, Vercel bypass secret rotation, Backup/PITR and alerting (Supabase plan).
 
@@ -146,6 +181,8 @@ Keep `CONDITIONAL GO` if any required evidence artifact is missing.
 - Point 16 2026-11-21: The operator approved a 12-month audit-log retention period. A read-only impact query found 0 expired production rows. Migration `20261121170000_audit_log_retention_12_months.sql` was applied; production catalog verification confirmed the index, execution grant for `service_role` only, and the migration ledger entry. A safe function probe with batch size 1 deleted 0 rows. The timing-safe authenticated daily cron route is capped at 20,000 deletions per run. Retention tests (5/5), cron auth contract (1/1), release build/typecheck, and targeted ESLint pass. The Vercel cron schedule will activate after the approved main deployment; first scheduled run and monitoring remain open.
 - Point 17 2026-11-21: Local Docker/Supabase was recovered and `CLOSEFLOW_LOCAL_DB=1 npm run test:rls-matrix` plus `test:rls-leak` pass. The cross-tenant matrix seeded all 20 workspace tables; the leak check seeded all 31 applicable foreign-tenant tables and confirmed meaningful data in all 33 public tables. The `user_integrations` fixture now uses an allowed provider, and the leak check fails if any applicable table cannot be seeded. All fixtures were in rolled-back transactions; no remote or production database was accessed.
 - Point 18 2026-11-21: The recovered local DB was behind on two existing workspace-security migrations; the legacy policies and invite RPC were confirmed read-only before applying `20261027030000_harden_workspace_management_rls.sql` and `20261027020000_restrict_privileged_workspace_invites.sql` locally in transactions. The first loopback permissions run exposed those stale policies; after migration reconciliation, `test:local-permissions` passes all 13 checks, including owner-only workspace changes, invite-role limits, direct membership-write denial and workspace switching. `test:local-onboarding-delete` (15), `test:local-lead-duplicates` (5), `test:local-delete-rpc` (3), and `test:local-legacy-invite` (10) also pass. Synthetic test users/workspaces were cleaned up. No production DB or provider was accessed; browser UI and production negative-RLS checks remain open.
+- Point 19 2026-11-21: Authenticated local browser smoke on loopback. `/dashboard` rendered the synthetic user's session and dashboard metrics. `/leads` initially remained in a session-loading state and API calls returned 401; subsequent `/api/profile` returned 200, and using the page's Retry control loaded the marked synthetic lead and its metrics. This is a successful local UI/data-flow check with a transient initial auth failure noted, not a clean first-load result. The exact marked user, workspace and lead were deleted in a local transaction and their absence verified. No production system, external mail or provider was accessed; production browser and release gates remain open / NO-GO.
+- Point 20 2026-11-21: API responses now receive `Cache-Control: private, no-store` through the Next.js header configuration, while public pages and static assets are unchanged. The existing CI API-surface contract asserts this policy. Next.js 16 Route Handlers are not cached by default; this adds explicit browser/CDN cache protection for sensitive and authenticated API responses. The successful production build was started locally against Loopback Supabase; `/api/profile` returned 401 and `/api/health` returned 200, both with the expected cache header. The configured production CDN's deployed response headers still require post-deployment verification; no production deployment or request was made.
 
 ## Final Production Approval Block
 

@@ -30,7 +30,12 @@ export async function DELETE(request: Request) {
   if (!limited.success) return rateLimitResponse(limited);
   try {
     const existing = await loadIntegration<GoogleCredentials>(user.id, "google");
-    if (existing) await revokeGoogleToken(existing.credentials.refreshToken);
+    if (existing && !(await revokeGoogleToken(existing.credentials.refreshToken))) {
+      return NextResponse.json(
+        { error: "Google access could not be revoked. The connection is still stored; retry or revoke access in your Google account settings." },
+        { status: 502 },
+      );
+    }
     await deleteIntegration(user.id, "google");
   } catch (deleteError) {
     console.error("Google integration delete failed:", deleteError);

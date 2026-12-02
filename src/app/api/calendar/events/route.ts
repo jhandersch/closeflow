@@ -7,7 +7,7 @@ import {
   getRouteUser,
   loadWorkspaceForUser,
 } from "@/lib/supabase/route";
-import { readJsonObject } from "@/lib/requestValidation";
+import { isUuid, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 type CalendarEventRow = {
@@ -694,12 +694,18 @@ export async function DELETE(request: Request) {
     );
   }
 
+  const limited = await checkRateLimit(`calendar:write:${user.id}`, {
+    limit: 60,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!limited.success) return rateLimitResponse(limited);
+
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
 
-  if (!id) {
+  if (!id || !isUuid(id)) {
     return NextResponse.json(
-      { error: "Missing id" },
+      { error: "Invalid id" },
       { status: 400 }
     );
   }

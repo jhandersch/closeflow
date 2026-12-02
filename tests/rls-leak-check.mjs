@@ -54,11 +54,13 @@ await c.connect();
 try {
   await c.query("begin");
   const ua = crypto.randomUUID();
+  const sessionA = crypto.randomUUID();
   const wa = crypto.randomUUID();
   await c.query(
     "insert into auth.users (id, instance_id, aud, role, email) values ($1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',$2)",
     [ua, `closeflow-leak-${ua}@example.invalid`]
   );
+  await c.query("insert into auth.sessions (id,user_id,aal) values ($1,$2,'aal2')", [sessionA, ua]);
   await c.query(
     "insert into public.workspaces (id, name, owner_id, plan) values ($1,'CLOSEFLOW-LEAK-A',$2,'free')",
     [wa, ua]
@@ -101,6 +103,7 @@ try {
       ({ uuid: () => crypto.randomUUID(), text: () => "leak-seed", "character varying": () => "leak-seed", integer: () => 0, bigint: () => 0, numeric: () => 0, "double precision": () => 0, boolean: () => false, "timestamp with time zone": () => new Date(), date: () => new Date(), jsonb: () => "{}", json: () => "{}", ARRAY: () => "{}" })[dt]?.() ?? null;
     const hints = {
       "organization_audit_events.event_type": "invite_created",
+      "security_events.event_type": "mfa.recovery.started",
       "organization_invites.role": "Sales",
       "organization_members.role": "Sales",
       "user_integrations.provider": "google",
@@ -195,7 +198,9 @@ try {
     ]);
     await c.query("select set_config('request.jwt.claims',$1,true)", [
       JSON.stringify(
-        role === "anon" ? { role: "anon" } : { sub: ua, role: "authenticated" }
+        role === "anon"
+          ? { role: "anon" }
+          : { sub: ua, role: "authenticated", aal: "aal2", session_id: sessionA }
       ),
     ]);
 

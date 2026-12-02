@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "crypto";
 import { NextResponse } from "next/server";
-import { getRouteUser } from "@/lib/supabase/route";
+import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 const normalizeCode = (value: string) => value.replace(/[^A-Z0-9]/gi, "").toUpperCase();
 const hashCode = (userId: string, code: string) => createHash("sha256").update(`${userId}:${normalizeCode(code)}`).digest("hex");
@@ -12,6 +12,13 @@ export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const assurance = await requireAal2(request, supabase);
+    if (!assurance.ok) {
+        return NextResponse.json(
+            { error: assurance.message },
+            { status: assurance.status },
+        );
     }
     const limited = await checkRateLimit(
         `security:recovery-regenerate:${user.id}`,

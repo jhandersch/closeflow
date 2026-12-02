@@ -68,6 +68,9 @@ try {
   const ua = crypto.randomUUID();
   const ub = crypto.randomUUID();
   const uv = crypto.randomUUID();
+  const sessionA = crypto.randomUUID();
+  const sessionB = crypto.randomUUID();
+  const sessionViewer = crypto.randomUUID();
   const wa = crypto.randomUUID();
   const wb = crypto.randomUUID();
 
@@ -80,6 +83,10 @@ try {
   await c.query(
     "insert into auth.users (id, instance_id, aud, role, email) values ($1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',$2)",
     [uv, `closeflow-rls-viewer-${uv}@example.invalid`]
+  );
+  await c.query(
+    "insert into auth.sessions (id,user_id,aal) values ($1,$2,'aal2'),($3,$4,'aal2'),($5,$6,'aal1')",
+    [sessionA, ua, sessionB, ub, sessionViewer, uv]
   );
   for (const [w, u, n] of [[wa, ua, "A"], [wb, ub, "B"]]) {
     await c.query(
@@ -185,7 +192,8 @@ try {
   await c.query("set local role authenticated");
   await c.query("select set_config('request.jwt.claim.sub',$1,true)", [ua]);
   await c.query("select set_config('request.jwt.claims',$1,true)", [
-    JSON.stringify({ sub: ua, role: "authenticated" }),
+    // Owners require AAL2 for the positive own-workspace write control.
+    JSON.stringify({ sub: ua, role: "authenticated", aal: "aal2", session_id: sessionA }),
   ]);
 
   const attempt = async (sql, params) => {
@@ -274,7 +282,7 @@ try {
   }
   await c.query("select set_config('request.jwt.claim.sub',$1,true)", [uv]);
   await c.query("select set_config('request.jwt.claims',$1,true)", [
-    JSON.stringify({ sub: uv, role: "authenticated" }),
+    JSON.stringify({ sub: uv, role: "authenticated", session_id: sessionViewer }),
   ]);
   for (const t of [
     "leads",
@@ -406,7 +414,7 @@ try {
 
   await c.query("select set_config('request.jwt.claim.sub',$1,true)", [ua]);
   await c.query("select set_config('request.jwt.claims',$1,true)", [
-    JSON.stringify({ sub: ua, role: "authenticated" }),
+    JSON.stringify({ sub: ua, role: "authenticated", aal: "aal2", session_id: sessionA }),
   ]);
 
   const foreignWorkspaceDelete = await attempt(

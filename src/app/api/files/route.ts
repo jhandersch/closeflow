@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { denyReadOnlyWrite, getRouteUser } from "@/lib/supabase/route";
+import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid } from "@/lib/requestValidation";
 
@@ -23,6 +23,21 @@ async function getWorkspaceId(
   const { data, error } = await query.limit(1).maybeSingle();
   if (error) throw error;
   return data?.workspace_id as string | undefined;
+}
+
+async function isReadOnlyWorkspaceMember(
+  supabase: Awaited<ReturnType<typeof getRouteUser>>["supabase"],
+  userId: string,
+  workspaceId: string,
+) {
+  const { data, error } = await supabase
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return !data || String(data.role).toLowerCase() === "viewer";
 }
 
 function safeFilename(value: string) {
@@ -85,8 +100,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = await denyReadOnlyWrite(request);
-  if (denied) return denied;
   const { supabase, user, error } = await getRouteUser(request);
   if (error || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const limited = await checkRateLimit(`files:upload:${user.id}`, { limit: 30, windowMs: 60 * 60 * 1000 });
@@ -121,6 +134,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not resolve workspace." }, { status: 500 });
   }
   if (!workspaceId) return NextResponse.json({ error: "Workspace access required." }, { status: 403 });
+  try {
+    if (await isReadOnlyWorkspaceMember(supabase, user.id, workspaceId)) {
+      return NextResponse.json({ error: "Viewers have read-only access to this workspace." }, { status: 403 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Could not verify workspace role." }, { status: 500 });
+  }
 
   const path = `${workspaceId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, {
@@ -133,8 +153,6 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const denied = await denyReadOnlyWrite(request);
-  if (denied) return denied;
   const { supabase, user, error } = await getRouteUser(request);
   if (error || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const limited = await checkRateLimit(`files:delete:${user.id}`, { limit: 30, windowMs: 60 * 60 * 1000 });
@@ -161,6 +179,13 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Could not resolve workspace." }, { status: 500 });
   }
   if (!workspaceId) return NextResponse.json({ error: "Workspace access required." }, { status: 403 });
+  try {
+    if (await isReadOnlyWorkspaceMember(supabase, user.id, workspaceId)) {
+      return NextResponse.json({ error: "Viewers have read-only access to this workspace." }, { status: 403 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Could not verify workspace role." }, { status: 500 });
+  }
   if (!path.startsWith(`${workspaceId}/`) || path.includes("..")) {
     return NextResponse.json({ error: "File not found." }, { status: 404 });
   }

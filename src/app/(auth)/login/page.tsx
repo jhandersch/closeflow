@@ -672,12 +672,20 @@ export default function LoginPage() {
                         );
                     }
 
+                    const confirmFactorReset = window.confirm(
+                        "Using a recovery code will remove all registered MFA factors and sign out every session. Continue only if you lost your authenticator."
+                    );
+                    if (!confirmFactorReset) {
+                        setLoading(false);
+                        return;
+                    }
+
                     const {
                         data: { session },
                     } = await supabase.auth.getSession();
 
                     const response = await fetch(
-                        "/api/security/recovery-codes/verify",
+                        "/api/security/mfa/recover",
                         {
                             method: "POST",
                             headers: {
@@ -704,6 +712,13 @@ export default function LoginPage() {
                     }
 
                     setMfaRecoveryCode("");
+                    await supabase.auth.signOut({ scope: "local" });
+                    changeMode("login");
+                    setSuccess(
+                        "Recovery code accepted. MFA factors were reset. Sign in again, then enroll a new authenticator."
+                    );
+                    setLoading(false);
+                    return;
                 } else {
                     if (!mfaFactorId) {
                         throw new Error(
