@@ -22,3 +22,13 @@ test("GitHub Actions third-party and first-party actions are pinned to commit SH
     }
   }
 });
+
+test("CI runs the production build before unit and security suites", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const buildStep = workflow.indexOf("- name: Production build");
+  const unitSuites = workflow.indexOf("- name: Unit and security tests");
+
+  assert.notEqual(buildStep, -1, "CI includes a production build step");
+  assert.match(workflow.slice(buildStep, unitSuites), /run:\s*npm run build/);
+  assert.ok(buildStep < unitSuites, "CI builds the app before the test suites");
+});

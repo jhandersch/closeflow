@@ -24,6 +24,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Tenancy guard
         run: npm run lint:tenancy
+      - name: Production build
+        run: npm run build
       - name: Unit and security tests
         run: |
           npm run test:ai-cost

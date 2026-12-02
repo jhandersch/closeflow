@@ -9,6 +9,7 @@ Use this matrix for final production release decisions.
 - The Windows build generated all 109 pages in a temporary single-worker/worker-thread mode; `tsc --noEmit` passed separately and that temporary build config was removed. The prescribed `verify:release` command still encounters Windows `spawn EPERM` in Next's page/type worker. The Linux-container retry could not download Next SWC.
 - The first HTTP recovery test reproduced the remaining gap: factor deletion alone left the old AAL2 session active. Recovery now explicitly calls Supabase Admin `signOut(accessToken, 'global')` after factor deletion and fails with 503 if session revocation fails.
 - Passed on the restarted local Supabase stack: `test:local-privileged-mfa` verifies AAL2 recovery-code generation, one-time consumption under concurrency, factor reset, rejection of the old AAL2 token, audit without secrets, and replay rejection. The synthetic user and factors were cleaned up by the test.
+- Added `npm run build` to GitHub CI before the unit/security suites; the workflow contract tests pass 2/2 locally. The first remote CI result is still pending.
 - Migration is not deployed to production. The prescribed `verify:release` still hits Windows Next.js `spawn EPERM`; the build generated all 109 pages in a temporary worker-thread mode and separate `tsc --noEmit` passed. Release remains **NO-GO** for the other open gates and because the standard release command is not green.
 
 ## Update 2026-12-02 — Vercel read-only check
