@@ -6,7 +6,7 @@ Die Recovery-Negativprüfung zeigte, dass ein altes AAL2-Access-Token nach best�
 
 Die Migration wurde lokal angewandt. Tests für aktive, widerrufene und nutzerfremde Session-IDs, 20 Workspace-Tabellen, 35 öffentliche Tabellen und den statischen API-Vertrag bestanden. Der erste HTTP-Test bewies die verbleibende Lücke: Faktorreset allein ließ die Session aktiv. Der Recovery-Handler widerruft nun nach dem Faktorreset explizit alle Sessions über den Supabase-Admin-Signout mit `scope: global` und meldet Abschluss erst danach. `test:local-privileged-mfa` besteht: altes AAL2-Token abgewiesen, parallele Recovery-Code-Einlösung nur einmal erfolgreich, Audit ohne Geheimnisse und Replay abgewiesen. Der Windows-Produktionsbuild erzeugte alle 109 Seiten im temporären Worker-Threads-Modus; separate `tsc --noEmit`-Prüfung bestanden, temporäre Buildkonfiguration entfernt. Der vorgeschriebene `verify:release`-Lauf ist wegen Next.js `spawn EPERM` nicht vollständig grün; der Linux-Container konnte das SWC-Paket nicht herunterladen. Migration ist nicht in Produktion angewandt. Release bleibt **NO-GO**.
 
-**CI-Build-Gate:** Der GitHub-CI-Workflow führt jetzt zusätzlich nach Typecheck/Tenancy `npm run build` aus, bevor die Unit-/Security-Suiten starten. Der statische Workflow-Contract besteht 2/2; der erste GitHub-Lauf und eine grüne `main`-Abnahme stehen noch aus.
+**CI-Build- und Test-Gate:** Der GitHub-CI-Workflow führt nach Typecheck/Tenancy `npm run build` aus, bevor die Unit-/Security-Suiten starten. Commit `77e771d0` nimmt außerdem die vorhandenen Profil-Avatar- und hCaptcha-Regressionstests in CI auf, die zuvor nur lokal verfügbar waren. Lokal bestanden `test:profile-avatar` (2/2), `test:hcaptcha-auth-contract` (3/3) und der GitHub-Actions-Workflow-Contract (3/3; inklusive Build-Reihenfolge und Testabdeckung). Der direkte parallele Node-Testlauf scheitert unter der aktuellen Windows-Sandbox mit `spawn EPERM`; die beiden Suiten bestanden mit `--test-isolation=none`. Der Push liegt auf `codex/security-checklist-182`; ohne Pull Request oder Push auf `main` ist kein Remote-CI-Lauf ausgelöst. Remote-Ergebnis, erfolgreiche `main`-Abnahme und Release bleiben offen.
 
 ## Abgleich mit der 182-Punkte-Release-Checkliste (2026-12-02)
 
@@ -94,8 +94,8 @@ Penetrationstest.
 | API-Request-Limits | `npm run test:input-limits` | 3/3 bestanden |
 | Workflow-Idempotenz und Automation-Deduplizierung | `npm run test:workflow-automations` | 5/5 bestanden |
 | Workspace-Usage-Quoten und idempotente Reservierung | `npm run test:usage-quota` | 6/6 bestanden |
-| Release-Gate | `npm run verify:release` | Tenancy-Guard und Production Build bestanden |
-| CI-Grundschutz | `.github/workflows/ci.yml`, `.github/workflows/codeql.yml` | Typecheck, Tenancy-Guard, Sicherheits-Tests, Audit, SBOM, Lizenzprüfung und CodeQL konfiguriert |
+| Release-Gate | `npm run verify:release` | Kein vollständiger grüner Standardlauf: Windows-Node-Runner scheitert mit `spawn EPERM`; `tsc --noEmit` bestand separat und der Build erzeugte mit temporärer Worker-Threads-Konfiguration 109 Seiten |
+| CI-Grundschutz | `.github/workflows/ci.yml`, `.github/workflows/codeql.yml` | Typecheck, Tenancy-Guard, Production-Build vor Tests, Sicherheits-Tests einschließlich Profil-Avatar/hCaptcha, Audit, SBOM, Lizenzprüfung und CodeQL konfiguriert; Remote-Lauf noch ausstehend |
 | MFA-Recovery-Code-Verbrauch | `npm run test:mfa-recovery` plus atomisches Supabase-RPC | 2/2 bestanden; Migration muss noch in jeder Zielumgebung angewendet und live getestet werden |
 | Session-Widerruf nach Passwortänderung | `npm run test:auth-session-security` | 2/2 bestanden; globale Sessions werden nach erfolgreicher Passwortänderung beendet |
 | Fehlerantworten bei Invite-Akzeptanz | `npm run test:security-error-contract` | 1/1 bestanden; unerwartete Exception-Texte werden nicht an Clients zurückgegeben |
