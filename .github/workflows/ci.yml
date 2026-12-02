@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -26,6 +26,9 @@ jobs:
         run: npm run lint:tenancy
       - name: Production build
         run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
       - name: Unit and security tests
         run: |
           npm run test:ai-cost
@@ -93,3 +96,42 @@ jobs:
           name: sbom
           path: sbom.cdx.json
           retention-days: 90
+      - name: Start production server for DAST
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/next-start.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/next-start.pid"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:3000/login; then
+              echo "Production server is ready for the local DAST scan."
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -n 40 "$RUNNER_TEMP/next-start.log"
+          exit 1
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
+      - name: ZAP passive baseline scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/zap"
+          # ZAP 2.17.1 image index digest; update only with a reviewed scanner release.
+          docker run --rm --network host \
+            --volume "$RUNNER_TEMP/zap:/zap/wrk:rw" \
+            zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+            zap-baseline.py -t http://127.0.0.1:3000 -I -m 1 \
+            -r /zap/wrk/report.html -J /zap/wrk/report.json
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zap-baseline-report
+          path: ${{ runner.temp }}/zap/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop production server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/next-start.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/next-start.pid")" 2>/dev/null || true
+          fi
