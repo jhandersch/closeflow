@@ -32,3 +32,10 @@ test("CI runs the production build before unit and security suites", async () =>
   assert.match(workflow.slice(buildStep, unitSuites), /run:\s*npm run build/);
   assert.ok(buildStep < unitSuites, "CI builds the app before the test suites");
 });
+
+test("CI includes profile avatar and hCaptcha security regressions", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+
+  assert.match(workflow, /^\s+npm run test:profile-avatar\s*$/m);
+  assert.match(workflow, /^\s+npm run test:hcaptcha-auth-contract\s*$/m);
+});
