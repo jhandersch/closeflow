@@ -18,6 +18,23 @@ Die Migration wurde lokal angewandt. Tests für aktive, widerrufene und nutzerfr
 
 Das Projekt `closeflow` ist `ACTIVE_HEALTHY`, Region `eu-central-1`; die Supabase-Organisation nutzt den Free-Tarif. Der Security Advisor meldet (a) deaktivierten Schutz vor bekannten kompromittierten Passwörtern, (b) 23 für `authenticated` ausführbare `SECURITY DEFINER`-Funktionen und (c) eine mutable `search_path`-Einstellung bei `public.update_updated_at_column()`. Eine read-only Abfrage aller 23 `pg_proc`-Einträge bestätigte `search_path`-Einstellungen sowie Ausführung nur für `authenticated`/`service_role`; für keine Funktion besteht `anon`-Ausführung. Der Linterhinweis ist deshalb ein Reviewhinweis, nicht allein ein nachgewiesener Missbrauch. Die Funktionskörper und ihre App-/RLS-Guards sind weiterhin im Einzelabgleich. Eine direkte Abfrage der Timestamp-Funktion zeigt `SECURITY INVOKER`, keinen `proconfig`/Search-Path und einen Body, der nur `NEW.updated_at := now()` setzt. Die neue Migration `20261203120000_harden_update_timestamp_search_path.sql` pinnt die Auflösung auf `pg_catalog, pg_temp`; der Contract-Test besteht 4/4. Die lokale Docker-Engine ist nicht erreichbar, daher fehlt die lokale PostgreSQL-Ausführung. Die Produktionsmigration wird nicht vorgezogen: der Live-Migrationskatalog endet derzeit bei `20261121170000`, während der Repository-Branch noch spätere Migrationen enthält. Geordnete Migration und anschließende erneute Advisor-Abfrage sind offen. Supabase dokumentiert den Schutz vor kompromittierten Passwörtern als Pro-Plan-Funktion; es wurde kein Tarifupgrade beauftragt. [Supabase Passwortsicherheit](https://supabase.com/docs/guides/auth/password-security), [PostgreSQL ALTER FUNCTION](https://www.postgresql.org/docs/17/sql-alterfunction.html).
 
+**Migrationsabgleich Produktion ↔ Repository (2026-12-03):** Die Supabase-Migrationstabelle enthält 51 Versionen; `supabase/migrations` im Branch enthält 63 Dateien. Es gibt keine produktive Version ohne Repository-Datei, aber 12 Repository-Migrationen sind noch nicht in Produktion protokolliert und müssen vor einem Release in Reihenfolge geprüft/angewandt werden:
+
+- `20261130100000_disable_legacy_organization_api.sql`
+- `20261130110000_require_aal2_for_workspace_admin_mutations.sql`
+- `20261130120000_reassert_workspace_write_helper_grants.sql`
+- `20261130130000_require_aal2_for_privileged_storage.sql`
+- `20261130140000_enforce_storage_write_roles.sql`
+- `20261130150000_require_aal2_for_privileged_workspace_data.sql`
+- `20261130160000_add_service_only_security_events.sql`
+- `20261130170000_atomic_stripe_checkout_apply.sql`
+- `20261130180000_gate_platform_admin_rls_with_aal2.sql`
+- `20261130190000_order_equal_timestamp_stripe_events.sql`
+- `20261202100000_require_active_session_for_privileged_access.sql`
+- `20261203120000_harden_update_timestamp_search_path.sql`
+
+Dies ist ein Katalogabgleich, keine Aussage darüber, ob Schemaänderungen manuell außerhalb der Migrationstabelle erfolgten. Keine der 12 Migrationen wurde in dieser Prüfung angewandt. Vor Produktionsmigration braucht es eine vollständige lokale/staging-Abnahme, Backup/Restore-Readiness und einen genehmigten sequenziellen Change-Plan.
+
 ### Vercel-Branch-Smoke vom 2026-12-03 (Connector, GET-only)
 
 Commit `daabe98a` wurde als Vercel-Branch-Deployment `READY` gebaut (`target: null`, daher kein Production-Deployment; Region `iad1`). Der lesende HTTP-Smoke bestätigte `/login` mit 200; `/api/admin/overview` und `/api/me/security-status` lieferten ohne Session jeweils 401. Auf `/login` und den geprüften API-Antworten waren HSTS, CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` sichtbar; API-Antworten hatten `Cache-Control: private, no-store`. `/api/health` lieferte 503/degraded mit DB `ok` und Konfiguration `fail`, konsistent mit den unvollständigen Preview-Variablen. Keine Anmeldung, Mutation oder Produktionsänderung wurde vorgenommen. Diese Branch-Smokes ersetzen keinen DAST, eingeloggten Browser-Test oder Produktions-CDN-Test; 03.08, 03.11 und 06.07 bleiben offen/teilweise.
