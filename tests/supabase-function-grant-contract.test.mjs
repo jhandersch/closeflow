@@ -48,6 +48,18 @@ test("unused legacy onboarding workspace RPC is removed from browser roles", asy
   );
 });
 
+test("clean local migration runner seeds pre-history functions before their grant migration", async () => {
+  const runner = await readFile(new URL("../supabase/local-test/apply-local.mjs", import.meta.url), "utf8");
+  const fixture = await readFile(new URL("../supabase/local-test/legacy-onboarding-workspace.sql", import.meta.url), "utf8");
+
+  assert.match(runner, /20261112100000_restrict_remaining_function_grants\.sql/);
+  assert.match(runner, /legacy-onboarding-workspace\.sql/);
+  assert.match(fixture, /create or replace function public\.create_onboarding_workspace/i);
+  assert.match(fixture, /create or replace function public\.update_updated_at_column/i);
+  assert.match(fixture, /new\.updated_at = now\(\)/i);
+  assert.match(fixture, /LOCAL TEST ONLY/i);
+});
+
 test("workspace RLS and application functions are not executable by anonymous clients", async () => {
   const workspaceMigration = await readFile(
     new URL("../supabase/migrations/20261109221000_restrict_workspace_rls_helper_grants.sql", import.meta.url),
