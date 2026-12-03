@@ -1,5 +1,9 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Vercel Firewall-Abgleich – 2026-12-03
+
+Read-only Projektabfrage für `closeflow` (`jhandersch`): `get_firewall_config(active)` liefert `configured: false`; laut Antwort greift die Vercel-Standardfirewall. Die aktuelle [Vercel Firewall-Dokumentation](https://vercel.com/docs/vercel-firewall) beschreibt automatische DDoS-Mitigation als planübergreifend verfügbar. Deshalb ist DDoS-Schutz in 05.05 von „Offen“ auf „Teilweise“ korrigiert; Custom-Domain-Laufzeitnachweis, Alarmierung und getestete Incident-Reaktion fehlen weiterhin. 05.06 (projektspezifische WAF-Regeln/Managed Rules) und 05.03 (Least-Privilege-Regeln) bleiben offen. Es wurde keine Konfiguration geändert oder veröffentlicht. Die Firewall-CLI ist lokal nicht installiert und das Repo nicht mit Vercel verlinkt; insbesondere wurde keine sofort wirksame Konfigurationsmutation vorgenommen.
+
 ## Remote CI und erster DAST-Nachweis – 2026-12-03
 
 Der Draft-Pull-Request [#19](https://github.com/jhandersch/closeflow/pull/19) bestand auf Commit `623242530d553d5d383a07236c6bdfceca0945b5` den Remote-CI-Lauf [47216662666](https://github.com/jhandersch/closeflow/actions/runs/47216662666) und CodeQL-Lauf 47216662739. Typecheck, Tenancy-Guard, Produktionsbuild, alle Unit-/Security-Tests, Production-Dependency-Audit, Lizenzprüfung und CycloneDX-SBOM-Erzeugung waren erfolgreich. Snyk und Vercel meldeten ebenfalls `success`. CI verwendet für Build/DAST ausschließlich synthetische Platzhalter für optionale Provider-Schlüssel, keine Live-Secrets.

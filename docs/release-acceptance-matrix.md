@@ -1,5 +1,10 @@
 # CloseFlow Release Acceptance Matrix
 
+## Update 2026-12-03 — Vercel Firewall
+
+- Read-only Abfrage der aktiven Projektkonfiguration: keine Custom-Firewall-Konfiguration (`configured: false`), Vercel-Standardfirewall greift. Laut [Vercel-Dokumentation](https://vercel.com/docs/vercel-firewall) ist automatische DDoS-Mitigation planübergreifend enthalten. Daher ist 05.05 teilweise erfüllt; projektspezifische WAF-Regeln/Managed Rules, Custom-Domain-Nachweis, Alarmierung und Incident-Test bleiben offen.
+- Es wurden keine Firewall-Regeln verändert oder veröffentlicht. Die Vercel-CLI ist lokal nicht installiert und das Repo nicht verlinkt; eine gezielte, überprüfbare Log-Phase mit Traffic-Review muss vor einer späteren Regelaktivierung erfolgen. Release bleibt **NO-GO**.
+
 ## Update 2026-12-03 — Remote CI und passive DAST-Baseline
 
 - Draft PR [#19](https://github.com/jhandersch/closeflow/pull/19), Commit `623242530d553d5d383a07236c6bdfceca0945b5`: GitHub CI [47216662666](https://github.com/jhandersch/closeflow/actions/runs/47216662666) und CodeQL 47216662739 erfolgreich; Snyk und Vercel ebenfalls erfolgreich. Build, Typecheck, Tenancy-Guard, Unit-/Security-Tests, Produktions-Dependency-Audit, Lizenzcheck, SBOM sowie ZAP-Berichterstellung bestanden.
