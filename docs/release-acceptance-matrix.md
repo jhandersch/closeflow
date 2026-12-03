@@ -37,7 +37,7 @@ Use this matrix for final production release decisions.
 
 ## Update 2026-12-03 — Vercel branch smoke
 
-- Commit `cb912e63` built as a `READY` branch Preview (`target: null`, request served through `iad1`). `/login` returned 200; `/api/admin/overview` and `/api/me/security-status` returned 401 without a session.
+- Commit `093b8897` built as a `READY` branch Preview (`target: null`, region `iad1`). `/login` returned 200; `/api/admin/overview` and `/api/me/security-status` returned 401 without a session.
 - `/login` and the tested API responses included CSP, HSTS, `nosniff`, frame denial, and API `private, no-store` cache control. `/api/health` returned 503/degraded with database `ok` and configuration `fail` because Preview variables are incomplete.
 - GET-only checks; no user or database writes and no Production changes. This does not close the logged-in browser, Production CDN/header, or DAST gates.
 
