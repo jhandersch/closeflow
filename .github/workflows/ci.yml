@@ -29,6 +29,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
+          SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
       - name: Unit and security tests
         run: |
           npm run test:ai-cost
@@ -112,6 +113,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
+          SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
       - name: ZAP passive baseline scan
         run: |
           mkdir -p "$RUNNER_TEMP/zap"
