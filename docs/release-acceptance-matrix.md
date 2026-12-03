@@ -1,5 +1,11 @@
 # CloseFlow Release Acceptance Matrix
 
+## Update 2026-12-03 — Remote CI und passive DAST-Baseline
+
+- Draft PR [#19](https://github.com/jhandersch/closeflow/pull/19), Commit `623242530d553d5d383a07236c6bdfceca0945b5`: GitHub CI [47216662666](https://github.com/jhandersch/closeflow/actions/runs/47216662666) und CodeQL 47216662739 erfolgreich; Snyk und Vercel ebenfalls erfolgreich. Build, Typecheck, Tenancy-Guard, Unit-/Security-Tests, Produktions-Dependency-Audit, Lizenzcheck, SBOM sowie ZAP-Berichterstellung bestanden.
+- Passive, unauthentifizierte ZAP-Baseline gegen den lokalen Production-Mode-Build: **0 FAIL, 64 PASS, 4 Warnungskategorien**. Die HTML-/JSON-Berichte sind im Artifact `zap-baseline-report` (30 Tage); SBOM-Artifact (90 Tage). Warnungen: Non-Storable Content (9 URLs, darunter 404 für `robots.txt`/`sitemap.xml`), CSP Wildcard (7), Modern Web Application (4 heuristische Treffer), fehlender/ungültiger COEP (7). Das sind offene Triagierungspunkte und keine bestätigten Exploits.
+- Abnahmeumfang: keine Authentifizierung im ZAP-Lauf, kein Production-CDN-/Headernachweis, kein unabhängiger Pentest. Die noch offenen Warnungen und weiteren GO-Gates blockieren die Freigabe nicht weniger; Entscheidung bleibt **NO-GO**. Es wurden weder Production noch Datenbankmigrationen verändert.
+
 Use this matrix for final production release decisions.
 
 ## Update 2026-12-02 — MFA session revocation gap

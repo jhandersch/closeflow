@@ -1,5 +1,13 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Remote CI und erster DAST-Nachweis – 2026-12-03
+
+Der Draft-Pull-Request [#19](https://github.com/jhandersch/closeflow/pull/19) bestand auf Commit `623242530d553d5d383a07236c6bdfceca0945b5` den Remote-CI-Lauf [47216662666](https://github.com/jhandersch/closeflow/actions/runs/47216662666) und CodeQL-Lauf 47216662739. Typecheck, Tenancy-Guard, Produktionsbuild, alle Unit-/Security-Tests, Production-Dependency-Audit, Lizenzprüfung und CycloneDX-SBOM-Erzeugung waren erfolgreich. Snyk und Vercel meldeten ebenfalls `success`. CI verwendet für Build/DAST ausschließlich synthetische Platzhalter für optionale Provider-Schlüssel, keine Live-Secrets.
+
+Der passive, unauthentifizierte ZAP-Baseline-Scan lief gegen den lokalen Production-Mode-Build: **0 FAIL, 64 PASS, 4 Warnungskategorien**. Das Artifact `zap-baseline-report` enthält HTML-/JSON-Berichte und ist 30 Tage aufbewahrt; das SBOM-Artifact ist 90 Tage aufbewahrt. Warnungen: Non-Storable Content (9 URLs, darunter fehlende `robots.txt`/`sitemap.xml`), CSP Wildcard (7 Treffer; die hCaptcha-Integration benötigt dokumentierte `https://hcaptcha.com`- und `https://*.hcaptcha.com`-Quellen für bestimmte CSP-Direktiven), Modern Web Application (4 heuristische Treffer) sowie fehlender/ungültiger COEP-Header (7 Treffer). Das ist eine erste Baseline ohne ZAP-Fail-Befund, keine vollständige DAST-Freigabe. Die Report-Warnungen sind anhand konkreter App-/Providerpfade nachzuverfolgen; ein authentifizierter DAST-Lauf, Production-CDN-Prüfung und unabhängiger Pentest bleiben offen. Release bleibt **NO-GO**.
+
+Der lokale ZAP-Pull-Abbruch vom 2026-12-02 und die damalige Aussage, es gäbe noch keinen Remote-Scan, sind durch diesen späteren erfolgreichen CI-Lauf überholt. Die älteren Abschnitte darunter bleiben als Verlauf dokumentiert.
+
 ## MFA-Sessionwiderruf – Nachweisstand 2026-12-02
 
 Die Recovery-Negativprüfung zeigte, dass ein altes AAL2-Access-Token nach bestätigtem Faktor-Reset weiterhin Recovery-Codes erzeugen konnte. Ursache: Ein signiertes Supabase-JWT bleibt bis zum Ablauf kryptografisch gültig. Die additive Migration `20261202100000_require_active_session_for_privileged_access.sql` bindet privilegierte AAL2-Entscheidungen an eine passende, nicht abgelaufene Zeile in `auth.sessions`; RLS-, Invite- und Storage-Grenzen nutzen diesen Check. Der gemeinsame API-Guard prüft denselben RPC und fällt bei Fehler auf AAL1 zurück.
