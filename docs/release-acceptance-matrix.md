@@ -26,6 +26,13 @@ Use this matrix for final production release decisions.
 - The domain uses IONOS standard nameservers. IONOS lists `.de` as DNSSEC-compatible, but requires DNS Pro or Domain Guard and disabled Secondary DNS. Those account prerequisites are not verified.
 - DNSSEC remains open. No DNS setting was changed; enable only after account prerequisites are confirmed, then validate DS/DNSKEY/RRSIG and successful validation from independent resolvers. Decision remains **NO-GO**.
 
+## Update 2026-12-03 — Supabase security advisor
+
+- The read-only project check reports the Free plan and three findings: leaked-password protection disabled, 23 `SECURITY DEFINER` functions executable by `authenticated`, and a mutable `search_path` on `public.update_updated_at_column()`.
+- A read-only catalog query confirmed all 23 functions have a fixed `search_path`, `authenticated`/`service_role` execution grants, and no anonymous execution grant. Their application guards still need a per-function review; the advisor warning alone does not justify revoking app RPCs in bulk.
+- The timestamp function body only assigns `NEW.updated_at := now()` and runs as invoker. An additive migration pins its `search_path`; its repository contract test passes 4/4. Docker is unavailable, so no local PostgreSQL execution was possible; the migration has not been applied to production because earlier repository migrations remain outstanding.
+- Supabase documents leaked-password protection as Pro-and-above. No plan change was ordered. The 23 callable `SECURITY DEFINER` functions need an individual grants/guard review; revoking them as a batch could break intended app RPCs. Release remains **NO-GO**.
+
 ## Update 2026-12-02 — Local DAST image pull
 
 - Retried the pinned ZAP 2.17.1 image pull to run the passive scan locally. Docker reported the bulk of its layers as already present, then made no further progress for more than two minutes; the pull was canceled before any scanner container started.

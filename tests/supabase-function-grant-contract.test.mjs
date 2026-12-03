@@ -42,6 +42,19 @@ test("workspace RLS and application functions are not executable by anonymous cl
   assert.match(remainingMigration, /grant execute on function public\.update_updated_at_column\(\) to authenticated/);
 });
 
+test("timestamp trigger pins its function search path to trusted schemas", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261203120000_harden_update_timestamp_search_path.sql", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    migration,
+    /alter function public\.update_updated_at_column\(\)\s+set search_path = pg_catalog, pg_temp;/i,
+  );
+  assert.doesNotMatch(migration, /create or replace function/i);
+});
+
 test("viewer read-only migration keeps CRM writes behind workspace write access", async () => {
   const migration = await readFile(
     new URL("../supabase/migrations/20261118120000_enforce_viewer_read_only_contract.sql", import.meta.url),

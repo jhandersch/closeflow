@@ -1,6 +1,6 @@
 # CloseFlow – Projektüberblick, Sicherheitsumsetzung und Releaseplan
 
-Stand: 2026-12-02. Geltungsbereich: Repository, darin dokumentierte Produktionsarchitektur und der Sicherheitskatalog [`security-checklist-182.md`](./security-checklist-182.md). Dieses Dokument ist ein Ausführungsplan und keine Zertifizierung, Rechtsberatung oder Produktionsfreigabe.
+Stand: 2026-12-03. Geltungsbereich: Repository, darin dokumentierte Produktionsarchitektur und der Sicherheitskatalog [`security-checklist-182.md`](./security-checklist-182.md). Dieses Dokument ist ein Ausführungsplan und keine Zertifizierung, Rechtsberatung oder Produktionsfreigabe.
 
 ## 1. Zusammenfassung des Projektstands
 
@@ -81,7 +81,7 @@ Diese Baseline ist die erste umgesetzte Arbeitseinheit. Sie bewertet vorhandene 
 - `get_firewall_config(active)` ergab `configured: false`; projektspezifische Firewallregeln existieren nicht, der Vercel-Default gilt. DDoS-/Defaultschutz, Tarif, Alarmierung und Supabase-Netzwerkgrenzen sind damit nicht nachgewiesen.
 - Projektmetadaten zeigen SSO-Schutz für Deployments außer Custom Domains; Custom Domains sind davon ausgenommen. Passwortschutz und Trusted-IP-Schutz sind deaktiviert. Für Preview-Deployments ist SSO aktiv; die öffentliche Produktionsdomain bleibt öffentlich und braucht die App-eigene Authentifizierung sowie ihre externen Sicherheits-Smokes.
 - Die Build-Metadaten belegen lediglich den Status `READY`, nicht einen reproduzierbaren Release-Build, signierte Provenance, aktuelle Security-Checks, Branchschutz oder ein Produktions-Approval-Gate. Ein jüngeres Projekt-Deployment hat `target: null` und ist daher nicht als Produktion gewertet.
-- Ein vollständiger Standardlauf von `npm run verify:release` ist am 2026-12-02 unter Windows wegen Node-`spawn EPERM` nicht grün. `tsc --noEmit` bestand separat; der Production Build erzeugte mit temporärer Worker-Threads-Konfiguration 109 Seiten, danach wurde die temporäre Konfiguration entfernt. Der alternative Node-24-Linux-Containerlauf konnte das SWC-Paket nicht herunterladen. Das Vercel-Production-Deployment ist ein separater älterer Commit; weder wurde dieser Arbeitsbaum deployed noch wird der Build als Produktionsartefakt-Nachweis gewertet.
+- `npm run verify:release` schlug am 2026-12-02 in der direkten Windows-Ausführung mit Node-`spawn EPERM` fehl. Der dokumentierte Node-24-Linux-Containerlauf mit isoliertem Buildoutput bestand anschließend vollständig, einschließlich Tenancy-Guard, Produktionsbuild, TypeScript-Phase und 109 statischen Seiten; `tsc --noEmit` bestand zusätzlich separat. Der Vercel-Production-Stand ist ein separater älterer Commit; dieser Arbeitsbaum wurde nicht deployed und der lokale Build ist kein Produktionsartefakt-Nachweis.
 - Die Web-Prüfung der beiden Custom-Domains war über das verfügbare Recherchewerkzeug nicht erreichbar. Es werden daher keine TLS-/Header-/HTTP-Smoke-Ergebnisse behauptet.
 
 **Folge:** Vercel-Metadaten schließen keine Kontrollpunkte vollständig. Die Produktionsregion `iad1`, fehlende projektspezifische Firewallregeln, deaktivierte Trusted-IP-Sperre und fehlende Runtime-/Cron-/Log-/IAM-/Approval-Nachweise halten die Gates Infrastruktur, Datenschutz, Monitoring und Lieferkette offen. Release bleibt **NO-GO**.
