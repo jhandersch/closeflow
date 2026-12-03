@@ -27,9 +27,11 @@ jobs:
       - name: Production build
         run: npm run build
         env:
+          # Non-production values let Next collect route modules without granting external provider access.
           NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
           SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
+          RESEND_API_KEY: re_dast_placeholder
       - name: Unit and security tests
         run: |
           npm run test:ai-cost
@@ -111,9 +113,11 @@ jobs:
           tail -n 40 "$RUNNER_TEMP/next-start.log"
           exit 1
         env:
+          # DAST scans public pages only; these placeholders cannot access live provider accounts.
           NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
           SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
+          RESEND_API_KEY: re_dast_placeholder
       - name: ZAP passive baseline scan
         run: |
           mkdir -p "$RUNNER_TEMP/zap"

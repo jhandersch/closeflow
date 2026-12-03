@@ -33,11 +33,13 @@ test("CI runs the production build before unit and security suites", async () =>
   assert.ok(buildStep < unitSuites, "CI builds the app before the test suites");
 });
 
-test("CI uses non-production Supabase placeholders for build and local DAST", async () => {
+test("CI uses non-production provider placeholders for build and local DAST", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const serviceRolePlaceholders = workflow.match(/^\s+SUPABASE_SERVICE_ROLE_KEY:\s*sb_secret_dast_placeholder\s*$/gm) || [];
+  const resendPlaceholders = workflow.match(/^\s+RESEND_API_KEY:\s*re_dast_placeholder\s*$/gm) || [];
 
   assert.equal(serviceRolePlaceholders.length, 2, "build and DAST server each receive a dummy server key");
+  assert.equal(resendPlaceholders.length, 2, "build and DAST server each receive a dummy email key");
 });
 
 test("CI includes profile avatar and hCaptcha security regressions", async () => {
