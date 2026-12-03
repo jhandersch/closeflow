@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid } from "@/lib/requestValidation";
-import { MAX_WORKSPACE_FILE_BYTES } from "@/lib/inputLimits";
+import {
+  MAX_WORKSPACE_FILE_BYTES,
+  MAX_WORKSPACE_UPLOAD_REQUEST_BYTES,
+  readRequestBodyWithinLimit,
+} from "@/lib/inputLimits";
 
 export const runtime = "nodejs";
 
@@ -107,12 +111,24 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
-    form = await request.formData();
+    const body = await readRequestBodyWithinLimit(request, MAX_WORKSPACE_UPLOAD_REQUEST_BYTES);
+    if (!body) return NextResponse.json({ error: "Upload request is too large." }, { status: 413 });
+    form = await new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body,
+    }).formData();
   } catch {
     return NextResponse.json({ error: "A file is required." }, { status: 400 });
   }
-  const file = form.get("file");
-  const requestedWorkspaceId = form.get("workspaceId");
+  const entries = [...form.entries()];
+  const fileEntries = entries.filter(([key]) => key === "file");
+  const workspaceIdEntries = entries.filter(([key]) => key === "workspaceId");
+  if (entries.some(([key]) => key !== "file" && key !== "workspaceId") || fileEntries.length !== 1 || workspaceIdEntries.length > 1) {
+    return NextResponse.json({ error: "Invalid upload form." }, { status: 400 });
+  }
+  const file = fileEntries[0][1];
+  const requestedWorkspaceId = workspaceIdEntries[0]?.[1];
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: "Choose a non-empty file." }, { status: 400 });
   }
@@ -144,7 +160,8 @@ export async function POST(request: Request) {
 
   const path = `${workspaceId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, {
-    contentType: file.type || "application/octet-stream",
+    // The browser-provided MIME type is untrusted. Files are always downloaded as attachments.
+    contentType: "application/octet-stream",
     cacheControl: "0",
     upsert: false,
   });

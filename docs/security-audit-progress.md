@@ -1,5 +1,11 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Datei-Upload-Request-Grenze – 2026-12-03
+
+Der Route-Handler `/api/files` puffert den Request nun vor dem Multipart-Parsing begrenzt: maximal 4,5 MiB Gesamtbody, geprüft gegen `Content-Length` und zusätzlich während des tatsächlichen Stream-Lesens. Der Parser akzeptiert genau eine Datei und höchstens eine Workspace-ID; unaufgeforderte/duplizierte Felder werden verworfen. Die ungeprüfte Browser-MIME-Angabe wird nicht mehr gespeichert; Download-Antworten bleiben `attachment`, `nosniff` und `private, no-store`. Die bestehende 4-MiB-Dateigrenze und Mitglieder-/Viewer-Rechte bleiben bestehen.
+
+Verifiziert: `npm run test:input-limits` (5/5), `tests/export-file-security-contract.test.mjs` (1/1) und `npx tsc --noEmit`. Der normale Windows-`verify:release`-Build scheiterte bei Next.js TypeScript-Workerstart mit Sandbox-`spawn EPERM`. Der isolierte Node-24-Container konnte `npm ci` wegen `UNABLE_TO_VERIFY_LEAF_SIGNATURE` zum npm-Registry-Zertifikat nicht beenden; TLS-Validierung wurde nicht abgeschwächt. Remote-CI muss den vollständigen Build/Testlauf für diesen Code-Commit abschließen. Dateityp-Allowlist/-Signaturprüfung, Malware-Scanning, Cross-Tenant-/Rollen-Live-Negativtests und Storage-Backup bleiben offen; keine Produktionsmigration oder Produktionsänderung wurde vorgenommen.
+
 ## Vercel Firewall-Abgleich – 2026-12-03
 
 Read-only Projektabfrage für `closeflow` (`jhandersch`): `get_firewall_config(active)` liefert `configured: false`; laut Antwort greift die Vercel-Standardfirewall. Die aktuelle [Vercel Firewall-Dokumentation](https://vercel.com/docs/vercel-firewall) beschreibt automatische DDoS-Mitigation als planübergreifend verfügbar. Deshalb ist DDoS-Schutz in 05.05 von „Offen“ auf „Teilweise“ korrigiert; Custom-Domain-Laufzeitnachweis, Alarmierung und getestete Incident-Reaktion fehlen weiterhin. 05.06 (projektspezifische WAF-Regeln/Managed Rules) und 05.03 (Least-Privilege-Regeln) bleiben offen. Es wurde keine Konfiguration geändert oder veröffentlicht. Die Firewall-CLI ist lokal nicht installiert und das Repo nicht mit Vercel verlinkt; insbesondere wurde keine sofort wirksame Konfigurationsmutation vorgenommen.

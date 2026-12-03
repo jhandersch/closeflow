@@ -1,6 +1,47 @@
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 export const MAX_CSV_IMPORT_BYTES = 4 * 1024 * 1024;
 export const MAX_WORKSPACE_FILE_BYTES = 4 * 1024 * 1024;
+export const MAX_WORKSPACE_UPLOAD_REQUEST_BYTES = 4.5 * 1024 * 1024;
+
+export async function readRequestBodyWithinLimit(
+  request: Request,
+  maxBytes: number,
+): Promise<ArrayBuffer | null> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) return null;
+    const declaredBytes = Number(contentLength);
+    if (!Number.isSafeInteger(declaredBytes) || declaredBytes > maxBytes) return null;
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) return new ArrayBuffer(0);
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const buffer = new ArrayBuffer(totalBytes);
+  const body = new Uint8Array(buffer);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return buffer;
+}
 
 // Routes that legitimately receive large payloads (they enforce their own limits).
 const LARGE_BODY_PREFIXES = [
