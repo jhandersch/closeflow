@@ -121,12 +121,15 @@ jobs:
       - name: ZAP passive baseline scan
         run: |
           mkdir -p "$RUNNER_TEMP/zap"
+          chmod 777 "$RUNNER_TEMP/zap"
           # ZAP 2.17.1 image index digest; update only with a reviewed scanner release.
           docker run --rm --network host \
             --volume "$RUNNER_TEMP/zap:/zap/wrk:rw" \
             zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
             zap-baseline.py -t http://127.0.0.1:3000 -I -m 1 \
-            -r /zap/wrk/report.html -J /zap/wrk/report.json
+            -r report.html -J report.json
+          test -s "$RUNNER_TEMP/zap/report.html"
+          test -s "$RUNNER_TEMP/zap/report.json"
       - name: Upload ZAP report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

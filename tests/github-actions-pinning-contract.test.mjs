@@ -57,6 +57,8 @@ test("CI runs a pinned passive ZAP baseline scan against the local production bu
   assert.match(workflow, /ZAP passive baseline scan/);
   assert.match(workflow, /docker run --rm --network host/);
   assert.match(workflow, /zaproxy\/zap-stable@sha256:[0-9a-f]{64}/);
-  assert.match(workflow, /zap-baseline\.py -t http:\/\/127\.0\.0\.1:3000 -I -m 1/);
+  assert.match(workflow, /zap-baseline\.py -t http:\/\/127\.0\.0\.1:3000 -I -m 1 \\\s+-r report\.html -J report\.json/);
+  assert.match(workflow, /test -s "\$RUNNER_TEMP\/zap\/report\.html"/);
+  assert.match(workflow, /test -s "\$RUNNER_TEMP\/zap\/report\.json"/);
   assert.match(workflow, /name: zap-baseline-report[\s\S]*retention-days: 30/);
 });
