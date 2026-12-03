@@ -47,6 +47,12 @@ Use this matrix for final production release decisions.
 - Authenticated Preview fetches returned `/login` 200 and unauthenticated `/api/me/security-status` and `/api/admin/overview` 401. Responses included CSP, HSTS, `nosniff`, frame denial, and `private, no-store` on API responses.
 - `/api/health` remains 503/degraded (`database: ok`, `config: fail`) because Preview configuration is incomplete. GET-only; no login, mutation, or Production change. Logged-in browser, DAST, and Production CDN checks remain open.
 
+## Update 2026-12-03 — scheduled cron authorization
+
+- The contract test now asserts that the four scheduled paths in `vercel.json` match the four cron handlers whose `CRON_SECRET` guards and timing-safe comparisons are checked.
+- On the READY Preview for commit `fa10bffd`, all four cron GET endpoints returned 401 without authorization and `Cache-Control: private, no-store`; no job ran. Local cron/health contracts passed 2/2.
+- This verifies unauthorized rejection only. Authenticated delivery, secret configuration/rotation, successful cron execution, alerts, and Production settings remain open; GitHub Actions reported no push workflow run.
+
 ## Update 2026-12-02 — Local DAST image pull
 
 - Retried the pinned ZAP 2.17.1 image pull to run the passive scan locally. Docker reported the bulk of its layers as already present, then made no further progress for more than two minutes; the pull was canceled before any scanner container started.
