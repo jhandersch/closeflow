@@ -18,6 +18,9 @@ test("keeps framing, base and object restrictions and allows Supabase", () => {
   }
   assert.ok(csp.includes("connect-src 'self' https://proj.supabase.co wss://proj.supabase.co"));
   assert.ok(csp.includes("https://*.hcaptcha.com"));
+  assert.ok(csp.includes("style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com"));
+  assert.ok(csp.includes("img-src 'self' data: blob:"));
+  assert.ok(!csp.includes("img-src 'self' data: blob: https:"));
   assert.ok(csp.includes("frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com"));
 });
 
