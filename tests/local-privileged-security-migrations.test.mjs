@@ -22,6 +22,7 @@ const users = {
   owner: randomUUID(),
   platformAdmin: randomUUID(),
   member: randomUUID(),
+  viewer: randomUUID(),
 };
 const sessions = Object.fromEntries(Object.entries(users).map(([label]) => [label, randomUUID()]));
 const workspaceId = randomUUID();
@@ -75,8 +76,8 @@ try {
     [workspaceId, users.owner],
   );
   await client.query(
-    "insert into public.workspace_members (workspace_id,user_id,role) values ($1,$2,'owner'),($1,$3,'sales_rep'),($1,$4,'sales_rep')",
-    [workspaceId, users.owner, users.platformAdmin, users.member],
+    "insert into public.workspace_members (workspace_id,user_id,role) values ($1,$2,'owner'),($1,$3,'sales_rep'),($1,$4,'sales_rep'),($1,$5,'viewer')",
+    [workspaceId, users.owner, users.platformAdmin, users.member, users.viewer],
   );
   await client.query("insert into public.platform_admins (user_id) values ($1)", [users.platformAdmin]);
   await client.query(
@@ -121,6 +122,27 @@ try {
     );
     assert.equal(result.rows[0].allowed, false);
     assert.equal(result.rows[0].present, false);
+  });
+
+  await report("viewer cannot claim or release the workspace import lock directly", async () => {
+    await assertPermissionDenied(() =>
+      withAuthenticatedUser(users.viewer, "aal1", () =>
+        client.query("select public.acquire_workspace_import_lock($1,600)", [workspaceId]),
+      ),
+    );
+    await assertPermissionDenied(() =>
+      withAuthenticatedUser(users.viewer, "aal1", () =>
+        client.query("select public.release_workspace_import_lock($1,$2)", [workspaceId, randomUUID()]),
+      ),
+    );
+
+    const acquired = await withAuthenticatedUser(users.member, "aal1", () =>
+      client.query("select public.acquire_workspace_import_lock($1,120) as token", [workspaceId]),
+    );
+    assert.ok(acquired.rows[0].token);
+    await withAuthenticatedUser(users.member, "aal1", () =>
+      client.query("select public.release_workspace_import_lock($1,$2)", [workspaceId, acquired.rows[0].token]),
+    );
   });
 
   await report("AAL1 owner cannot read workspace CRM rows; AAL2 can", async () => {

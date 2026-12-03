@@ -104,6 +104,20 @@ test("privileged workspace invite RPC requires AAL2 at the database boundary", a
   assert.match(migration.slice(end), /grant execute on function public\.create_workspace_invite_with_limit[\s\S]*?to authenticated/i);
 });
 
+test("workspace import lock RPCs require write access, not membership alone", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261203140000_require_write_role_for_workspace_import_locks.sql", import.meta.url),
+    "utf8",
+  );
+
+  for (const name of ["acquire_workspace_import_lock", "release_workspace_import_lock"]) {
+    const start = migration.indexOf(`function public.${name}(`);
+    const end = migration.indexOf("$$;", start);
+    assert.ok(start >= 0 && end > start, `Expected ${name} to be replaced`);
+    assert.match(migration.slice(start, end), /not public\.can_write_workspace\(p_workspace_id\)/i);
+  }
+});
+
 test("viewer read-only migration keeps CRM writes behind workspace write access", async () => {
   const migration = await readFile(
     new URL("../supabase/migrations/20261118120000_enforce_viewer_read_only_contract.sql", import.meta.url),
