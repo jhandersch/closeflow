@@ -37,6 +37,7 @@ export function buildCsp({ nonce, isDev = false, supabaseUrl }: CspOptions) {
     "frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com",
     "object-src 'none'",
     "base-uri 'self'",
+    "form-action 'self'",
     "frame-ancestors 'none'",
   ];
   if (!isDev) directives.push("upgrade-insecure-requests");
