@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import pg from "pg";
 
 if (process.env.CLOSEFLOW_LOCAL_DB !== "1") {
@@ -60,6 +61,10 @@ const assertPermissionDenied = async (query) => {
 try {
   await client.connect();
   await client.query("begin");
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261203150000_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
+    "utf8",
+  ));
 
   for (const [label, id] of Object.entries(users)) {
     await client.query(
@@ -122,6 +127,24 @@ try {
     );
     assert.equal(result.rows[0].allowed, false);
     assert.equal(result.rows[0].present, false);
+  });
+
+  await report("unused task-only lead RPCs are revoked from authenticated clients", async () => {
+    for (const signature of [
+      "public.soft_delete_lead_tasks(uuid,uuid,timestamp with time zone)",
+      "public.restore_lead_tasks(uuid,uuid)",
+    ]) {
+      const result = await client.query(
+        "select has_function_privilege('authenticated',$1,'EXECUTE') as allowed",
+        [signature],
+      );
+      assert.equal(result.rows[0].allowed, false, `${signature} must not be callable by authenticated clients`);
+    }
+    await assertPermissionDenied(() =>
+      withAuthenticatedUser(users.member, "aal2", () =>
+        client.query("select public.restore_lead_tasks($1,$2)", [leadId, workspaceId]),
+      ),
+    );
   });
 
   await report("viewer cannot claim or release the workspace import lock directly", async () => {

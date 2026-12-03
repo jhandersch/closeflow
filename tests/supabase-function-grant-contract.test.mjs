@@ -130,6 +130,23 @@ test("workspace import lock RPCs require write access, not membership alone", as
   }
 });
 
+test("unused task-only lead RPCs are removed from browser roles", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261203150000_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    migration,
+    /revoke all on function public\.soft_delete_lead_tasks\(uuid, uuid, timestamptz\)\s+from public, anon, authenticated/i,
+  );
+  assert.match(
+    migration,
+    /revoke all on function public\.restore_lead_tasks\(uuid, uuid\)\s+from public, anon, authenticated/i,
+  );
+  assert.doesNotMatch(migration, /grant execute/i);
+});
+
 test("viewer read-only migration keeps CRM writes behind workspace write access", async () => {
   const migration = await readFile(
     new URL("../supabase/migrations/20261118120000_enforce_viewer_read_only_contract.sql", import.meta.url),
