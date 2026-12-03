@@ -35,7 +35,9 @@ Das Projekt `closeflow` ist `ACTIVE_HEALTHY`, Region `eu-central-1`; die Supabas
 - `20261202100000_require_active_session_for_privileged_access.sql`
 - `20261203120000_harden_update_timestamp_search_path.sql`
 
-Dies ist ein Katalogabgleich, keine Aussage darüber, ob Schemaänderungen manuell außerhalb der Migrationstabelle erfolgten. Keine der 12 Migrationen wurde in dieser Prüfung angewandt. Vor Produktionsmigration braucht es eine vollständige lokale/staging-Abnahme, Backup/Restore-Readiness und einen genehmigten sequenziellen Change-Plan.
+Dies ist ein Katalogabgleich, keine Aussage darüber, ob Schemaänderungen manuell außerhalb der Migrationstabelle erfolgten. Keine der 12 Migrationen wurde in Produktion angewandt; einzelne Migrationen wurden auf der unvollständigen lokalen Datenbank gezielt angewandt und mit lokalen Katalog-/Transaktionstests geprüft. Vor Produktion braucht es weiterhin eine vollständige lokale/Staging-Abnahme, Backup/Restore-Readiness und einen genehmigten sequenziellen Change-Plan.
+
+**Migrationsreihenfolge und Kompatibilität (2026-12-03):** Der statische Review aller 12 SQL-Dateien ist in [`security-release-plan.md`](./security-release-plan.md#41-produktionsmigrationen-sequenz--und-auswirkungsreview) dokumentiert. Wichtigster Deployment-Vertrag: Migration `20261130190000` ersetzt das Stripe-RPC mit fünf Parametern durch eine Sechs-Parameter-Version; der aktuelle Branch-Webhooksender benötigt sie. Die aktuelle Vercel-Production stammt aus `main` (`704b1f32`) und schreibt Checkout-Abschlüsse noch direkt in die Subscriptions-Tabelle. Daher beide Stripe-Migrationen `20261130170000` und `20261130190000` vollständig vor dem Branch-Code-Deploy anwenden; niemals zwischen ihnen deployen. Außerdem muss die vertrauenswürdige Plattformadmin-ID-Zuordnung für `20261130180000` vorbereitet und die Re-Authentifizierung nach dem Session-Gate geplant sein. Vollständige Sequenz, Staging, Rollback-Probe und produktive Abnahme sind offen; keine Produktionsmigration wurde ausgeführt.
 
 ### Vercel-Branch-Smoke vom 2026-12-03 (Connector, GET-only)
 
