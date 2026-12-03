@@ -36,6 +36,18 @@ test("legacy organization RPCs are removed from the authenticated API surface", 
   );
 });
 
+test("unused legacy onboarding workspace RPC is removed from browser roles", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261203130000_revoke_legacy_onboarding_workspace_rpc.sql", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    migration,
+    /revoke all on function public\.create_onboarding_workspace\(text, text, text, text\)\s+from public, anon, authenticated/i,
+  );
+});
+
 test("workspace RLS and application functions are not executable by anonymous clients", async () => {
   const workspaceMigration = await readFile(
     new URL("../supabase/migrations/20261109221000_restrict_workspace_rls_helper_grants.sql", import.meta.url),

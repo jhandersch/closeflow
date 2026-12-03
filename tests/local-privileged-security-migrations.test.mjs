@@ -115,6 +115,14 @@ try {
     assert.equal(result.rows[0].allowed, false);
   });
 
+  await report("legacy onboarding workspace RPC is not executable in the local schema", async () => {
+    const result = await client.query(
+      "select to_regprocedure('public.create_onboarding_workspace(text,text,text,text)') is not null as present, coalesce(has_function_privilege('authenticated', to_regprocedure('public.create_onboarding_workspace(text,text,text,text)'), 'EXECUTE'), false) as allowed",
+    );
+    assert.equal(result.rows[0].allowed, false);
+    assert.equal(result.rows[0].present, false);
+  });
+
   await report("AAL1 owner cannot read workspace CRM rows; AAL2 can", async () => {
     const aal1 = await withAuthenticatedUser(users.owner, "aal1", async () =>
       client.query("select count(*)::int as count from public.leads where workspace_id=$1", [workspaceId]),
