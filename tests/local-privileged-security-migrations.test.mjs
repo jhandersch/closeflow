@@ -61,8 +61,17 @@ const assertPermissionDenied = async (query) => {
 try {
   await client.connect();
   await client.query("begin");
+  await client.query(`
+    insert into storage.buckets (id, name, public, file_size_limit)
+    values ('closeflow-files', 'closeflow-files', false, 20971520)
+    on conflict (id) do update set file_size_limit = 20971520
+  `);
   await client.query(await readFile(
     new URL("../supabase/migrations/20261203150000_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
+    "utf8",
+  ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261203160000_limit_workspace_files_to_4mib.sql", import.meta.url),
     "utf8",
   ));
 
@@ -145,6 +154,14 @@ try {
         client.query("select public.restore_lead_tasks($1,$2)", [leadId, workspaceId]),
       ),
     );
+  });
+
+  await report("workspace storage bucket enforces the 4 MiB Vercel-safe file cap", async () => {
+    await client.query("reset role");
+    const result = await client.query(
+      "select file_size_limit from storage.buckets where id = 'closeflow-files'",
+    );
+    assert.equal(Number(result.rows[0]?.file_size_limit), 4 * 1024 * 1024);
   });
 
   await report("viewer cannot claim or release the workspace import lock directly", async () => {

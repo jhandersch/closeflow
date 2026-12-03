@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid } from "@/lib/requestValidation";
+import { MAX_WORKSPACE_FILE_BYTES } from "@/lib/inputLimits";
 
 export const runtime = "nodejs";
 
 const BUCKET = "closeflow-files";
-const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 async function getWorkspaceId(
   supabase: Awaited<ReturnType<typeof getRouteUser>>["supabase"],
@@ -116,8 +116,8 @@ export async function POST(request: Request) {
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: "Choose a non-empty file." }, { status: 400 });
   }
-  if (file.size > MAX_FILE_SIZE) {
-    return NextResponse.json({ error: "Files must be 20 MB or smaller." }, { status: 413 });
+  if (file.size > MAX_WORKSPACE_FILE_BYTES) {
+    return NextResponse.json({ error: "Files must be 4 MiB or smaller." }, { status: 413 });
   }
   if (typeof requestedWorkspaceId === "string" && !isUuid(requestedWorkspaceId)) {
     return NextResponse.json({ error: "Invalid workspace." }, { status: 400 });

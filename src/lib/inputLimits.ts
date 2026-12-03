@@ -1,4 +1,6 @@
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+export const MAX_CSV_IMPORT_BYTES = 4 * 1024 * 1024;
+export const MAX_WORKSPACE_FILE_BYTES = 4 * 1024 * 1024;
 
 // Routes that legitimately receive large payloads (they enforce their own limits).
 const LARGE_BODY_PREFIXES = [

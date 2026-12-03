@@ -973,8 +973,8 @@ export const germanTextTranslations: Record<string, string> = {
   "File upload failed.": "Die Datei konnte nicht hochgeladen werden.",
   "File uploaded": "Datei hochgeladen",
   Files: "Dateien",
-  "Files must be 20 MB or smaller.":
-    "Dateien dürfen höchstens 20 MB groß sein.",
+  "Files must be 4 MiB or smaller.":
+    "Dateien dürfen höchstens 4 MiB groß sein.",
   "Fill in all fields before sending.": "Fülle vor dem Senden alle Felder aus.",
   "Filter by status": "Nach Status filtern",
   Finance: "Finanzen",
@@ -1334,8 +1334,8 @@ export const germanTextTranslations: Record<string, string> = {
   "Mark this customer as a VIP customer.":
     "Diesen Kunden als VIP-Kunden markieren.",
   Marketing: "Marketing",
-  "Maximum file size: 20 MB. Files are private to this workspace.":
-    "Maximale Dateigröße: 20 MB. Dateien sind nur für diesen Arbeitsbereich sichtbar.",
+  "Maximum file size: 4 MiB. Files are private to this workspace.":
+    "Maximale Dateigröße: 4 MiB. Dateien sind nur für diesen Arbeitsbereich sichtbar.",
   Medium: "Mittel",
   medium: "Mittel",
   Meeting: "Termin",

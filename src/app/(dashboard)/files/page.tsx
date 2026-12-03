@@ -7,6 +7,7 @@ import { Download, File, FileUp, LoaderCircle, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { appConfirm } from "@/lib/dialogs";
 import { toDisplayMessage } from "@/lib/apiError";
+import { MAX_WORKSPACE_FILE_BYTES } from "@/lib/inputLimits";
 
 type StoredFile = {
   name: string;
@@ -59,6 +60,10 @@ export default function FilesPage() {
 
   const uploadFile = async (file?: globalThis.File) => {
     if (!file) return;
+    if (file.size > MAX_WORKSPACE_FILE_BYTES) {
+      toast.error(translateText("Files must be 4 MiB or smaller."));
+      return;
+    }
     setBusy(true);
     try {
       const form = new FormData();
@@ -132,7 +137,7 @@ export default function FilesPage() {
       <section className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-1 shadow-sm">
         <div className="border-b border-border-subtle px-5 py-4">
           <h2 className="font-medium text-foreground">{translateText("Workspace files")}</h2>
-          <p className="mt-1 text-xs text-foreground/50">{translateText("Maximum file size: 20 MB. Files are private to this workspace.")}</p>
+          <p className="mt-1 text-xs text-foreground/50">{translateText("Maximum file size: 4 MiB. Files are private to this workspace.")}</p>
         </div>
         {error ? (
           <div className="m-5 rounded-xl border border-red-400/25 bg-red-400/5 p-4 text-sm text-red-200">
