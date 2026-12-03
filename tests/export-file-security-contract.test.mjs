@@ -22,6 +22,10 @@ test("exports and file operations have abuse controls", async () => {
   assert.ok(sources[2].indexOf("readRequestBodyWithinLimit(request") < sources[2].indexOf(".formData()"));
   assert.match(sources[2], /entries\.some\(\(\[key\]\) => key !== "file" && key !== "workspaceId"\)/);
   assert.match(sources[2], /contentType: "application\/octet-stream"/);
+  assert.match(sources[2], /"Content-Type": "application\/octet-stream"/);
+  assert.doesNotMatch(sources[2], /"Content-Type": data\.type/);
+  assert.match(sources[2], /"Content-Disposition": `attachment;/);
+  assert.match(sources[2], /"X-Content-Type-Options": "nosniff"/);
   assert.match(sources[3], /file\.size > MAX_WORKSPACE_FILE_BYTES/);
   assert.match(sources[3], /Maximum file size: 4 MiB/);
   assert.match(sources[4], /MAX_WORKSPACE_FILE_BYTES = 4 \* 1024 \* 1024/);

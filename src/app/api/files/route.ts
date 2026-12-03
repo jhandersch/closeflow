@@ -79,7 +79,8 @@ export async function GET(request: Request) {
     const filename = path.split("/").at(-1)?.replace(/^[0-9a-f-]+-/i, "") || "download";
     return new Response(await data.arrayBuffer(), {
       headers: {
-        "Content-Type": data.type || "application/octet-stream",
+        // Existing Storage objects may have a client-controlled MIME type too.
+        "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
         "Content-Length": String(data.size),
         "Cache-Control": "private, no-store",
