@@ -71,7 +71,7 @@ try {
     );
   }
   await client.query(
-    "insert into public.workspaces (id,name,owner_id,plan) values ($1,'LOCAL-SECURITY-MIGRATION',$2,'free')",
+    "insert into public.workspaces (id,name,owner_id,plan) values ($1,'LOCAL-SECURITY-MIGRATION',$2,'business')",
     [workspaceId, users.owner],
   );
   await client.query(
@@ -83,6 +83,37 @@ try {
     "insert into public.leads (id,workspace_id,user_id,name,status) values ($1,$2,$3,'LOCAL-SECURITY-LEAD','new')",
     [leadId, workspaceId, users.owner],
   );
+
+  await report("AAL1 owner cannot call invite RPC directly; active AAL2 owner can", async () => {
+    const inviteArgs = [
+      workspaceId,
+      `local-aal2-invite-${randomUUID()}@example.invalid`,
+      randomUUID(),
+      new Date("2099-01-01T00:00:00.000Z"),
+    ];
+    await assertPermissionDenied(() =>
+      withAuthenticatedUser(users.owner, "aal1", () =>
+        client.query(
+          "select public.create_workspace_invite_with_limit($1,$2,'member',$3,$4) as invite_id",
+          inviteArgs,
+        ),
+      ),
+    );
+    const created = await withAuthenticatedUser(users.owner, "aal2", () =>
+      client.query(
+        "select public.create_workspace_invite_with_limit($1,$2,'member',$3,$4) as invite_id",
+        inviteArgs,
+      ),
+    );
+    assert.ok(created.rows[0].invite_id);
+  });
+
+  await report("legacy organization invite RPC is revoked from authenticated", async () => {
+    const result = await client.query(
+      "select has_function_privilege('authenticated', 'public.create_organization_invite(uuid,text,text,integer)', 'EXECUTE') as allowed",
+    );
+    assert.equal(result.rows[0].allowed, false);
+  });
 
   await report("AAL1 owner cannot read workspace CRM rows; AAL2 can", async () => {
     const aal1 = await withAuthenticatedUser(users.owner, "aal1", async () =>
