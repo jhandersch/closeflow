@@ -33,6 +33,12 @@ Use this matrix for final production release decisions.
 - The timestamp function body only assigns `NEW.updated_at := now()` and runs as invoker. An additive migration pins its `search_path`; its repository contract test passes 4/4. Docker is unavailable, so no local PostgreSQL execution was possible; the migration has not been applied to production because earlier repository migrations remain outstanding.
 - Supabase documents leaked-password protection as Pro-and-above. No plan change was ordered. The 23 callable `SECURITY DEFINER` functions need an individual grants/guard review; revoking them as a batch could break intended app RPCs. Release remains **NO-GO**.
 
+## Update 2026-12-03 — Vercel branch smoke
+
+- Commit `daabe98a` built as a `READY` branch Preview (`target: null`, region `iad1`). `/login` returned 200; `/api/admin/overview` and `/api/me/security-status` returned 401 without a session.
+- `/login` and the tested API responses included CSP, HSTS, `nosniff`, frame denial, and API `private, no-store` cache control. `/api/health` returned 503/degraded with database `ok` and configuration `fail` because Preview variables are incomplete.
+- GET-only checks; no user or database writes and no Production changes. This does not close the logged-in browser, Production CDN/header, or DAST gates.
+
 ## Update 2026-12-02 — Local DAST image pull
 
 - Retried the pinned ZAP 2.17.1 image pull to run the passive scan locally. Docker reported the bulk of its layers as already present, then made no further progress for more than two minutes; the pull was canceled before any scanner container started.
