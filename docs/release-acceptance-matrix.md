@@ -63,6 +63,11 @@ Use this matrix for final production release decisions.
 - Dependabot prüft npm/GitHub Actions wöchentlich; CI hat Production-`npm audit` High+-Gate, Lizenzcheck und zwei SBOMs; Snyk prüft PRs. Lokaler Dependency-Review-Contract 3/3; Remote [CI #72](https://github.com/jhandersch/closeflow/actions/runs/47443523971), [CodeQL #80](https://github.com/jhandersch/closeflow/actions/runs/47443523934), Snyk und Vercel auf `93d6a1c9` erfolgreich. Der Lauf enthielt Production-Build, volle Tests, Audit, Lizenzcheck, SBOMs, Crawler-Smoke und ZAP; Bericht [Artifact 15899046685](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15899046685).
 - GitHub-Connector blockt den Dependabot-Alert-Endpunkt, daher sind aktuelle Alerts nicht ausgelesen und nicht triagiert; ZAP-Bericht ist noch manuell zu sichten. Firmenverantwortliche sind nach Gründung einzutragen. 06.18 teilweise; Release **NO-GO**.
 
+## Update 2026-12-05 — Zentrale Logquellen
+
+- Lesende Supabase-Logs zeigen die Quellen `auth_logs`, `edge_logs` und `postgres_logs`; Vercel hat für `closeflow` keinen Log Drain. Die aggregierte Produktionsabfrage fand in den letzten 45 Minuten keine Runtime-Einträge; der Vercel-Connector weist für den Hobby-Plan maximal eine Stunde Runtime-Log-Aufbewahrung aus.
+- Ein Vercel-Drain braucht einen freigegebenen externen Endpoint. Provider, DPA, PII-Filter, Zugriff und Aufbewahrung sind nicht festgelegt. 07.01 bleibt teilweise; zentraler, längerfristiger und korrelierter Logempfang bleibt Release-Gate.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

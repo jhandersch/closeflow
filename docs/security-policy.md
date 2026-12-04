@@ -19,6 +19,7 @@ Stand: 2026-12. Gilt für den Betreiber (Einzelperson, Firmengründung geplant).
 - Fehler-Events: Alarm per E-Mail bei Fehlerspitze (Cron `alerts`, täglich).
 - Login-Ereignisse: nur in den Supabase-Auth-Logs (Aufbewahrung durch Anbieter, Tarif-abhängig).
 - Audit-Logs werden 12 Monate aufbewahrt. Die produktive Datenbankfunktion für eine täglich geplante, auf 20.000 Datensätze pro Lauf begrenzte Löschung ist eingerichtet; der Vercel-Cron wird mit dem Code-Deployment aktiviert. Betriebsprüfung und Alarmkontrolle nach dem ersten Lauf bleiben erforderlich.
+- Providerlogs sind nicht zentral korreliert. Der Vercel-Log-Drain bleibt deaktiviert, bis Zielsystem, Datenverarbeitungsvertrag, Datenfelder/PII-Filter, Zugriff und Retention freigegeben sind; die aktuelle Hobby-Runtime-Log-Aufbewahrung ist kurz. Leere zeitlich begrenzte Abfragen gelten nicht als Verfügbarkeits- oder Vollständigkeitsnachweis.
 
 ## 4. Änderungen
 - Das aktive `main`-Ruleset verbietet Löschen/non-fast-forward und verlangt `CI / verify` sowie `CodeQL/analyze`. Es erzwingt derzeit keine Pull-Request-/Review-Pflicht und erlaubt einem Repository-Role-Actor den Bypass-Modus `always`; 06.04/06.16 bleiben bis zur Behebung **OFFEN**.

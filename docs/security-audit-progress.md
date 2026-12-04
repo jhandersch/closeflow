@@ -1,5 +1,11 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Zentrale Logquellen – 2026-12-05
+
+Read-only-Abfrage der Supabase Unified Logs zeigt die Quellen `auth_logs`, `edge_logs` und `postgres_logs` im selben Supabase-Logstream. Die Anfrage lieferte nur `distinct source`; keine Logzeilen mit möglichen Nutzerdaten wurden abgerufen. Für Vercel `closeflow` ist kein Log Drain eingerichtet. Eine aggregierte Abfrage der letzten 45 Minuten nach Loglevel ergab keine Produktions-Runtime-Einträge; diese Stichprobe belegt weder Vollständigkeit noch Verfügbarkeit. Der Connector weist darauf hin, dass Hobby Runtime Logs nur eine Stunde aufbewahrt.
+
+Vercel dokumentiert Log Drains für die Weiterleitung an externe Endpunkte ([Vercel Log Drains](https://vercel.com/docs/drains)); es gibt hier aber keinen ausgewählten/vertraglich freigegebenen Zielanbieter. Vor einer Aktivierung müssen Datenfelder/Secret- und PII-Filter, EU-Verarbeitung, Rollen/Zugriff, Aufbewahrung, Löschfristen, Alarmzustellung und Kosten geklärt sein. Der bestehende Trail und Providerlogs bleiben bis dahin getrennte Systeme. 07.01 bleibt **Teilweise**; kein externer Logexport wurde eingerichtet.
+
 ## Datei-Upload-Request-Grenze – 2026-12-03
 
 Der Route-Handler `/api/files` puffert den Request nun vor dem Multipart-Parsing begrenzt: maximal 4,5 MiB Gesamtbody, geprüft gegen `Content-Length` und zusätzlich während des tatsächlichen Stream-Lesens. Der Parser akzeptiert genau eine Datei und höchstens eine Workspace-ID; unaufgeforderte/duplizierte Felder werden verworfen. Eine serverseitige Allowlist akzeptiert PDF, PNG, JPEG und UTF-8-TXT, prüft Endung plus Dateisignatur bzw. Textkodierung und ignoriert den Browser-MIME-Typ. Auch vorhandene Storage-MIME-Metadaten werden beim Download verworfen; Dateien werden stets als `application/octet-stream` mit `attachment`, `nosniff` und `private, no-store` ausgeliefert. Die bestehende 4-MiB-Dateigrenze und Mitglieder-/Viewer-Rechte bleiben bestehen. Die Dateiauswahl zeigt die freigegebenen Formate.

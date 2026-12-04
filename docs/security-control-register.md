@@ -142,7 +142,7 @@ Statuswerte: **Ungeprüft** = noch kein Einzelabgleich; **Teilweise** = Umsetzun
 
 | ID | Kontrollziel (Original) | Status | Nachweis / nächste Aktion |
 |---|---|---|---|
-| 07.01 | Zentralisiertes Logging | Teilweise | `audit_logs`, Anwendungsfehler, Supabase Auth-/DB-Logs und Vercel Runtime-Logs existieren in getrennten Systemen; kein unabhängiger zentraler Log-Drain/Retention-Nachweis. |
+| 07.01 | Zentralisiertes Logging | Teilweise | Read-only-Inventur 2026-12-05: Supabase unified logs enthält `auth_logs`, `edge_logs` und `postgres_logs`; Vercel-Projekt `closeflow` hat keinen Log Drain. Aggregierte Production-Log-Abfrage ergab in 45 Minuten keine Logeinträge; das belegt weder Störungsfreiheit noch längere Aufbewahrung. Vercel-Teamplan Hobby hält Runtime Logs laut Connector höchstens 1 Stunde. Ein Drain kann technisch erstellt werden, aber kein genehmigter Zielprovider/Endpoint ist konfiguriert; PII-Filter, Zugriff, Retention und Löschvertrag vor Aktivierung abstimmen. |
 | 07.02 | Manipulationsgeschützte Audit-Logs | Teilweise | App-Trail ist append-only für normale Nutzer und Service-Role geschrieben; Betreiber/Service-Role kann ändern, Retention löscht planmäßig. Externe unveränderliche Kopie/WORM und Alarm bei Lücken fehlen. |
 | 07.03 | Login- und Logout-Ereignisse protokollieren | Teilweise | Laut Security-Policy nur Supabase Auth-Logs; keine zentrale produktinterne Session-/Logout-Ereigniskette oder getestete Retention. |
 | 07.04 | Fehlgeschlagene Login-Versuche überwachen | Teilweise | Login-Versuche liegen in Supabase Auth-Logs; automatische Schwellenwertüberwachung/Alarm und Aufbewahrung sind nicht belegt. |
