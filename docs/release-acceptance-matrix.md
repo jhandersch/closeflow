@@ -25,8 +25,8 @@ Use this matrix for final production release decisions.
 
 ## Update 2026-12-04 — ZAP-Triage und Crawler-Routen
 
-- Das Protokoll des [ZAP-Laufs 47423788348](https://github.com/jhandersch/closeflow/actions/runs/47423788348) zeigt 24 URLs, 0 FAIL, 64 PASS und vier Warnklassen. Die gemeldeten 404 für `/robots.txt` und `/sitemap.xml` sind adressiert: Robots-Metadaten grenzen Crawler auf öffentliche Seiten ein, die Sitemap enthält nur die Startseite, Pricing und Rechtstexte.
-- Tests prüfen die Allow-/Disallow-Policy, ausschließlich öffentliche Sitemap-Einträge und einen CI-HTTP-Smoke auf dem Production-Build. Remote-Build und ZAP-Neulauf müssen die Laufzeitkorrektur noch bestätigen. Robots-Direktiven sind keine Zugriffskontrolle. Die übrigen CSP-/COEP-/Cache-Warnungen bleiben in Triage; Release bleibt **NO-GO**.
+- [CI 47427742759](https://github.com/jhandersch/closeflow/actions/runs/47427742759) und CodeQL 47427743158 bestanden; Snyk und Vercel erfolgreich. Der HTTP-Smoke im Production-Build bestätigt `/robots.txt` und `/sitemap.xml` mit 200; ZAP 2.17.1 prüfte 87 URLs: **0 FAIL, 63 PASS, 5 Warnklassen**. Die beiden zuvor fehlenden Routen sind damit verfügbar.
+- Die aktuellen Hinweise: Content-Type fehlt auf 3 Weiterleitungen (`/api/`, `/auth/`, `/feedback/`); Non-Storable (9), CSP Wildcard (9, hCaptcha-Quellen), Modern Web Application (5, Heuristik), COEP fehlt (11). Robots-Direktiven sind keine Zugriffskontrolle; authentifizierter DAST, Production-CDN und Pentest bleiben offen. Release bleibt **NO-GO**.
 
 ## Update 2026-12-02 — MFA session revocation gap
 
