@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { getBuildId } from "./scripts/get-build-id.mjs";
 
 // A full script-src CSP needs per-request nonces for Next.js inline scripts;
 // until then clickjacking, sniffing and transport are covered here.
@@ -12,6 +13,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  generateBuildId: async () => getBuildId(),
   poweredByHeader: false,
   experimental: {
     agentUpgrade: "security",

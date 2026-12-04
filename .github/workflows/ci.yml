@@ -32,6 +32,26 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
           SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
           RESEND_API_KEY: re_dast_placeholder
+      - name: Assert build ID is the checked-out commit
+        run: test "$(cat .next/BUILD_ID)" = "$GITHUB_SHA"
+      - name: Verify reproducible source archive
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/reproducibility"
+          archive_one="$RUNNER_TEMP/reproducibility/source-archive.tar.gz"
+          archive_two="$RUNNER_TEMP/reproducibility/source-archive-repeat.tar.gz"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_one"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_two"
+          cmp --silent "$archive_one" "$archive_two"
+          (cd "$RUNNER_TEMP/reproducibility" && sha256sum source-archive.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reproducible-source-archive
+          path: |
+            ${{ runner.temp }}/reproducibility/source-archive.tar.gz
+            ${{ runner.temp }}/reproducibility/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and security tests
         run: |
           npm run test:ai-cost
@@ -87,6 +107,7 @@ jobs:
           npm run test:supabase-function-grant-contract
           npm run test:github-actions-pinning-contract
           npm run test:release-signing-contract
+          npm run test:build-reproducibility-contract
           npm run test:audit-log-presentation
           npm run test:audit-log-retention
           npm run test:feedback-token

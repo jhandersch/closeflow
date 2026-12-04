@@ -38,6 +38,11 @@ Use this matrix for final production release decisions.
 - `.github/workflows/release-signing.yml` erstellt bei einem veröffentlichten semantischen GitHub Release ein signiertes Quellarchiv, zwei CycloneDX-SBOMs und SHA256SUMS. Ein read-only Buildjob ist vom OIDC-Signierjob getrennt; Cosign signiert und prüft jedes Artefakt gegen das konkrete Workflow-/Tag-Zertifikat und lädt Sigstore-Bundles an das Release.
 - Workflow-Contract und SHA-Pinning-Contract bestehen lokal und in [CI 47436035391](https://github.com/jhandersch/closeflow/actions/runs/47436035391); [CodeQL 47436035344](https://github.com/jhandersch/closeflow/actions/runs/47436035344), Snyk und Vercel erfolgreich. Es wurde kein Release veröffentlicht; der echte OIDC-/Rekor-Signatur- und Verifikationslauf, Review-/Branchschutz, Produktionsartefakt und Produktionsfreigabe bleiben offen. 06.13 wird als teilweise geführt; Release bleibt **NO-GO**.
 
+## Update 2026-12-04 — Reproduzierbare Builds
+
+- Next.js-Build-ID ist an die vollständige Commit-SHA gebunden und wird in CI/Release gegen `GITHUB_SHA` geprüft. CI und Release vergleichen zwei Quellarchive desselben Commits byteweise; CI archiviert das Quellarchiv samt SHA-256-Manifest für 90 Tage.
+- Build-ID-/Archiv-Contract-Tests, TypeScript und lokaler Archiv-Doppelvergleich bestanden. Der neue Remote-Lauf ist noch ausstehend. Die Anwendungsausgabe (`.next`/Vercel) wird nicht als bytegleich über Umgebungen hinweg behauptet; Laufzeit-/Provenance-Nachweis bleibt offen. Release weiter **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

@@ -36,12 +36,19 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
           SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
           RESEND_API_KEY: re_dast_placeholder
+      - name: Assert build ID is the release commit
+        run: test "$(cat .next/BUILD_ID)" = "$GITHUB_SHA"
       - name: Prepare release source and SBOMs
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           mkdir -p release-material
-          git archive --format=tar.gz --prefix="closeflow-${RELEASE_TAG}/" "$GITHUB_SHA" > "release-material/closeflow-${RELEASE_TAG}-source.tar.gz"
+          archive_one="$RUNNER_TEMP/source-archive.tar.gz"
+          archive_two="$RUNNER_TEMP/source-archive-repeat.tar.gz"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_one"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_two"
+          cmp --silent "$archive_one" "$archive_two"
+          cp "$archive_one" "release-material/closeflow-${RELEASE_TAG}-source.tar.gz"
           npm sbom --sbom-format cyclonedx > release-material/sbom-full.cdx.json
           npm sbom --sbom-format cyclonedx --omit=dev > release-material/sbom-runtime.cdx.json
           cd release-material
