@@ -58,6 +58,11 @@ Use this matrix for final production release decisions.
 - Vercel-Team `jhandersch's projects` ist Hobby; die API listet fünf jüngste Production-Deployments mit `READY`, darunter aktuelles `main`. Laut [Vercel](https://vercel.com/docs/deployments/rollback-production-deployment) ist auf Hobby nur der vorherige Production-Stand rollbackfähig; die Traffic-Umschaltung baut nicht neu und ändert die Datenbank nicht.
 - `disaster-recovery.md` beschreibt nun Wartungsmodus, Rollback-Status, Alias-/Health-/Auth-/5xx-Nachprüfung und separate DB-Wiederherstellung. Backup/Restore-Guard-Contract (2 Checks) bestanden. Eine Vercel-Rückschaltung wurde nicht ausgeführt; geübter Prod-Rollback und Restore aus extern getrenntem Backup bleiben offen. 06.17 teilweise; Release **NO-GO**.
 
+## Update 2026-12-05 — Drittanbieter-Updates
+
+- Dependabot prüft npm/GitHub Actions wöchentlich; CI hat Production-`npm audit` High+-Gate, Lizenzcheck und zwei SBOMs; Snyk prüft PRs. Lokaler Dependency-Review-Contract 3/3 prüft Schedule, Gates, Lockfile und Security-Policy. Die Richtlinie definiert fristgerechte Triage, Routineinventur und Ablaufdatum für Ausnahmen.
+- Aktuelle Alerts wurden durch den Connector nicht geliefert; die volle Triage bleibt daher ungeprüft. Firmenverantwortliche sind nach Gründung einzutragen. 06.18 teilweise; Release **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

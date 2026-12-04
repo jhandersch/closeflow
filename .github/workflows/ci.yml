@@ -108,6 +108,7 @@ jobs:
           npm run test:github-actions-pinning-contract
           npm run test:release-signing-contract
           npm run test:build-reproducibility-contract
+          npm run test:dependency-review-policy
           npm run test:audit-log-presentation
           npm run test:audit-log-retention
           npm run test:feedback-token
