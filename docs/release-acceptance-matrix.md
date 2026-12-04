@@ -36,7 +36,7 @@ Use this matrix for final production release decisions.
 ## Update 2026-12-04 — Signierte Release-Artefakte
 
 - `.github/workflows/release-signing.yml` erstellt bei einem veröffentlichten semantischen GitHub Release ein signiertes Quellarchiv, zwei CycloneDX-SBOMs und SHA256SUMS. Ein read-only Buildjob ist vom OIDC-Signierjob getrennt; Cosign signiert und prüft jedes Artefakt gegen das konkrete Workflow-/Tag-Zertifikat und lädt Sigstore-Bundles an das Release.
-- Workflow-Contract und SHA-Pinning-Contract bestehen lokal. Es wurde kein Release veröffentlicht; der echte OIDC-/Rekor-Signatur- und Verifikationslauf, Review-/Branchschutz, Produktionsartefakt und Produktionsfreigabe bleiben offen. 06.13 wird als teilweise geführt; Release bleibt **NO-GO**.
+- Workflow-Contract und SHA-Pinning-Contract bestehen lokal und in [CI 47436035391](https://github.com/jhandersch/closeflow/actions/runs/47436035391); [CodeQL 47436035344](https://github.com/jhandersch/closeflow/actions/runs/47436035344), Snyk und Vercel erfolgreich. Es wurde kein Release veröffentlicht; der echte OIDC-/Rekor-Signatur- und Verifikationslauf, Review-/Branchschutz, Produktionsartefakt und Produktionsfreigabe bleiben offen. 06.13 wird als teilweise geführt; Release bleibt **NO-GO**.
 
 ## Update 2026-12-02 — MFA session revocation gap
 
