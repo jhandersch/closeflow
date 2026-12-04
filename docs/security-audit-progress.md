@@ -8,7 +8,9 @@ Verifiziert: `npm run test:input-limits` (5/5), `npm run test:workspace-file-pol
 
 ## Vollständigkeit der SBOM-Artefakte – 2026-12-04
 
-Die bisherige CI-SBOM ließ Entwicklungs-/Build-Abhängigkeiten durch `--omit=dev` weg. Lokal mit npm 11.20.0 erzeugt der vollständige CycloneDX-Baum 435 Komponenten und die Runtime-SBOM 81 Komponenten. CI archiviert jetzt beide getrennt als `sbom-full` und `sbom-runtime`, jeweils 90 Tage. Ein Workflow-Contract deckt Befehle, Pfade und Retention ab. Der CI-Lauf auf dem neuen Commit muss noch bestätigen, dass beide Artefakte erzeugt und hochgeladen werden.
+Die bisherige CI-SBOM ließ Entwicklungs-/Build-Abhängigkeiten durch `--omit=dev` weg. Lokal mit npm 11.20.0 erzeugt der vollständige CycloneDX-Baum 435 Komponenten und die Runtime-SBOM 81 Komponenten. CI archiviert jetzt beide getrennt als `sbom-full` und `sbom-runtime`, jeweils 90 Tage. Ein Workflow-Contract deckt Befehle, Pfade und Retention ab; lokal bestanden 7/7 GitHub-Actions-Contracts.
+
+Remote bestätigt auf Code-Commit `a6e3f0259c8c5a560b964ad8ae21a80b4f8bed2d`: [CI-Run 47423788348](https://github.com/jhandersch/closeflow/actions/runs/47423788348) und [CodeQL-Run 47423788199](https://github.com/jhandersch/closeflow/actions/runs/47423788199) erfolgreich; Snyk und Vercel ebenfalls `success`. CI-Artefakte: `sbom-full` ID `15889147097` (SHA-256 `b4cc70ea085c302716d5439c1c181a8b89a65c283380419d163bffe9ba161fa6`), `sbom-runtime` ID `15889203320` (SHA-256 `0e7861bb9173820c3a12836a743b73a948ddb0d16dc6cbcf22bc16efd061e2f9`), gültig bis 2027-03-04. Der ZAP-Bericht `15889972251` (SHA-256 `7afcd0fa0c5df3ade84ffd65b3ef910f4635f441aa1c3e8ae92c43fe390d378e`) ist bis 2027-01-03 aufbewahrt. Release-SBOM-Archivierung über diese CI-Retention hinaus bleibt offen.
 
 ## Vercel Firewall-Abgleich – 2026-12-03
 

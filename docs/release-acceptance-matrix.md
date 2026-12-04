@@ -20,8 +20,8 @@ Use this matrix for final production release decisions.
 
 ## Update 2026-12-04 — SBOM-Abdeckung
 
-- CI erzeugt getrennte CycloneDX-SBOMs für den vollständigen Build-Abhängigkeitsbaum und die Production-Runtime; beide Artefakte werden 90 Tage aufbewahrt. Lokaler npm-11.20.0-Vergleich: 435 gegenüber 81 Komponenten.
-- Workflow-Contract prüft beide Befehle, Artefaktnamen/-pfade und Retention. Remote-CI muss die Veröffentlichung beider Artefakte auf dem aktuellen Commit noch bestätigen. Release bleibt **NO-GO**.
+- [CI 47423788348](https://github.com/jhandersch/closeflow/actions/runs/47423788348) und [CodeQL 47423788199](https://github.com/jhandersch/closeflow/actions/runs/47423788199) bestanden; Snyk und Vercel sind erfolgreich. Getrennte CycloneDX-SBOMs für vollständigen Build-Baum und Production-Runtime wurden remote erzeugt, jeweils 90 Tage archiviert. Lokaler npm-11.20.0-Vergleich: 435 gegenüber 81 Komponenten; Workflow-Contract 7/7.
+- SBOM-Artefakte: [sbom-full](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15889147097) und [sbom-runtime](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15889203320). Der ZAP-Bericht [15889972251](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15889972251) wurde ebenfalls erstellt; in diesem Lauf bestanden alle Schritte. Release bleibt **NO-GO**.
 
 ## Update 2026-12-02 — MFA session revocation gap
 
