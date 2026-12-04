@@ -24,6 +24,23 @@ test("GitHub Actions third-party and first-party actions are pinned to commit SH
   }
 });
 
+test("GitHub workflows use explicit least-privilege permissions and no Vercel deploy token", async () => {
+  const [ci, codeql, healthCheck, releaseSigning] = await Promise.all([
+    readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"),
+    readFile(new URL("../.github/workflows/codeql.yml", import.meta.url), "utf8"),
+    readFile(new URL("../.github/workflows/health-check.yml", import.meta.url), "utf8"),
+    readFile(new URL("../.github/workflows/release-signing.yml", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(ci, /^permissions:\s*\n\s+contents:\s*read\s*$/m);
+  assert.match(codeql, /^permissions:\s*\n\s+contents:\s*read\s+security-events:\s*write\s*$/m);
+  assert.match(healthCheck, /^permissions:\s*\{\}\s*$/m);
+  assert.match(releaseSigning, /^permissions:\s*\{\}\s*$/m);
+  assert.match(releaseSigning, /build-release-material:[\s\S]*?permissions:\s*\n\s+contents:\s*read/);
+  assert.match(releaseSigning, /sign-and-publish:[\s\S]*?permissions:\s*\n\s+actions:\s*read\s+contents:\s*write\s+id-token:\s*write/);
+  assert.doesNotMatch(`${ci}\n${codeql}\n${healthCheck}\n${releaseSigning}`, /VERCEL_(?:TOKEN|ORG_ID|PROJECT_ID)|vercel deploy/i);
+});
+
 test("CI runs the production build before unit and security suites", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const buildStep = workflow.indexOf("- name: Production build");

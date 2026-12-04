@@ -43,6 +43,11 @@ Use this matrix for final production release decisions.
 - Next.js-Build-ID ist an die vollständige Commit-SHA gebunden und wird in CI/Release gegen `GITHUB_SHA` geprüft. CI und Release vergleichen zwei Quellarchive desselben Commits byteweise; CI archiviert das Quellarchiv samt SHA-256-Manifest für 90 Tage.
 - Build-ID-/Archiv-Contract-Tests (6/6), Signier-Contract (3/3), CI-/Pinning-Contract (11/11), TypeScript und lokaler Archiv-Doppelvergleich bestanden. Remote [CI #66](https://github.com/jhandersch/closeflow/actions/runs/47439771369) und [CodeQL #74](https://github.com/jhandersch/closeflow/actions/runs/47439771347) bestanden auf `c27a411c`; Snyk und Vercel ebenfalls erfolgreich. Remote-Build, Build-ID-Vergleich, doppelte Archivgleichheit, volle Unit-/Security-Suite und ZAP bestanden. Artifact [reproducible-source-archive](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15898250465) läuft am 2027-03-04 ab. Die Anwendungsausgabe (`.next`/Vercel) wird nicht als bytegleich über Umgebungen hinweg behauptet; unabhängiger Provenance-Nachweis bleibt offen. Release weiter **NO-GO**.
 
+## Update 2026-12-04 — CI/CD-Berechtigungen
+
+- GitHub-CI benötigt nur `contents: read`, CodeQL zusätzlich `security-events: write`; der Health-Check erhält keine GitHub-Tokenrechte. Release-Material wird mit `contents: read` gebaut; ausschließlich der isolierte Signierjob erhält `actions: read`, `contents: write` und `id-token: write`.
+- Workflow-Contract (12/12) und YAML-Parsing bestanden. In den Workflows gibt es keinen Vercel-Deploy-Token oder CLI-Deploybefehl. Vercel listet den Commit `c27a411c` als READY-Git-Deployment. Die genaue GitHub-App-Berechtigung, Vercel-Mitglieder/Token und Produktionsfreigaberegeln bleiben separat nachzuweisen. 06.15 teilweise; Release **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.
