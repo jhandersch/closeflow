@@ -3,7 +3,7 @@
 ## Update 2026-12-04 — Upload-Dateitypen
 
 - Branch-Allowlist beschränkt neue Workspace-Dateien auf PDF, PNG, JPEG und UTF-8-TXT; Endung und Inhaltssignatur/Textkodierung werden serverseitig geprüft. Browser-MIME wird ignoriert, Download erfolgt als `application/octet-stream`-Anhang. Nicht unterstützte Dateien erhalten 415.
-- `test:workspace-file-policy` (2/2), Upload- und CI-Contracts sowie TypeScript bestehen lokal. Remote-CI für diesen neuen Commit steht noch aus. Produktionsbucket bleibt bis zum Rollout bei 20 MiB; Malware-Scanning, Inventar bestehender Dateien über 4 MiB und authentifizierte Cross-Tenant-Tests bleiben offen. Release weiter **NO-GO**.
+- `test:workspace-file-policy` (2/2), Upload- und CI-Contracts sowie TypeScript bestehen lokal. Remote [CI](https://github.com/jhandersch/closeflow/actions/runs/47422445520) und CodeQL bestanden; ZAP: 0 FAIL, 64 PASS, 4 Warnungskategorien; Snyk und Vercel erfolgreich. Produktionsbucket bleibt bis zum Rollout bei 20 MiB; Malware-Scanning, Inventar bestehender Dateien über 4 MiB und authentifizierte Cross-Tenant-Tests bleiben offen. Release weiter **NO-GO**.
 
 ## Update 2026-12-03 — Vercel Firewall
 
