@@ -46,7 +46,7 @@ Use this matrix for final production release decisions.
 ## Update 2026-12-04 — CI/CD-Berechtigungen
 
 - GitHub-CI benötigt nur `contents: read`, CodeQL zusätzlich `security-events: write`; der Health-Check erhält keine GitHub-Tokenrechte. Release-Material wird mit `contents: read` gebaut; ausschließlich der isolierte Signierjob erhält `actions: read`, `contents: write` und `id-token: write`.
-- Workflow-Contract (12/12) und YAML-Parsing bestanden. In den Workflows gibt es keinen Vercel-Deploy-Token oder CLI-Deploybefehl. Vercel listet den Commit `c27a411c` als READY-Git-Deployment. Die genaue GitHub-App-Berechtigung, Vercel-Mitglieder/Token und Produktionsfreigaberegeln bleiben separat nachzuweisen. 06.15 teilweise; Release **NO-GO**.
+- Workflow-Contract (12/12) und YAML-Parsing bestanden. Remote [CI #68](https://github.com/jhandersch/closeflow/actions/runs/47440814216), [CodeQL #76](https://github.com/jhandersch/closeflow/actions/runs/47440814232), Snyk und Vercel sind für `dd6c0f53` erfolgreich. In den Workflows gibt es keinen Vercel-Deploy-Token oder CLI-Deploybefehl. Vercel listet den Commit als READY-Git-Deployment. Die genaue GitHub-App-Berechtigung, Vercel-Mitglieder/Token und Produktionsfreigaberegeln bleiben separat nachzuweisen. 06.15 teilweise; Release **NO-GO**.
 
 ## Update 2026-12-02 — MFA session revocation gap
 
