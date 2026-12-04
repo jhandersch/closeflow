@@ -12,7 +12,7 @@ Stand: 2026-12. Gilt für den Betreiber (Einzelperson, Firmengründung geplant).
 ## 2. Secrets
 - Secrets liegen nur in Vercel-Umgebungsvariablen bzw. lokal in `.env.local` (nicht im Repo). GitHub Secret-Scanning und Push-Protection sind aktiv.
 - Rotation: sofort bei Verdacht oder Offboarding, sonst jährlich. `CRON_SECRET` mindestens 32 Zeichen.
-- Keine Secrets in Logs, Audit-Payloads (werden in `src/lib/auditLog.ts` gefiltert) oder Chats.
+- Keine Secrets in Logs, Audit-Payloads (werden in `src/lib/auditLog.ts` gefiltert) oder Chats. Resend-Fehler werden nur als feste Eventkategorie protokolliert; rohe Providerfehler dürfen weder in Logs noch API-Antworten gelangen. Weitere Server-/Client-Fehlerpfade und Providerlogs werden noch auditiert.
 
 ## 3. Logging und Aufbewahrung
 - Audit-Trail (Tabelle `audit_logs`): Rollen, Einladungen, Exporte, Automationen, Integrationen, Planwechsel. Sichtbar für owner/admin unter Einstellungen → Monitoring.

@@ -68,6 +68,11 @@ Use this matrix for final production release decisions.
 - Lesende Supabase-Logs zeigen die Quellen `auth_logs`, `edge_logs` und `postgres_logs`; Vercel hat für `closeflow` keinen Log Drain. Die aggregierte Produktionsabfrage fand in den letzten 45 Minuten keine Runtime-Einträge; der Vercel-Connector weist für den Hobby-Plan maximal eine Stunde Runtime-Log-Aufbewahrung aus.
 - Ein Vercel-Drain braucht einen freigegebenen externen Endpoint. Provider, DPA, PII-Filter, Zugriff und Aufbewahrung sind nicht festgelegt. 07.01 bleibt teilweise; zentraler, längerfristiger und korrelierter Logempfang bleibt Release-Gate.
 
+## Update 2026-12-05 — Audit-Log-Grants und Logschutz
+
+- Produktivabfrage zeigte für `audit_logs` breite Grants an `anon`/`authenticated`, einschließlich UPDATE/DELETE/TRUNCATE, bei aktivierter RLS ohne entsprechende Mutationspolicies. Es wurden keine Daten geändert; Least-Privilege-Migration ist erforderlich und mangels lokal erreichbarer Supabase-CLI/Docker noch nicht erstellt.
+- Resend-Providerfehler und Invite-Cleanup-Fehler werden im Anwendungscode nun nicht roh geloggt oder an API-Aufrufer weitergegeben. Regressionstest 2/2, `tsc` und ESLint bestanden. Vollständige Log-Sink-/PII-Prüfung bleibt offen; 07.02 und 07.13 teilweise, Release **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

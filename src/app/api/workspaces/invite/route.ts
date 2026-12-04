@@ -145,8 +145,8 @@ export async function POST(request: Request) {
       workspaceName: "CloseFlow",
       language: normalizeLanguage(user.user_metadata?.language),
     });
-  } catch (emailError) {
-    console.error("INVITE EMAIL ERROR:", emailError);
+  } catch {
+    console.error("Workspace invite email delivery failed.");
 
     /*
      * The invitation was already inserted.
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
       .eq("token", token);
 
     if (cleanupError) {
-      console.error("INVITE CLEANUP ERROR:", cleanupError);
+      console.error("Workspace invite cleanup failed.");
     }
 
     return NextResponse.json(
