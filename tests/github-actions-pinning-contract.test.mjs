@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const workflowFiles = [
   "../.github/workflows/ci.yml",
   "../.github/workflows/codeql.yml",
+  "../.github/workflows/release-signing.yml",
 ];
 
 test("GitHub Actions third-party and first-party actions are pinned to commit SHAs", async () => {
@@ -62,6 +63,11 @@ test("CI includes the public crawler route policy suite", async () => {
 test("CI runs the Supabase auth dependency policy contract", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   assert.match(workflow, /^\s+npm run test:supabase-auth-dependency-policy\s*$/m);
+});
+
+test("CI runs the release signing policy contract", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.match(workflow, /^\s+npm run test:release-signing-contract\s*$/m);
 });
 
 test("CI archives full-build and production-runtime CycloneDX SBOMs", async () => {

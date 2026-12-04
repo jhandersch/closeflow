@@ -86,6 +86,7 @@ jobs:
           npm run test:supabase-storage-realtime-contract
           npm run test:supabase-function-grant-contract
           npm run test:github-actions-pinning-contract
+          npm run test:release-signing-contract
           npm run test:audit-log-presentation
           npm run test:audit-log-retention
           npm run test:feedback-token

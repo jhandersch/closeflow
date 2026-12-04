@@ -33,6 +33,11 @@ Use this matrix for final production release decisions.
 - Das ungenutzte und von Supabase abgekündigte `@supabase/auth-helpers-nextjs` wurde aus Manifest und Lockfile entfernt; `@supabase/ssr@0.12.5` bleibt. Offizielle [Supabase-Migrationsanleitung](https://supabase.com/docs/guides/auth/server-side/migrating-to-ssr-from-auth-helpers) bestätigt den Wechsel.
 - Head `037566727315657a3525084b0a91c68b1baf78ea`: [CI 47433172669](https://github.com/jhandersch/closeflow/actions/runs/47433172669), [CodeQL 47433172645](https://github.com/jhandersch/closeflow/actions/runs/47433172645), Snyk und Vercel erfolgreich. CI bestand inklusive Build, Unit-/Security-Tests, SBOM und ZAP. Artefakte: [SBOM vollständig](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15893034681), [SBOM Runtime](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15892989941), [ZAP-Bericht](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15895730182). Ein CodeQL-Hinweis zu dynamischem Regex-Escaping im Supabase-Grant-Contract wurde behoben. Release bleibt **NO-GO**.
 
+## Update 2026-12-04 — Signierte Release-Artefakte
+
+- `.github/workflows/release-signing.yml` erstellt bei einem veröffentlichten semantischen GitHub Release ein signiertes Quellarchiv, zwei CycloneDX-SBOMs und SHA256SUMS. Ein read-only Buildjob ist vom OIDC-Signierjob getrennt; Cosign signiert und prüft jedes Artefakt gegen das konkrete Workflow-/Tag-Zertifikat und lädt Sigstore-Bundles an das Release.
+- Workflow-Contract und SHA-Pinning-Contract bestehen lokal. Es wurde kein Release veröffentlicht; der echte OIDC-/Rekor-Signatur- und Verifikationslauf, Review-/Branchschutz, Produktionsartefakt und Produktionsfreigabe bleiben offen. 06.13 wird als teilweise geführt; Release bleibt **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.
