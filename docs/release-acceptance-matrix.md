@@ -60,8 +60,8 @@ Use this matrix for final production release decisions.
 
 ## Update 2026-12-05 — Drittanbieter-Updates
 
-- Dependabot prüft npm/GitHub Actions wöchentlich; CI hat Production-`npm audit` High+-Gate, Lizenzcheck und zwei SBOMs; Snyk prüft PRs. Lokaler Dependency-Review-Contract 3/3 prüft Schedule, Gates, Lockfile und Security-Policy. Die Richtlinie definiert fristgerechte Triage, Routineinventur und Ablaufdatum für Ausnahmen.
-- Aktuelle Alerts wurden durch den Connector nicht geliefert; die volle Triage bleibt daher ungeprüft. Firmenverantwortliche sind nach Gründung einzutragen. 06.18 teilweise; Release **NO-GO**.
+- Dependabot prüft npm/GitHub Actions wöchentlich; CI hat Production-`npm audit` High+-Gate, Lizenzcheck und zwei SBOMs; Snyk prüft PRs. Lokaler Dependency-Review-Contract 3/3; Remote [CI #72](https://github.com/jhandersch/closeflow/actions/runs/47443523971), [CodeQL #80](https://github.com/jhandersch/closeflow/actions/runs/47443523934), Snyk und Vercel auf `93d6a1c9` erfolgreich. Der Lauf enthielt Production-Build, volle Tests, Audit, Lizenzcheck, SBOMs, Crawler-Smoke und ZAP; Bericht [Artifact 15899046685](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15899046685).
+- GitHub-Connector blockt den Dependabot-Alert-Endpunkt, daher sind aktuelle Alerts nicht ausgelesen und nicht triagiert; ZAP-Bericht ist noch manuell zu sichten. Firmenverantwortliche sind nach Gründung einzutragen. 06.18 teilweise; Release **NO-GO**.
 
 ## Update 2026-12-02 — MFA session revocation gap
 
