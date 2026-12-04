@@ -31,7 +31,7 @@ Use this matrix for final production release decisions.
 ## Update 2026-12-04 — Supabase Auth Helpers entfernt
 
 - Das ungenutzte und von Supabase abgekündigte `@supabase/auth-helpers-nextjs` wurde aus Manifest und Lockfile entfernt; `@supabase/ssr@0.12.5` bleibt. Offizielle [Supabase-Migrationsanleitung](https://supabase.com/docs/guides/auth/server-side/migrating-to-ssr-from-auth-helpers) bestätigt den Wechsel.
-- Removal-Commit `e63ba94383d876c8ab216cee589e90410706904a`: Remote CI, CodeQL, Snyk und Vercel erfolgreich; ZAP mit 0 FAIL bei 87 URLs. Der zusätzliche CI-Contract zur Verhinderung einer Wiedereinführung besteht lokal; sein Remote-Lauf ist für den Folgecommit abzuwarten. Release bleibt **NO-GO**.
+- Head `037566727315657a3525084b0a91c68b1baf78ea`: [CI 47433172669](https://github.com/jhandersch/closeflow/actions/runs/47433172669), [CodeQL 47433172645](https://github.com/jhandersch/closeflow/actions/runs/47433172645), Snyk und Vercel erfolgreich. CI bestand inklusive Build, Unit-/Security-Tests, SBOM und ZAP. Artefakte: [SBOM vollständig](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15893034681), [SBOM Runtime](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15892989941), [ZAP-Bericht](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15895730182). Ein CodeQL-Hinweis zu dynamischem Regex-Escaping im Supabase-Grant-Contract wurde behoben. Release bleibt **NO-GO**.
 
 ## Update 2026-12-02 — MFA session revocation gap
 

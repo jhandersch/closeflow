@@ -410,10 +410,9 @@ wurde das abgekündigte Paket aus `package.json` und Lockfile entfernt. `@supaba
 bleibt als SSR-Paket bei 0.12.5. Ein neuer Dependency-Policy-Test kontrolliert Manifest,
 Lockfile und CI-Aufruf. Der Removal-Commit `e63ba94383d876c8ab216cee589e90410706904a`
 bestand bereits in Remote-CI, CodeQL, Snyk und Vercel; ZAP meldete 0 FAIL bei 87 URLs.
-Der zusätzliche Policy-Test besteht lokal; sein neuer Remote-CI-Lauf steht noch aus.
-Lokale Auth-/MFA-Suiten sind im Einzelprozessmodus erneut auszuführen, da Node unter
-Windows beim Standard-Workerstart `spawn EPERM` meldet. Kein Produktionssystem wurde
-durch diese Änderung verändert; Go-live bleibt **NO-GO**.
+Der zusätzliche Policy-Test besteht lokal sowie remote in [CI 47433172669](https://github.com/jhandersch/closeflow/actions/runs/47433172669); CodeQL [47433172645](https://github.com/jhandersch/closeflow/actions/runs/47433172645), Snyk und Vercel waren ebenfalls erfolgreich. Die Pipeline bestand `npm ci`, Typecheck, Tenancy-Guard, Production-Build, Unit-/Security-Tests, Audit, Lizenzcheck, SBOM-Erstellung, Crawler-Smoke und passiven ZAP-Lauf. Die aktuellen Artefakte sind [ZAP](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15895730182), [SBOM vollständig](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15893034681) und [SBOM Runtime](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15892989941). Ein bestehender CodeQL-Regex-Escaping-Hinweis im Supabase-Grant-Contract wurde durch feste Muster behoben; der Contract besteht lokal 10/10 und CodeQL für den Folgecommit ist grün.
+
+Der Windows-Node-Test-Runner meldet beim parallelen Start einzelner Dateien `spawn EPERM`; die fokussierten Auth-/MFA-/hCaptcha-Suiten wurden deshalb mit Node-Test-Isolation `none` erneut ausgeführt und bestanden 8/8. Kein Produktionssystem wurde durch diese Änderungen verändert; Go-live bleibt **NO-GO**.
 
 Am 2026-11-21 wurde die Cache-Sicherheitsprüfung fortgesetzt: Next.js 16 cached Route
 Handler standardmäßig nicht, dennoch setzte die Anwendung für API-Antworten bislang keine
