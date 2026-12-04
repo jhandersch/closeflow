@@ -39,6 +39,7 @@ jobs:
           npm run test:maintenance
           npm run test:input-limits
           npm run test:workspace-file-policy
+          npm run test:public-crawler-policy
           npm run test:profile-avatar
           npm run test:alerting
           npm run test:csrf
@@ -126,6 +127,18 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
           SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
           RESEND_API_KEY: re_dast_placeholder
+      - name: Crawler metadata smoke
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/robots.txt -o "$RUNNER_TEMP/robots.txt"
+          grep -Fq 'Disallow: /api/' "$RUNNER_TEMP/robots.txt"
+          grep -Fq 'Sitemap: https://closeflowapp.de/sitemap.xml' "$RUNNER_TEMP/robots.txt"
+          curl --fail --silent --show-error http://127.0.0.1:3000/sitemap.xml -o "$RUNNER_TEMP/sitemap.xml"
+          grep -Fq '<loc>https://closeflowapp.de/</loc>' "$RUNNER_TEMP/sitemap.xml"
+          grep -Fq '<loc>https://closeflowapp.de/pricing</loc>' "$RUNNER_TEMP/sitemap.xml"
+          if grep -Eq '<loc>https://closeflowapp\.de/(api|leads|dashboard|settings)' "$RUNNER_TEMP/sitemap.xml"; then
+            echo 'Sitemap must not advertise private CRM or API routes.' >&2
+            exit 1
+          fi
       - name: ZAP passive baseline scan
         run: |
           mkdir -p "$RUNNER_TEMP/zap"

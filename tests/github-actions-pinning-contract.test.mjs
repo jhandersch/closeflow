@@ -54,6 +54,11 @@ test("CI includes the workspace file type and signature policy suite", async () 
   assert.match(workflow, /^\s+npm run test:workspace-file-policy\s*$/m);
 });
 
+test("CI includes the public crawler route policy suite", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.match(workflow, /^\s+npm run test:public-crawler-policy\s*$/m);
+});
+
 test("CI archives full-build and production-runtime CycloneDX SBOMs", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 
@@ -75,4 +80,19 @@ test("CI runs a pinned passive ZAP baseline scan against the local production bu
   assert.match(workflow, /test -s "\$RUNNER_TEMP\/zap\/report\.html"/);
   assert.match(workflow, /test -s "\$RUNNER_TEMP\/zap\/report\.json"/);
   assert.match(workflow, /name: zap-baseline-report[\s\S]*retention-days: 30/);
+});
+
+test("CI smoke-tests crawler metadata routes before the passive DAST scan", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const start = workflow.indexOf("- name: Crawler metadata smoke");
+  const dast = workflow.indexOf("- name: ZAP passive baseline scan");
+
+  assert.notEqual(start, -1, "CI verifies robots.txt and sitemap.xml over HTTP");
+  assert.ok(dast > start, "crawler smoke runs before ZAP");
+  const smoke = workflow.slice(start, dast);
+  assert.match(smoke, /curl --fail --silent --show-error http:\/\/127\.0\.0\.1:3000\/robots\.txt/);
+  assert.match(smoke, /curl --fail --silent --show-error http:\/\/127\.0\.0\.1:3000\/sitemap\.xml/);
+  assert.match(smoke, /Disallow: \/api\//);
+  assert.match(smoke, /Sitemap: https:\/\/closeflowapp\.de\/sitemap\.xml/);
+  assert.match(smoke, /Sitemap must not advertise private CRM or API routes/);
 });

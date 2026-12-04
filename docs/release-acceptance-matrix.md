@@ -23,6 +23,11 @@ Use this matrix for final production release decisions.
 - [CI 47423788348](https://github.com/jhandersch/closeflow/actions/runs/47423788348) und [CodeQL 47423788199](https://github.com/jhandersch/closeflow/actions/runs/47423788199) bestanden; Snyk und Vercel sind erfolgreich. Getrennte CycloneDX-SBOMs für vollständigen Build-Baum und Production-Runtime wurden remote erzeugt, jeweils 90 Tage archiviert. Lokaler npm-11.20.0-Vergleich: 435 gegenüber 81 Komponenten; Workflow-Contract 7/7.
 - SBOM-Artefakte: [sbom-full](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15889147097) und [sbom-runtime](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15889203320). Der ZAP-Bericht [15889972251](https://api.github.com/repos/jhandersch/closeflow/actions/artifacts/15889972251) wurde ebenfalls erstellt; in diesem Lauf bestanden alle Schritte. Release bleibt **NO-GO**.
 
+## Update 2026-12-04 — ZAP-Triage und Crawler-Routen
+
+- Das Protokoll des [ZAP-Laufs 47423788348](https://github.com/jhandersch/closeflow/actions/runs/47423788348) zeigt 24 URLs, 0 FAIL, 64 PASS und vier Warnklassen. Die gemeldeten 404 für `/robots.txt` und `/sitemap.xml` sind adressiert: Robots-Metadaten grenzen Crawler auf öffentliche Seiten ein, die Sitemap enthält nur die Startseite, Pricing und Rechtstexte.
+- Tests prüfen die Allow-/Disallow-Policy, ausschließlich öffentliche Sitemap-Einträge und einen CI-HTTP-Smoke auf dem Production-Build. Remote-Build und ZAP-Neulauf müssen die Laufzeitkorrektur noch bestätigen. Robots-Direktiven sind keine Zugriffskontrolle. Die übrigen CSP-/COEP-/Cache-Warnungen bleiben in Triage; Release bleibt **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.
