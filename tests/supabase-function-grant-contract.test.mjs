@@ -41,6 +41,23 @@ test("unused legacy onboarding workspace RPC is removed from browser roles", asy
   );
 });
 
+test("audit log grants are append/read-only and anonymous access is revoked", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20261204232738_restrict_audit_log_table_privileges.sql", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    migration,
+    /revoke all privileges on table public\.audit_logs\s+from public, anon, authenticated, service_role/i,
+  );
+  assert.match(
+    migration,
+    /grant select, insert on table public\.audit_logs\s+to authenticated, service_role/i,
+  );
+  assert.doesNotMatch(migration, /grant\s+(?:all|[^;]*(?:update|delete|truncate))/i);
+});
+
 test("clean local migration runner seeds pre-history functions before their grant migration", async () => {
   const runner = await readFile(new URL("../supabase/local-test/apply-local.mjs", import.meta.url), "utf8");
   const fixture = await readFile(new URL("../supabase/local-test/legacy-onboarding-workspace.sql", import.meta.url), "utf8");

@@ -74,6 +74,14 @@ try {
     new URL("../supabase/migrations/20261203160000_limit_workspace_files_to_4mib.sql", import.meta.url),
     "utf8",
   ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261121170000_audit_log_retention_12_months.sql", import.meta.url),
+    "utf8",
+  ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261204232738_restrict_audit_log_table_privileges.sql", import.meta.url),
+    "utf8",
+  ));
 
   for (const [label, id] of Object.entries(users)) {
     await client.query(
@@ -98,6 +106,79 @@ try {
     "insert into public.leads (id,workspace_id,user_id,name,status) values ($1,$2,$3,'LOCAL-SECURITY-LEAD','new')",
     [leadId, workspaceId, users.owner],
   );
+
+  await report("audit log callers can append/read but cannot mutate or truncate", async () => {
+    const privileges = await client.query(`
+      select
+        has_table_privilege('anon', 'public.audit_logs', 'SELECT') as anon_select,
+        has_table_privilege('anon', 'public.audit_logs', 'INSERT') as anon_insert,
+        has_table_privilege('authenticated', 'public.audit_logs', 'SELECT') as auth_select,
+        has_table_privilege('authenticated', 'public.audit_logs', 'INSERT') as auth_insert,
+        has_table_privilege('authenticated', 'public.audit_logs', 'UPDATE') as auth_update,
+        has_table_privilege('authenticated', 'public.audit_logs', 'DELETE') as auth_delete,
+        has_table_privilege('authenticated', 'public.audit_logs', 'TRUNCATE') as auth_truncate,
+        has_table_privilege('service_role', 'public.audit_logs', 'SELECT') as service_select,
+        has_table_privilege('service_role', 'public.audit_logs', 'INSERT') as service_insert,
+        has_table_privilege('service_role', 'public.audit_logs', 'UPDATE') as service_update,
+        has_table_privilege('service_role', 'public.audit_logs', 'DELETE') as service_delete,
+        has_table_privilege('service_role', 'public.audit_logs', 'TRUNCATE') as service_truncate
+    `);
+    assert.deepEqual(privileges.rows[0], {
+      anon_select: false,
+      anon_insert: false,
+      auth_select: true,
+      auth_insert: true,
+      auth_update: false,
+      auth_delete: false,
+      auth_truncate: false,
+      service_select: true,
+      service_insert: true,
+      service_update: false,
+      service_delete: false,
+      service_truncate: false,
+    });
+
+    await withAuthenticatedUser(users.owner, "aal2", async () => {
+      await client.query(
+        "insert into public.audit_logs (workspace_id,actor_user_id,event_type,payload) values ($1,$2,'test.append','{}'::jsonb)",
+        [workspaceId, users.owner],
+      );
+      const read = await client.query(
+        "select event_type from public.audit_logs where workspace_id=$1 and event_type='test.append'",
+        [workspaceId],
+      );
+      assert.equal(read.rows.length, 1);
+      await assertPermissionDenied(() => client.query(
+        "update public.audit_logs set event_type='test.changed' where workspace_id=$1 and event_type='test.append'",
+        [workspaceId],
+      ));
+      await assertPermissionDenied(() => client.query(
+        "delete from public.audit_logs where workspace_id=$1 and event_type='test.append'",
+        [workspaceId],
+      ));
+      await assertPermissionDenied(() => client.query("truncate table public.audit_logs"));
+    });
+
+    await client.query("reset role");
+    await setClaims(users.platformAdmin, "service_role");
+    await client.query("set local role service_role");
+    await client.query(
+      "insert into public.audit_logs (workspace_id,actor_user_id,event_type,payload) values ($1,$2,'test.service_append','{}'::jsonb)",
+      [workspaceId, users.platformAdmin],
+    );
+    await assertPermissionDenied(() => client.query(
+      "delete from public.audit_logs where workspace_id=$1 and event_type='test.service_append'",
+      [workspaceId],
+    ));
+    assert.equal(
+      (await client.query("select has_function_privilege('authenticated','public.purge_expired_audit_logs(integer)','EXECUTE') as allowed")).rows[0].allowed,
+      false,
+    );
+    assert.equal(
+      (await client.query("select has_function_privilege('service_role','public.purge_expired_audit_logs(integer)','EXECUTE') as allowed")).rows[0].allowed,
+      true,
+    );
+  });
 
   await report("AAL1 owner cannot call invite RPC directly; active AAL2 owner can", async () => {
     const inviteArgs = [
