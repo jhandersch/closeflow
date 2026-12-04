@@ -48,6 +48,11 @@ Use this matrix for final production release decisions.
 - GitHub-CI benötigt nur `contents: read`, CodeQL zusätzlich `security-events: write`; der Health-Check erhält keine GitHub-Tokenrechte. Release-Material wird mit `contents: read` gebaut; ausschließlich der isolierte Signierjob erhält `actions: read`, `contents: write` und `id-token: write`.
 - Workflow-Contract (12/12) und YAML-Parsing bestanden. Remote [CI #68](https://github.com/jhandersch/closeflow/actions/runs/47440814216), [CodeQL #76](https://github.com/jhandersch/closeflow/actions/runs/47440814232), Snyk und Vercel sind für `dd6c0f53` erfolgreich. In den Workflows gibt es keinen Vercel-Deploy-Token oder CLI-Deploybefehl. Vercel listet den Commit als READY-Git-Deployment. Die genaue GitHub-App-Berechtigung, Vercel-Mitglieder/Token und Produktionsfreigaberegeln bleiben separat nachzuweisen. 06.15 teilweise; Release **NO-GO**.
 
+## Update 2026-12-04 — Branch- und Produktionsfreigaben
+
+- Aktives Ruleset `Protect main` verlangt CI und CodeQL und sperrt Löschen/non-fast-forward. Es verlangt jedoch weder PR noch Review, erlaubt einem `RepositoryRole`-Actor einen `always`-Bypass und verlangt keinen aktuellen Branchstand (`strict_required_status_checks_policy: false`). Die [GitHub Rulesets API](https://api.github.com/repos/jhandersch/closeflow/rulesets/26640424) zeigt den Stand read-only; der direkte Branch-Protection-Endpunkt war der Connector-Integration nicht zugänglich.
+- Die Vercel-Projektabfrage zeigt SSO-Zugriffsschutz für nicht-custom Domains; die aktuelle Git-Deployment-Quelle ist READY und `target: null`. Vercel-Checks vor Production-Promotion sind mit den verfügbaren Projektabfragen nicht belegt. Freigabesperre/PR-Review und Vercel-Promotion-Gate bleiben vor Release offen; 06.16 **Offen**, Release **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.
