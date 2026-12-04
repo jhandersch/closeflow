@@ -93,12 +93,19 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: License check
         run: node scripts/check-licenses.mjs
-      - name: SBOM (CycloneDX)
-        run: npm sbom --sbom-format cyclonedx --omit=dev > sbom.cdx.json
+      - name: SBOM (full build dependency tree)
+        run: npm sbom --sbom-format cyclonedx > sbom-full.cdx.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: sbom
-          path: sbom.cdx.json
+          name: sbom-full
+          path: sbom-full.cdx.json
+          retention-days: 90
+      - name: SBOM (production runtime)
+        run: npm sbom --sbom-format cyclonedx --omit=dev > sbom-runtime.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-runtime
+          path: sbom-runtime.cdx.json
           retention-days: 90
       - name: Start production server for DAST
         run: |

@@ -18,6 +18,11 @@
 
 Use this matrix for final production release decisions.
 
+## Update 2026-12-04 — SBOM-Abdeckung
+
+- CI erzeugt getrennte CycloneDX-SBOMs für den vollständigen Build-Abhängigkeitsbaum und die Production-Runtime; beide Artefakte werden 90 Tage aufbewahrt. Lokaler npm-11.20.0-Vergleich: 435 gegenüber 81 Komponenten.
+- Workflow-Contract prüft beide Befehle, Artefaktnamen/-pfade und Retention. Remote-CI muss die Veröffentlichung beider Artefakte auf dem aktuellen Commit noch bestätigen. Release bleibt **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

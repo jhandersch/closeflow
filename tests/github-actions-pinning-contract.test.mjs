@@ -54,6 +54,15 @@ test("CI includes the workspace file type and signature policy suite", async () 
   assert.match(workflow, /^\s+npm run test:workspace-file-policy\s*$/m);
 });
 
+test("CI archives full-build and production-runtime CycloneDX SBOMs", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+
+  assert.match(workflow, /name: SBOM \(full build dependency tree\)[\s\S]*?npm sbom --sbom-format cyclonedx > sbom-full\.cdx\.json/);
+  assert.match(workflow, /name: sbom-full[\s\S]*?path: sbom-full\.cdx\.json[\s\S]*?retention-days: 90/);
+  assert.match(workflow, /name: SBOM \(production runtime\)[\s\S]*?npm sbom --sbom-format cyclonedx --omit=dev > sbom-runtime\.cdx\.json/);
+  assert.match(workflow, /name: sbom-runtime[\s\S]*?path: sbom-runtime\.cdx\.json[\s\S]*?retention-days: 90/);
+});
+
 test("CI runs a pinned passive ZAP baseline scan against the local production build", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 
