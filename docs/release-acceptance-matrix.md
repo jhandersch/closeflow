@@ -53,6 +53,11 @@ Use this matrix for final production release decisions.
 - Aktives Ruleset `Protect main` verlangt CI und CodeQL und sperrt Löschen/non-fast-forward. Es verlangt jedoch weder PR noch Review, erlaubt einem `RepositoryRole`-Actor einen `always`-Bypass und verlangt keinen aktuellen Branchstand (`strict_required_status_checks_policy: false`). Die [GitHub Rulesets API](https://api.github.com/repos/jhandersch/closeflow/rulesets/26640424) zeigt den Stand read-only; der direkte Branch-Protection-Endpunkt war der Connector-Integration nicht zugänglich.
 - Die Vercel-Projektabfrage zeigt SSO-Zugriffsschutz für nicht-custom Domains; die aktuelle Git-Deployment-Quelle ist READY und `target: null`. Vercel-Checks vor Production-Promotion sind mit den verfügbaren Projektabfragen nicht belegt. Freigabesperre/PR-Review und Vercel-Promotion-Gate bleiben vor Release offen; 06.16 **Offen**, Release **NO-GO**.
 
+## Update 2026-12-04 — Rollback und Wiederherstellung
+
+- Vercel-Team `jhandersch's projects` ist Hobby; die API listet fünf jüngste Production-Deployments mit `READY`, darunter aktuelles `main`. Laut [Vercel](https://vercel.com/docs/deployments/rollback-production-deployment) ist auf Hobby nur der vorherige Production-Stand rollbackfähig; die Traffic-Umschaltung baut nicht neu und ändert die Datenbank nicht.
+- `disaster-recovery.md` beschreibt nun Wartungsmodus, Rollback-Status, Alias-/Health-/Auth-/5xx-Nachprüfung und separate DB-Wiederherstellung. Backup/Restore-Guard-Contract (2 Checks) bestanden. Eine Vercel-Rückschaltung wurde nicht ausgeführt; geübter Prod-Rollback und Restore aus extern getrenntem Backup bleiben offen. 06.17 teilweise; Release **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

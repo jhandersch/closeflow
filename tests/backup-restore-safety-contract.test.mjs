@@ -18,3 +18,13 @@ test("backup and restore scripts keep destructive operations guarded", async () 
   assert.match(publicRestore, /pre-restore-public\.sql/);
   assert.match(publicRestore, /single-transaction/);
 });
+
+test("disaster recovery distinguishes Vercel traffic rollback from database restore", async () => {
+  const recovery = await readFile(new URL("../docs/disaster-recovery.md", import.meta.url), "utf8");
+
+  assert.match(recovery, /unmittelbar vorherige Production-Deployment/);
+  assert.match(recovery, /vercel rollback status/);
+  assert.match(recovery, /macht keine Datenbankmigration rückgängig/);
+  assert.match(recovery, /Custom-Domain-Aliase/);
+  assert.match(recovery, /Kein Vercel-Rollback wurde ausgelöst/);
+});
