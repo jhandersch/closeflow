@@ -1,5 +1,10 @@
 # CloseFlow Release Acceptance Matrix
 
+## Update 2026-12-04 — Upload-Dateitypen
+
+- Branch-Allowlist beschränkt neue Workspace-Dateien auf PDF, PNG, JPEG und UTF-8-TXT; Endung und Inhaltssignatur/Textkodierung werden serverseitig geprüft. Browser-MIME wird ignoriert, Download erfolgt als `application/octet-stream`-Anhang. Nicht unterstützte Dateien erhalten 415.
+- `test:workspace-file-policy` (2/2), Upload- und CI-Contracts sowie TypeScript bestehen lokal. Remote-CI für diesen neuen Commit steht noch aus. Produktionsbucket bleibt bis zum Rollout bei 20 MiB; Malware-Scanning, Inventar bestehender Dateien über 4 MiB und authentifizierte Cross-Tenant-Tests bleiben offen. Release weiter **NO-GO**.
+
 ## Update 2026-12-03 — Vercel Firewall
 
 - Read-only Abfrage der aktiven Projektkonfiguration: keine Custom-Firewall-Konfiguration (`configured: false`), Vercel-Standardfirewall greift. Laut [Vercel-Dokumentation](https://vercel.com/docs/vercel-firewall) ist automatische DDoS-Mitigation planübergreifend enthalten. Daher ist 05.05 teilweise erfüllt; projektspezifische WAF-Regeln/Managed Rules, Custom-Domain-Nachweis, Alarmierung und Incident-Test bleiben offen.

@@ -11,6 +11,7 @@ test("exports and file operations have abuse controls", async () => {
     readFile(new URL("../src/lib/inputLimits.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/leads/import/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/app/api/customers/import/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/lib/workspaceFilePolicy.ts", import.meta.url), "utf8"),
   ]);
   assert.match(sources[0], /checkRateLimit\(`leads:export:/);
   assert.match(sources[1], /checkRateLimit\(`customers:export:/);
@@ -26,6 +27,12 @@ test("exports and file operations have abuse controls", async () => {
   assert.doesNotMatch(sources[2], /"Content-Type": data\.type/);
   assert.match(sources[2], /"Content-Disposition": `attachment;/);
   assert.match(sources[2], /"X-Content-Type-Options": "nosniff"/);
+  assert.match(sources[2], /isSupportedWorkspaceFile\(file\.name, fileBytes\)/);
+  assert.match(sources[2], /status: 415/);
+  assert.match(sources[3], /accept="\.pdf,\.png,\.jpg,\.jpeg,\.txt"/);
+  assert.match(sources[3], /isSupportedWorkspaceFile\(file\.name/);
+  assert.match(sources[7], /SUPPORTED_WORKSPACE_FILE_EXTENSIONS = \["pdf", "png", "jpg", "jpeg", "txt"\]/);
+  assert.match(sources[7], /TextDecoder\("utf-8", \{ fatal: true \}\)/);
   assert.match(sources[3], /file\.size > MAX_WORKSPACE_FILE_BYTES/);
   assert.match(sources[3], /Maximum file size: 4 MiB/);
   assert.match(sources[4], /MAX_WORKSPACE_FILE_BYTES = 4 \* 1024 \* 1024/);

@@ -7,6 +7,7 @@ import {
   MAX_WORKSPACE_UPLOAD_REQUEST_BYTES,
   readRequestBodyWithinLimit,
 } from "@/lib/inputLimits";
+import { isSupportedWorkspaceFile } from "@/lib/workspaceFilePolicy";
 
 export const runtime = "nodejs";
 
@@ -157,6 +158,16 @@ export async function POST(request: Request) {
     }
   } catch {
     return NextResponse.json({ error: "Could not verify workspace role." }, { status: 500 });
+  }
+
+  let fileBytes: Uint8Array;
+  try {
+    fileBytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return NextResponse.json({ error: "The file could not be read." }, { status: 400 });
+  }
+  if (!isSupportedWorkspaceFile(file.name, fileBytes)) {
+    return NextResponse.json({ error: "Unsupported file type or content." }, { status: 415 });
   }
 
   const path = `${workspaceId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;

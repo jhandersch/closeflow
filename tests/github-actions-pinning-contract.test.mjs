@@ -49,6 +49,11 @@ test("CI includes profile avatar and hCaptcha security regressions", async () =>
   assert.match(workflow, /^\s+npm run test:hcaptcha-auth-contract\s*$/m);
 });
 
+test("CI includes the workspace file type and signature policy suite", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.match(workflow, /^\s+npm run test:workspace-file-policy\s*$/m);
+});
+
 test("CI runs a pinned passive ZAP baseline scan against the local production build", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 

@@ -38,6 +38,7 @@ jobs:
           npm run test:ai-routes
           npm run test:maintenance
           npm run test:input-limits
+          npm run test:workspace-file-policy
           npm run test:profile-avatar
           npm run test:alerting
           npm run test:csrf

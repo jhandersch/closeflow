@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { appConfirm } from "@/lib/dialogs";
 import { toDisplayMessage } from "@/lib/apiError";
 import { MAX_WORKSPACE_FILE_BYTES } from "@/lib/inputLimits";
+import { isSupportedWorkspaceFile } from "@/lib/workspaceFilePolicy";
 
 type StoredFile = {
   name: string;
@@ -62,6 +63,10 @@ export default function FilesPage() {
     if (!file) return;
     if (file.size > MAX_WORKSPACE_FILE_BYTES) {
       toast.error(translateText("Files must be 4 MiB or smaller."));
+      return;
+    }
+    if (!isSupportedWorkspaceFile(file.name, new Uint8Array(await file.arrayBuffer()))) {
+      toast.error(translateText("Unsupported file type or content. Supported types: PDF, PNG, JPEG, TXT."));
       return;
     }
     setBusy(true);
@@ -122,7 +127,7 @@ export default function FilesPage() {
             {translateText("Store and manage files shared with members of your current workspace.")}</p>
         </div>
         <div>
-          <input ref={inputRef} type="file" className="hidden" onChange={(event) => void uploadFile(event.target.files?.[0])} />
+          <input ref={inputRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.txt" className="hidden" onChange={(event) => void uploadFile(event.target.files?.[0])} />
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
@@ -138,6 +143,7 @@ export default function FilesPage() {
         <div className="border-b border-border-subtle px-5 py-4">
           <h2 className="font-medium text-foreground">{translateText("Workspace files")}</h2>
           <p className="mt-1 text-xs text-foreground/50">{translateText("Maximum file size: 4 MiB. Files are private to this workspace.")}</p>
+          <p className="mt-1 text-xs text-foreground/50">{translateText("Supported types: PDF, PNG, JPEG, TXT.")}</p>
         </div>
         {error ? (
           <div className="m-5 rounded-xl border border-red-400/25 bg-red-400/5 p-4 text-sm text-red-200">

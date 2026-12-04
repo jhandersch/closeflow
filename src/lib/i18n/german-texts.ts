@@ -1970,6 +1970,8 @@ export const germanTextTranslations: Record<string, string> = {
     "Die Supabase-Dienstrolle ist nicht eingerichtet.",
   "Supabase session (": "Supabase-Sitzung (",
   "Supabase-Sitzung (": "Supabase-Sitzung (",
+  "Supported types: PDF, PNG, JPEG, TXT.":
+    "Unterstützte Formate: PDF, PNG, JPEG und TXT.",
   "Switch to Business": "Zu Business wechseln",
   "Switch to Free": "Zum kostenlosen Tarif wechseln",
   "Switch to Pro": "Zu Pro wechseln",
@@ -2149,6 +2151,8 @@ export const germanTextTranslations: Record<string, string> = {
   "Unnamed lead": "Lead ohne Namen",
   "Unnamed user": "Nutzer ohne Namen",
   unpaid: "Nicht bezahlt",
+  "Unsupported file type or content. Supported types: PDF, PNG, JPEG, TXT.":
+    "Nicht unterstützter Dateityp oder Inhalt. Unterstützt werden PDF, PNG, JPEG und TXT.",
   "Unsupported rewrite tone.":
     "Der gewählte Überarbeitungsstil wird nicht unterstützt.",
   "Untitled customer": "Kunde ohne Namen",
