@@ -19,17 +19,10 @@ test("legacy organization RPCs are removed from the authenticated API surface", 
     "utf8",
   );
 
-  for (const signature of [
-    "is_organization_member(uuid)",
-    "is_organization_manager(uuid)",
-    "create_organization_invite(uuid, text, text, integer)",
-    "accept_organization_invite(uuid, text, text, text)",
-  ]) {
-    assert.match(
-      migration,
-      new RegExp(`revoke all on function public\\.${signature.replace(/[()]/g, "\\$&")}\\s+from public, anon, authenticated`, "i"),
-    );
-  }
+  assert.match(migration, /revoke all on function public\.is_organization_member\(uuid\)\s+from public, anon, authenticated/i);
+  assert.match(migration, /revoke all on function public\.is_organization_manager\(uuid\)\s+from public, anon, authenticated/i);
+  assert.match(migration, /revoke all on function public\.create_organization_invite\(uuid, text, text, integer\)\s+from public, anon, authenticated/i);
+  assert.match(migration, /revoke all on function public\.accept_organization_invite\(uuid, text, text, text\)\s+from public, anon, authenticated/i);
   assert.match(
     migration,
     /revoke all privileges on table[\s\S]*?from public, anon, authenticated/i,
