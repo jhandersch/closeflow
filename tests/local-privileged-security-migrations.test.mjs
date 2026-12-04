@@ -82,6 +82,10 @@ try {
     new URL("../supabase/migrations/20261204232738_restrict_audit_log_table_privileges.sql", import.meta.url),
     "utf8",
   ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261204234125_audit_auth_session_events.sql", import.meta.url),
+    "utf8",
+  ));
 
   for (const [label, id] of Object.entries(users)) {
     await client.query(
@@ -350,6 +354,36 @@ try {
       [users.platformAdmin],
     );
     assert.equal(result.rows[0].count, 1);
+  });
+
+  await report("service role can record only the supported sign-in and sign-out event types", async () => {
+    await client.query("reset role");
+    await setClaims(users.platformAdmin, "service_role", "aal1");
+    await client.query("set local role service_role");
+    for (const eventType of ["auth.login.succeeded", "auth.logout.requested"]) {
+      await client.query(
+        "insert into public.security_events (actor_user_id,event_type) values ($1,$2)",
+        [users.platformAdmin, eventType],
+      );
+    }
+    await client.query("savepoint invalid_security_event");
+    await assert.rejects(
+      client.query(
+        "insert into public.security_events (actor_user_id,event_type) values ($1,'auth.password.failed')",
+        [users.platformAdmin],
+      ),
+      (error) => error.code === "23514",
+    );
+    await client.query("rollback to savepoint invalid_security_event");
+    await client.query("release savepoint invalid_security_event");
+    const result = await client.query(
+      "select event_type from public.security_events where actor_user_id=$1 and event_type like 'auth.%' order by event_type",
+      [users.platformAdmin],
+    );
+    assert.deepEqual(result.rows.map((row) => row.event_type), [
+      "auth.login.succeeded",
+      "auth.logout.requested",
+    ]);
   });
 
   await report("Stripe checkout RPC applies newer events atomically and ignores older ones", async () => {

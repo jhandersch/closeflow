@@ -73,6 +73,7 @@ jobs:
           npm run test:auth-session-security
           npm run test:security-error-contract
           npm run test:session-timeout
+          npm run test:security-session-events
           npm run test:invite-email-confirmation
           npm run test:rate-limit-fail-closed
           npm run test:critical-rate-limit-coverage

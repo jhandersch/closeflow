@@ -53,7 +53,7 @@ Kein Zertifikat und keine Konformitätsaussage: ISO 27001 verlangt ein Managemen
 | Health-Check alle 15 Min | ✅ | `health-check.yml` |
 | Incident-Plan | ✅ | `incident-plan.md` |
 | Aufbewahrungsfrist für Logs | 🟡 | Vorschlag 12 Monate, nicht umgesetzt |
-| Login-Ereignisse zentral | ❌ | nur Supabase-Auth-Logs |
+| Login-/Logout-Ereignisse zentral | 🟡 | `security_events` protokolliert authentifizierte erfolgreiche Primärlogins und best-effort Logout-Anträge; Fehlversuche, Ereignisretention und SIEM/Alarmierung bleiben provider-/betriebsseitig offen |
 | 24/7-Überwachung, SIEM | ❌ | Einzelbetreiber |
 
 ## Betrieb, Backup, Wiederanlauf (A.8.13–8.14, A.5.29–5.30 · NIST RC)

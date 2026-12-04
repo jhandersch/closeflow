@@ -9,6 +9,7 @@ import {
   useSearchParams,
 } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { LogoMark } from "@/components/Logo";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
@@ -96,7 +97,7 @@ export default function AuthGuard({
         const signOutAfterInactivity = async () => {
           if (signingOut) return;
           signingOut = true;
-          await supabase.auth.signOut({ scope: "local" });
+          await signOutWithAudit({ scope: "local" });
           router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
         };
 
@@ -182,7 +183,7 @@ export default function AuthGuard({
             <button
               type="button"
               onClick={async () => {
-                await supabase.auth.signOut({ scope: "local" });
+                await signOutWithAudit({ scope: "local" });
                 router.replace("/login");
               }}
               className="rounded-xl border border-border-subtle px-4 py-2 text-sm"

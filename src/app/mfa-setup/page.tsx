@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
 import { supabase } from "@/lib/supabase/client";
+import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { sanitizeNextPath } from "@/lib/safeRedirect";
 
 type Factor = { id: string; status: string; factor_type?: string };
@@ -243,7 +244,7 @@ export default function MfaSetupPage() {
       setError(response.status === 400 ? "Invalid recovery code." : payload?.error || "Could not reset MFA factors.");
       return;
     }
-    await supabase.auth.signOut({ scope: "local" });
+    await signOutWithAudit({ scope: "local" });
     router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
     } catch (recoveryFailure) {
       console.error("MFA RECOVERY ERROR:", recoveryFailure);
@@ -277,7 +278,7 @@ export default function MfaSetupPage() {
         {step === "error" ? (
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => { setError(null); setStep("loading"); void loadStatus(); }} className="rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950">Retry</button>
-            <button type="button" onClick={async () => { await supabase.auth.signOut({ scope: "local" }); router.replace("/login"); }} className="rounded-xl border border-border-subtle px-4 py-2 text-sm">Sign out</button>
+            <button type="button" onClick={async () => { await signOutWithAudit({ scope: "local" }); router.replace("/login"); }} className="rounded-xl border border-border-subtle px-4 py-2 text-sm">Sign out</button>
           </div>
         ) : null}
 
@@ -331,7 +332,7 @@ export default function MfaSetupPage() {
           </div>
         ) : null}
 
-        <button type="button" onClick={async () => { await supabase.auth.signOut({ scope: "local" }); router.replace("/login"); }} className="mt-6 text-sm text-foreground/60 underline">Sign out</button>
+        <button type="button" onClick={async () => { await signOutWithAudit({ scope: "local" }); router.replace("/login"); }} className="mt-6 text-sm text-foreground/60 underline">Sign out</button>
       </section>
     </main>
   );

@@ -29,6 +29,7 @@
     "test:supabase-auth-dependency-policy": "node --test-isolation=none --test tests/supabase-auth-dependency-policy.test.mjs",
     "test:security-error-contract": "node --test tests/security-error-contract.test.mjs",
     "test:session-timeout": "node --test tests/session-timeout.test.mjs",
+    "test:security-session-events": "node --test-isolation=none --test tests/security-session-event-contract.test.mjs",
     "test:invite-email-confirmation": "node --test tests/invite-email-confirmation.test.mjs",
     "test:rate-limit-fail-closed": "node --test tests/rate-limit-fail-closed.test.mjs",
     "test:critical-rate-limit-coverage": "node --test tests/critical-rate-limit-coverage.test.mjs",
