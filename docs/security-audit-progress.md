@@ -402,6 +402,19 @@ gezielt gelöscht und ihre Abwesenheit verifiziert. Produktionsbrowser-, Remote-
 Providerprüfungen sowie die organisatorische Freigabe bleiben offen; der Produktionsstatus
 ist weiterhin **NO-GO**.
 
+**Supabase-Auth-Abhängigkeit (2026-12-04):** Repository-Suche und `npm explain`
+zeigten keine Verwendung von `@supabase/auth-helpers-nextjs`; es war nur direkte
+Root-Abhängigkeit. Gemäß der offiziellen
+[Supabase-Migrationsanleitung](https://supabase.com/docs/guides/auth/server-side/migrating-to-ssr-from-auth-helpers)
+wurde das abgekündigte Paket aus `package.json` und Lockfile entfernt. `@supabase/ssr`
+bleibt als SSR-Paket bei 0.12.5. Ein neuer Dependency-Policy-Test kontrolliert Manifest,
+Lockfile und CI-Aufruf. Der Removal-Commit `e63ba94383d876c8ab216cee589e90410706904a`
+bestand bereits in Remote-CI, CodeQL, Snyk und Vercel; ZAP meldete 0 FAIL bei 87 URLs.
+Der zusätzliche Policy-Test besteht lokal; sein neuer Remote-CI-Lauf steht noch aus.
+Lokale Auth-/MFA-Suiten sind im Einzelprozessmodus erneut auszuführen, da Node unter
+Windows beim Standard-Workerstart `spawn EPERM` meldet. Kein Produktionssystem wurde
+durch diese Änderung verändert; Go-live bleibt **NO-GO**.
+
 Am 2026-11-21 wurde die Cache-Sicherheitsprüfung fortgesetzt: Next.js 16 cached Route
 Handler standardmäßig nicht, dennoch setzte die Anwendung für API-Antworten bislang keine
 einheitliche HTTP-Cache-Anweisung. `next.config.ts` versieht deshalb alle `/api/*`-Routen

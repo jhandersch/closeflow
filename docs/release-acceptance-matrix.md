@@ -28,6 +28,11 @@ Use this matrix for final production release decisions.
 - [CI 47427742759](https://github.com/jhandersch/closeflow/actions/runs/47427742759) und CodeQL 47427743158 bestanden; Snyk und Vercel erfolgreich. Der HTTP-Smoke im Production-Build bestätigt `/robots.txt` und `/sitemap.xml` mit 200; ZAP 2.17.1 prüfte 87 URLs: **0 FAIL, 63 PASS, 5 Warnklassen**. Die beiden zuvor fehlenden Routen sind damit verfügbar.
 - Die aktuellen Hinweise: Content-Type fehlt auf 3 Weiterleitungen (`/api/`, `/auth/`, `/feedback/`); Non-Storable (9), CSP Wildcard (9, hCaptcha-Quellen), Modern Web Application (5, Heuristik), COEP fehlt (11). Robots-Direktiven sind keine Zugriffskontrolle; authentifizierter DAST, Production-CDN und Pentest bleiben offen. Release bleibt **NO-GO**.
 
+## Update 2026-12-04 — Supabase Auth Helpers entfernt
+
+- Das ungenutzte und von Supabase abgekündigte `@supabase/auth-helpers-nextjs` wurde aus Manifest und Lockfile entfernt; `@supabase/ssr@0.12.5` bleibt. Offizielle [Supabase-Migrationsanleitung](https://supabase.com/docs/guides/auth/server-side/migrating-to-ssr-from-auth-helpers) bestätigt den Wechsel.
+- Removal-Commit `e63ba94383d876c8ab216cee589e90410706904a`: Remote CI, CodeQL, Snyk und Vercel erfolgreich; ZAP mit 0 FAIL bei 87 URLs. Der zusätzliche CI-Contract zur Verhinderung einer Wiedereinführung besteht lokal; sein Remote-Lauf ist für den Folgecommit abzuwarten. Release bleibt **NO-GO**.
+
 ## Update 2026-12-02 — MFA session revocation gap
 
 - A local negative test found that an old AAL2 access token could still regenerate recovery codes after a verified-factor reset. A signed JWT remains verifiable until expiry unless its session is revoked and the application checks the session record.

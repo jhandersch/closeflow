@@ -59,6 +59,11 @@ test("CI includes the public crawler route policy suite", async () => {
   assert.match(workflow, /^\s+npm run test:public-crawler-policy\s*$/m);
 });
 
+test("CI runs the Supabase auth dependency policy contract", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.match(workflow, /^\s+npm run test:supabase-auth-dependency-policy\s*$/m);
+});
+
 test("CI archives full-build and production-runtime CycloneDX SBOMs", async () => {
   const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 
