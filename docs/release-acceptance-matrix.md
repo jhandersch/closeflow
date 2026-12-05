@@ -20,7 +20,7 @@ Use this matrix for final production release decisions.
 
 ## Update 2026-12-05 — aktuelle automatisierte PR-Prüfung
 
-- PR-Head `00e3dc72cf6cb9e7f565fbae8f75746c6cbf072d`: [CI #100](https://github.com/jhandersch/closeflow/actions/runs/47540758130), [CodeQL #108](https://github.com/jhandersch/closeflow/actions/runs/47540758187), Snyk und Vercel erfolgreich. CI umfasste Production-Mode-Build, TypeScript, Tenancy-Guard, vollständige Unit-/Security-Tests, Dependency-Audit, Lizenzcheck, SBOM, Crawler-Smoke und passiven ZAP.
+- PR-Head `2270b00745b270f158ebe83b1ca23cd86b9a24a0`: [CI #101](https://github.com/jhandersch/closeflow/actions/runs/47541454635), [CodeQL #109](https://github.com/jhandersch/closeflow/actions/runs/47541454616), Snyk und Vercel erfolgreich. CI umfasste Production-Mode-Build, TypeScript, Tenancy-Guard, vollständige Unit-/Security-Tests, Dependency-Audit, Lizenzcheck, SBOM, Crawler-Smoke und passiven ZAP.
 - Das bestätigt die automatisierte Prüfung dieses PR-Commits (12.02). Es ist kein finales Releaseartefakt, keine namentliche Freigabe und kein Produktions-, authentifizierter Tenant-Negativ- oder unabhängiger Pentest-Nachweis. Status bleibt **NO-GO**.
 
 ## Update 2026-12-04 — SBOM-Abdeckung
