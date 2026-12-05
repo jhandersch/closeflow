@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getRouteUser, slugifyWorkspaceName } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { recordAuditEvent } from "@/lib/auditLog";
 export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -47,6 +48,12 @@ export async function POST(request: Request) {
         console.error("CREATE WORKSPACE RPC RETURNED NO WORKSPACE:", user.id);
         return NextResponse.json({ error: "Workspace creation returned no workspace." }, { status: 500 });
     }
+    await recordAuditEvent({
+        workspaceId: workspace.workspace_id,
+        actorUserId: user.id,
+        eventType: "workspace.created",
+        payload: { role: "owner" },
+    });
     return NextResponse.json({
         workspace: {
             id: workspace.workspace_id,

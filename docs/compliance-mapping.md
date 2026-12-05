@@ -48,7 +48,7 @@ Kein Zertifikat und keine Konformitätsaussage: ISO 27001 verlangt ein Managemen
 ## Logging, Monitoring, Reaktion (A.8.15–8.16, A.5.24–5.28 · NIST DE/RS · ASVS V7)
 | Kontrolle | Status | Beleg |
 |---|---|---|
-| Audit-Trail für sicherheitsrelevante Aktionen | ✅ | `audit_logs`, `test:audit-log` |
+| Audit-Trail für sicherheitsrelevante Aktionen | 🟡 | `audit_logs`, Rollen-/Owner-Pfad-Contract; Audit-Schreiben ist best-effort, Provider-/Platform-Admin-Abdeckung und Alarm bleiben offen |
 | Fehleralarm per E-Mail | ✅ | Cron `alerts`, `test:alerting`; Zustellung auf Vercel ungetestet |
 | Health-Check alle 15 Min | ✅ | `health-check.yml` |
 | Incident-Plan | ✅ | `incident-plan.md` |

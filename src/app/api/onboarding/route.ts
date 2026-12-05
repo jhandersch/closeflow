@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { slugifyWorkspaceName } from "@/lib/supabase/route";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { recordAuditEvent } from "@/lib/auditLog";
 type QuickStartMode = "lead" | "demo";
 export async function POST(request: Request) {
     const supabase = await createClient();
@@ -141,6 +142,12 @@ export async function POST(request: Request) {
             id: createdWorkspace.workspace_id,
             slug: createdWorkspace.slug,
         };
+        await recordAuditEvent({
+            workspaceId: workspace.id,
+            actorUserId: user.id,
+            eventType: "workspace.created",
+            payload: { role: "owner" },
+        });
         // --------------------------------------------------
         // Admin Client for privileged onboarding records.
         // --------------------------------------------------

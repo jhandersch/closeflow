@@ -15,7 +15,7 @@ Stand: 2026-12. Gilt für den Betreiber (Einzelperson, Firmengründung geplant).
 - Keine Secrets in Logs, Audit-Payloads (werden in `src/lib/auditLog.ts` gefiltert) oder Chats. Resend-Fehler werden nur als feste Eventkategorie protokolliert; rohe Providerfehler dürfen weder in Logs noch API-Antworten gelangen. Weitere Server-/Client-Fehlerpfade und Providerlogs werden noch auditiert.
 
 ## 3. Logging und Aufbewahrung
-- Audit-Trail (Tabelle `audit_logs`): Rollen, Einladungen, Exporte, Automationen, Integrationen, Planwechsel. Sichtbar für owner/admin unter Einstellungen → Monitoring.
+- Audit-Trail (Tabelle `audit_logs`): Workspace-/Owner-Erstellung, Rollenänderungen, Einladungen, Mitgliedsentfernungen, Exporte, Automationen, Integrationen und Planwechsel. Sichtbar für owner/admin unter Einstellungen → Monitoring; Schreiben der Audit-Einträge ist best-effort, externe Vollständigkeitsalarme fehlen.
 - Fehler-Events: Alarm per E-Mail bei Fehlerspitze (Cron `alerts`, täglich).
 - Anmeldeereignisse: erfolgreicher Primärlogin wird mit interner Nutzer-ID in der service-only Tabelle `security_events` protokolliert; Passwort-/MFA-Fehler bleiben in den Supabase-Auth-Logs (Aufbewahrung durch Anbieter, Tarif-abhängig).
 - Abmeldeereignisse: `auth.logout.requested` wird vor lokalem oder globalem Sign-out ohne IP, E-Mail, Token oder User-Agent angehängt. Die Erfassung ist best-effort und bestätigt nicht, dass der Provider-Sign-out abgeschlossen wurde.

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AuditEventType =
+  | "workspace.created"
   | "member.role_changed"
   | "member.removed"
   | "invite.created"

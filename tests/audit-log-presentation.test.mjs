@@ -6,6 +6,7 @@ import {
 } from "../src/lib/auditLogPresentation.ts";
 
 test("audit event names are translated to German while unknown event types remain intact", () => {
+  assert.equal(presentAuditEventType("workspace.created", "de"), "Arbeitsbereich erstellt");
   assert.equal(
     presentAuditEventType("member.role_changed", "de"),
     "Rolle eines Arbeitsbereichsmitglieds geändert",
