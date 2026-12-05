@@ -47,7 +47,7 @@
     "test:export-error-contract": "node --test tests/export-error-contract.test.mjs",
     "test:backup-restore-safety-contract": "node --test-isolation=none --test tests/backup-restore-safety-contract.test.mjs",
     "test:local-public-restore": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/restore-supabase-public-isolated.ps1",
-    "test:api-auth-surface-contract": "node --test tests/api-auth-surface-contract.test.mjs",
+    "test:api-auth-surface-contract": "node --test-isolation=none --test tests/api-auth-surface-contract.test.mjs",
     "test:monitoring-error-contract": "node --test tests/monitoring-error-contract.test.mjs",
     "test:log-redaction": "node --experimental-strip-types --test-isolation=none --test tests/log-redaction.test.mjs",
     "test:security-console-contract": "node --experimental-strip-types --test-isolation=none --test tests/security-console-contract.test.mjs",

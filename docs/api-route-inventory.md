@@ -1,6 +1,6 @@
 # Statisches API-Routeninventar
 
-Stand: 2026-12-05. Quelle: `src/app/api/**/route.ts`. Erfasst werden nur exportierte HTTP-Handler und syntaktische Auth-/Guard-Indikatoren. Das ist eine Suchhilfe, keine Autorisierungsabnahme: Marker können nur Teilpfade betreffen, und `Auth` beweist weder Objektberechtigung noch Mandantentrennung. Jede Methode muss gegen Datenzugriff, Rolle, Workspace und Negativfälle geprüft werden.
+Stand: 2026-12-05. Quelle: `src/app/api/**/route.ts`. Erfasst werden exportierte HTTP-Handler und syntaktische Auth-/Guard-Indikatoren. `test:api-auth-surface-contract` parst jetzt alle Route-Dateien mit dem TypeScript-AST, findet jeden exportierten HTTP-Handler methodengenau und verlangt pro Methode einen eigenen Auth-/Guard-Aufruf oder eine explizit dokumentierte öffentliche Schutzbedingung. Das ist ein statischer Codevertrag, keine Laufzeitabnahme: Marker können nur Teilpfade betreffen, und `Auth` beweist weder Objektberechtigung noch Mandantentrennung. Jede Methode muss zusätzlich gegen Datenzugriff, Rolle, Workspace und dynamische Negativfälle geprüft werden.
 
 Gefunden: 76 Route-Dateien. Aktuelle Liste enthält Methoden aus exportierten GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS-Funktionsdeklarationen.
 
