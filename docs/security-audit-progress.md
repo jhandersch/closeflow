@@ -6,6 +6,12 @@
 
 Registerstand nach dem API-Versionierungsabgleich: **1 erfüllt, 156 teilweise, 24 offen, 1 N/A**. Release bleibt **NO-GO**. Auf Nutzerbestätigung wurde im aktiven GitHub-Ruleset „Protect main“ PR-Pflicht für `main` aktiviert. Reload und anschließende Ruleset-API-Abfrage bestätigen die Regel. Mindestanzahl Reviews bleibt 0, CI/CodeQL-Checks und Admin-Bypass `always` wurden nicht verändert; dadurch ist noch keine unabhängige Code- oder Produktionsfreigabe erzwungen.
 
+## Lokale Supabase-Transaktionssuite — 2026-12-05
+
+Docker Desktop wurde über die unterstützte Docker-CLI gestartet; Engine-Version 29.8.2. Der lokale Stack `closeflow` ist auf `127.0.0.1:54322` erreichbar, die PostgreSQL-Instanz meldete `healthy`. Die gezielte lokale DB-Suite `tests/local-privileged-security-migrations.test.mjs` bestand 20/20; sie verlangt explizit `CLOSEFLOW_LOCAL_DB=1`, verbindet fest mit Loopback, führt die Prüfmigrationen und synthetischen Konten innerhalb einer Transaktion aus und rollt am Ende vollständig zurück. Das bestätigt Grants/RLS/MFA-, Audit-, Rate-Limit- und Stripe-RPC-Grenzen dieses lokalen Schemas, aber keinen vollständigen Projekt-Migrationslauf oder Restore.
+
+`test:backup-restore-safety-contract` bestand 2/2. Supabase-CLI bleibt nicht installiert; Storage- und Vector-Container meldeten beim Statusabruf `unhealthy`, Analytics startete noch. Deshalb wurden weder der komplette Supabase-Stack noch Backup-/Auth-/Storage-Restore als aktuell bestanden bewertet. 08.06 und 12.07 bleiben offen/teilweise; kein Produktionsziel wurde angesprochen.
+
 ## Zentrale Logquellen – 2026-12-05
 
 Read-only-Abfrage der Supabase Unified Logs zeigt die Quellen `auth_logs`, `edge_logs` und `postgres_logs` im selben Supabase-Logstream. Die Anfrage lieferte nur `distinct source`; keine Logzeilen mit möglichen Nutzerdaten wurden abgerufen. Für Vercel `closeflow` ist kein Log Drain eingerichtet. Eine aggregierte Abfrage der letzten 45 Minuten nach Loglevel ergab keine Produktions-Runtime-Einträge; diese Stichprobe belegt weder Vollständigkeit noch Verfügbarkeit. Der Connector weist darauf hin, dass Hobby Runtime Logs nur eine Stunde aufbewahrt.
