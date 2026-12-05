@@ -133,8 +133,8 @@ Write subject and email in ${responseLanguage}.
       throw new Error("Azure OpenAI returned an invalid follow-up email.");
     }
     return NextResponse.json(parsed);
-  } catch (error) {
-    console.error(error);
+  } catch {
+    console.error("AI follow-up generation request failed.");
 
     return NextResponse.json(
       { error: language === "de" ? "Die E-Mail konnte nicht erstellt werden." : "Unable to generate email." },

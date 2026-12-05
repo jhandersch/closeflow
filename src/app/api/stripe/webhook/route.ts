@@ -83,8 +83,8 @@ export async function POST(request: Request) {
             signature,
             webhookSecret,
         );
-    } catch (error) {
-        console.error("Stripe webhook signature error:", error);
+    } catch {
+        console.error("Stripe webhook signature verification failed.");
 
         return NextResponse.json(
             { error: "Invalid webhook signature" },

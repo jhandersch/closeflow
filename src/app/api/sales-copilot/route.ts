@@ -233,7 +233,7 @@ Focus on:
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error(error);
+    console.error("Sales copilot request failed.");
 
     if (userId) {
       const { supabase } =

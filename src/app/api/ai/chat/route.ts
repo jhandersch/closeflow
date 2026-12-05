@@ -137,7 +137,7 @@ export async function POST(request: Request) {
         return NextResponse.json(payload);
     }
     catch (error) {
-        console.error(error);
+        console.error("AI chat route failed.");
         if (userId) {
             const { supabase } = await getRouteUser(request);
             await captureWorkspaceError(supabase, userId, {

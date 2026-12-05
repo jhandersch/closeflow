@@ -359,8 +359,8 @@ ${responseLanguage}
         },
         temperature: 0.2,
       });
-    } catch (azureError) {
-      console.error("Revenue Forecast AI: Azure OpenAI request failed", azureError);
+    } catch {
+      console.error("Revenue forecast Azure OpenAI request failed.");
       return NextResponse.json(
         { error: "AI is temporarily unavailable. Please try again later." },
         { status: 502 },
@@ -397,8 +397,8 @@ ${responseLanguage}
     );
     console.log("Revenue Forecast AI: response received");
     return NextResponse.json(result);
-  } catch (error) {
-    console.error("Revenue forecast AI failed:", error);
+  } catch {
+    console.error("Revenue forecast request failed.");
     return NextResponse.json(
       { error: "AI is temporarily unavailable. Please try again later." },
       { status: 502 },
