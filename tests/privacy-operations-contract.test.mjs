@@ -46,3 +46,27 @@ test('privacy checklist records only partial evidence where operations are still
     assert.match(row, /\| Teilweise \|/);
   }
 });
+
+test('governance runbook defines recurring reviews and preserves real-world release gates', async () => {
+  const runbook = await read('docs/security-governance-runbook.md');
+  const register = await read('docs/security-control-register.md');
+
+  for (const section of [
+    'Kontrollkalender',
+    'Inventar und Klassifizierung',
+    'Risiko- und Ausnahmeprozess',
+    'Personal, Dienstleister und Zugriff',
+    'Interne Prüfung, Training und unabhängiger Test',
+  ]) {
+    assert.ok(runbook.includes(section), `governance runbook must include ${section}`);
+  }
+
+  assert.match(runbook, /Hohes\/kritisches Restrisiko.*unabhängige Freigabe/);
+  assert.match(runbook, /unabhängiger Penetrationstest.*qualifizierte externe Prüfer/);
+  assert.match(runbook, /Derzeit gibt es keine Teilnehmenden, absolvierte Schulung/);
+  for (const id of ['10.01', '10.02', '10.04', '10.05', '10.06', '10.07', '10.09', '10.10', '10.11', '10.12', '10.13']) {
+    const row = register.split('\n').find((line) => line.startsWith(`| ${id} |`));
+    assert.ok(row, `register must include ${id}`);
+    assert.match(row, /\| Teilweise \|/);
+  }
+});

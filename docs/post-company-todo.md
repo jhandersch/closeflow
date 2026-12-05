@@ -46,9 +46,10 @@ Alles, was bewusst auf später verschoben ist. Solange diese Punkte offen sind, 
 - [x] Übersetzung der neuen UI-Texte (Audit log) ins Deutsche (2026-11-21; Eventnamen und bekannte Payload-Felder/-Werte lokalisiert)
 
 ## 6. Organisation
-- [ ] Rollen und Verantwortlichkeiten schriftlich festlegen
-- [ ] Vierteljährliches Berechtigungs-Review und Risikoregister-Review im Kalender
-- [ ] Mitarbeiter-Onboarding/Offboarding und Schulung, sobald Personal dazukommt
+- [ ] Rollen, Owner, Stellvertretung und Freigabegrenzen gemäß `security-governance-runbook.md` schriftlich benennen
+- [ ] Vierteljährliche Berechtigungs-/Risiko-/Providerreviews und jährliche Policy-/Awareness-Reviews terminieren; ersten Review protokollieren
+- [ ] Mitarbeiter-Onboarding/Offboarding, Vertraulichkeitsvereinbarung und Schulung vor Daten-/Kontozugriff verbindlich machen und Nachweise führen
+- [ ] Zeitlich begrenzten Ausnahmeprozess mit unabhängiger Genehmigung und Ablaufkontrolle freigeben
 - [ ] Optional: Zertifizierung (ISO 27001, SOC 2) erst bei Kundenbedarf
 
 ## 7. Go-Live
