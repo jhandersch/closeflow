@@ -3,8 +3,9 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 test("backup and restore scripts keep destructive operations guarded", async () => {
-  const [backup, verify, fresh, publicRestore] = await Promise.all([
+  const [backup, protection, verify, fresh, publicRestore] = await Promise.all([
     readFile(new URL("../scripts/backup-supabase.ps1", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/backup-storage-protection.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/verify-supabase-backup.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/restore-supabase-fresh.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/restore-supabase-public.ps1", import.meta.url), "utf8"),
@@ -12,9 +13,16 @@ test("backup and restore scripts keep destructive operations guarded", async () 
   assert.match(backup, /Remove-Item Env:PGPASSWORD/);
   assert.match(backup, /SHA256SUMS\.txt/);
   assert.match(backup, /Storage enthaelt/);
+  assert.match(backup, /Assert-BackupVolumeEncrypted/);
+  assert.match(protection, /Get-BitLockerVolume/);
+  assert.match(protection, /VolumeStatus -ne 'FullyEncrypted'/);
+  assert.match(protection, /ProtectionStatus -ne 'On'/);
   assert.match(verify, /Get-FileHash.*SHA256/);
+  assert.match(fresh, /verify-supabase-backup\.ps1/);
+  assert.match(publicRestore, /verify-supabase-backup\.ps1/);
   assert.match(fresh, /Das ist das Production-Projekt/);
   assert.match(fresh, /Ziel ist nicht leer/);
+  assert.doesNotMatch(fresh, /ShowPassword|sichtbar\)/);
   assert.match(publicRestore, /pre-restore-public\.sql/);
   assert.match(publicRestore, /single-transaction/);
 });

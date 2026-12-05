@@ -4,7 +4,7 @@ Stand: 2026-10-27. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-B
 
 ## Backup erstellen
 
-Voraussetzungen: Docker Desktop läuft, Zielmedium ist verschlüsselt (BitLocker To Go), Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“.
+Voraussetzungen: Docker Desktop läuft, Ziel ist ein lokales, vollständig mit BitLocker verschlüsseltes Laufwerk mit aktivem Schutz (BitLocker To Go), Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“. Das Skript prüft Volume-Verschlüsselung und Schutzstatus vor dem Anlegen des Backup-Ordners und bricht ab, wenn der BitLocker-Status nicht lesbar oder nicht ausreichend ist.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>"
@@ -84,10 +84,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\restore-supabase-public.ps1 -
 ## Restore in ein neues, leeres Projekt (scripts/restore-supabase-fresh.ps1)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\restore-supabase-fresh.ps1 -DbHost "<HOST>" -DbUser "postgres.<TEST-REF>" -BackupDir "<Laufwerk>:\CloseFlow-Backups\backup-<timestamp>" [-PrivilegesFile "<Datei>"] [-ShowPassword]
+powershell -ExecutionPolicy Bypass -File .\scripts\restore-supabase-fresh.ps1 -DbHost "<HOST>" -DbUser "postgres.<TEST-REF>" -BackupDir "<Laufwerk>:\CloseFlow-Backups\backup-<timestamp>" [-PrivilegesFile "<Datei>"]
 ```
 
-- Lehnt Production und nicht-leere Ziele ab, spielt auth-Daten und public je in einer Transaktion ein, danach Vergleich der Zeilenzahlen.
+- Lehnt Production und nicht-leere Ziele ab, verifiziert vor jeder Änderung alle gelisteten Backupdateien gegen SHA-256, fragt das Passwort verdeckt ab, spielt auth-Daten und public je in einer Transaktion ein, danach Vergleich der Zeilenzahlen.
 - Tabellenrechte kommen aus `public-privileges.sql` (neue Backups ab 2026-10-20). Für ältere Backups per `-PrivilegesFile` angeben; `-GrantsOnly` wendet nur die Rechte an.
 - Testlauf 2026-10-20 (Backup `backup-20261020-132228`, neues leeres Free-Projekt, Region eu-central-1): auth 26 Tabellen/212 Zeilen und public 37 Tabellen/5.061 Zeilen, jeweils 0 Abweichungen; RLS 37/37; 84 Policies; 0 verwaiste Verweise. Rechte-Einträge 1096 (identisch zu Production), erst nach Anwendung der Rechte-Datei. Ohne sie waren es 305, weil der Dump mit `--no-privileges` erstellt wird.
 - Die MFA-Recovery- und SCIM-Tabellen aus dem Auth-Befund wurden hier erstmals gegen ein echtes Cloud-Projekt wiederhergestellt (alle 26 auth-Tabellen ohne Abweichung).
