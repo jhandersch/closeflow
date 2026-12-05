@@ -34,6 +34,10 @@ Der statische Privacy-/Least-Privilege-Contract und der lokale transaktionale Po
 
 Die Erkennung bleibt eine einzelne Heuristik: sie zählt weder Konto- noch Identitätskorrelation, bezieht Auth-Provider-Ereignisse nicht ein und sendet keinen Alarm. Der Schwellenwert muss nach realen Betriebsdaten validiert werden; Retention/Export, produktiver Migrationslauf und Alarmzustellung sind offen. 07.07 und 07.08 bleiben **Teilweise**.
 
+## Uptime-Monitoring – letzter beobachteter Lauf
+
+GitHub führt den Workflow `Production health check` aus `.github/workflows/health-check.yml` aktiv und geplant alle 15 Minuten aus. Der jüngste gelistete Schedule-Lauf [#4070](https://github.com/jhandersch/closeflow/actions/runs/47454846233) endete erfolgreich; seine Joblogs zeigen beim ersten Versuch HTTP 200 sowie `status=ok`, `database=ok` und `config=ok`. Die öffentliche Health-Antwort enthält nur Service-/Commit-Kurzversion, Pass/Fail-Checks und Zeitstempel; der Workflow besitzt keine GitHub-Tokenrechte. Damit ist der positive Pfad live verifiziert. GitHub liefert in den zugänglichen Daten keinen Beleg, welche Personen bei Ausfall benachrichtigt werden oder dass die Ausfallmeldung zugestellt wurde; ein absichtlich ausgelöster Production-Fehler wurde nicht erzeugt. 07.09 bleibt **Teilweise**.
+
 ## Redaction von Providerfehlern – 2026-12-05
 
 `src/lib/email.ts` gab die vollständige Resend-Fehlerantwort für Workspace-Einladungen aus und warf anschließend deren Providertext weiter. Alle drei E-Mail-Pfade protokollieren jetzt nur noch feste Eventlabels und ersetzen rohe Fehler mit einer generischen Exception, auch wenn der SDK-Aufruf selbst rejected wird. Die Workspace-Invite-Route protokolliert Mail-/Cleanup-Fehlerobjekte ebenfalls nicht mehr. `security-error-contract` besteht lokal 2/2 mit `node --test-isolation=none --test ...` (der Windows-Runner-Aufruf ohne `--test-isolation=none` scheitert in der Sandbox an `spawn EPERM`); `npx tsc --noEmit` und gezieltes ESLint für geänderte Dateien bestanden. Weitere Konsolenpfade, Client-Stack/User-Agent-Details und Providerlogs bleiben im Scope; 07.13 bleibt **Teilweise**.
