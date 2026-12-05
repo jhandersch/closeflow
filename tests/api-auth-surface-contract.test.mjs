@@ -76,3 +76,23 @@ test("API responses are explicitly excluded from shared and browser caches", asy
   assert.match(config, /source:\s*"\/api\/:path\*"/);
   assert.match(config, /key:\s*"Cache-Control",\s*value:\s*"private, no-store"/);
 });
+
+test("API responses use a non-executable CSP instead of the partial page baseline", async () => {
+  const config = await readFile(nextConfigPath, "utf8");
+  assert.match(config, /const apiContentSecurityPolicy = \[/);
+  for (const directive of [
+    "default-src 'none'",
+    "connect-src 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+    "script-src 'none'",
+    "style-src 'none'",
+    "worker-src 'none'",
+  ]) {
+    assert.ok(config.includes(`\"${directive}\"`), `API CSP must include ${directive}`);
+  }
+  assert.match(
+    config,
+    /source:\s*"\/api\/:path\*",\s*headers:\s*\[[\s\S]*?key:\s*"Content-Security-Policy",\s*value:\s*apiContentSecurityPolicy/,
+  );
+});
