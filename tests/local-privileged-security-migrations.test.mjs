@@ -86,6 +86,10 @@ try {
     new URL("../supabase/migrations/20261204234125_audit_auth_session_events.sql", import.meta.url),
     "utf8",
   ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261205000905_audit_platform_admin_reads.sql", import.meta.url),
+    "utf8",
+  ));
 
   for (const [label, id] of Object.entries(users)) {
     await client.query(
@@ -383,6 +387,26 @@ try {
     assert.deepEqual(result.rows.map((row) => row.event_type), [
       "auth.login.succeeded",
       "auth.logout.requested",
+    ]);
+  });
+
+  await report("service role can record platform-admin reads without storing user data", async () => {
+    await client.query("reset role");
+    await setClaims(users.platformAdmin, "service_role", "aal1");
+    await client.query("set local role service_role");
+    for (const eventType of ["admin.users.viewed", "admin.overview.viewed"]) {
+      await client.query(
+        "insert into public.security_events (actor_user_id,event_type,details) values ($1,$2,'{}'::jsonb)",
+        [users.platformAdmin, eventType],
+      );
+    }
+    const result = await client.query(
+      "select event_type, details from public.security_events where actor_user_id=$1 and event_type like 'admin.%' order by event_type",
+      [users.platformAdmin],
+    );
+    assert.deepEqual(result.rows, [
+      { event_type: "admin.overview.viewed", details: {} },
+      { event_type: "admin.users.viewed", details: {} },
     ]);
   });
 

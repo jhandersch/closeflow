@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { recordAdminReadEvent } from "@/lib/security/adminEvents";
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -58,6 +59,13 @@ export async function GET(request: Request) {
         return NextResponse.json(
             { error: "Could not load admin overview" },
             { status: 503 },
+        );
+    }
+    const eventRecorded = await recordAdminReadEvent(user.id, "admin.overview.viewed");
+    if (!eventRecorded) {
+        return NextResponse.json(
+            { error: "Could not record privileged access." },
+            { status: 503, headers: { "Cache-Control": "private, no-store" } },
         );
     }
     const monthlyRevenue = (subsRes.data || []).reduce((sum, row) => {

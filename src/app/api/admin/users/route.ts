@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { recordAdminReadEvent } from "@/lib/security/adminEvents";
 
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
@@ -64,6 +65,14 @@ export async function GET(request: Request) {
             },
             is_platform_admin: isPlatformAdminUser(user),
         }));
+
+        const eventRecorded = await recordAdminReadEvent(user.id, "admin.users.viewed");
+        if (!eventRecorded) {
+            return NextResponse.json(
+                { error: "Could not record privileged access." },
+                { status: 503, headers: { "Cache-Control": "private, no-store" } },
+            );
+        }
 
         return NextResponse.json({
             users,

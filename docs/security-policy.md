@@ -19,6 +19,7 @@ Stand: 2026-12. Gilt für den Betreiber (Einzelperson, Firmengründung geplant).
 - Fehler-Events: Alarm per E-Mail bei Fehlerspitze (Cron `alerts`, täglich).
 - Anmeldeereignisse: erfolgreicher Primärlogin wird mit interner Nutzer-ID in der service-only Tabelle `security_events` protokolliert; Passwort-/MFA-Fehler bleiben in den Supabase-Auth-Logs (Aufbewahrung durch Anbieter, Tarif-abhängig).
 - Abmeldeereignisse: `auth.logout.requested` wird vor lokalem oder globalem Sign-out ohne IP, E-Mail, Token oder User-Agent angehängt. Die Erfassung ist best-effort und bestätigt nicht, dass der Provider-Sign-out abgeschlossen wurde.
+- Platform-Admin-Lesezugriffe auf Nutzerliste und Übersicht werden nach AAL2 in `security_events` protokolliert; wenn das Audit-Schreiben fehlschlägt, wird die Antwort mit Nutzerdaten nicht ausgeliefert.
 - Audit-Logs werden 12 Monate aufbewahrt. Die produktive Datenbankfunktion für eine täglich geplante, auf 20.000 Datensätze pro Lauf begrenzte Löschung ist eingerichtet; der Vercel-Cron wird mit dem Code-Deployment aktiviert. Betriebsprüfung und Alarmkontrolle nach dem ersten Lauf bleiben erforderlich.
 - Providerlogs sind nicht zentral korreliert. Der Vercel-Log-Drain bleibt deaktiviert, bis Zielsystem, Datenverarbeitungsvertrag, Datenfelder/PII-Filter, Zugriff und Retention freigegeben sind; die aktuelle Hobby-Runtime-Log-Aufbewahrung ist kurz. Leere zeitlich begrenzte Abfragen gelten nicht als Verfügbarkeits- oder Vollständigkeitsnachweis.
 

@@ -41,6 +41,7 @@
     "test:privileged-workspace-abuse-contract": "node --test tests/privileged-workspace-abuse-contract.test.mjs",
     "test:audit-log-access-contract": "node --test tests/audit-log-access-contract.test.mjs",
     "test:role-audit-coverage": "node --test-isolation=none --test tests/role-audit-coverage.test.mjs",
+    "test:admin-audit-coverage": "node --test-isolation=none --test tests/admin-audit-coverage.test.mjs",
     "test:cron-auth-contract": "node --test tests/cron-auth-contract.test.mjs",
     "test:export-error-contract": "node --test tests/export-error-contract.test.mjs",
     "test:backup-restore-safety-contract": "node --test tests/backup-restore-safety-contract.test.mjs",
