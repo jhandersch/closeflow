@@ -1,5 +1,11 @@
 # CloseFlow Release Acceptance Matrix
 
+## Aktuelle Freigabe — 2026-12-05
+
+- Bewerteter PR-Head: `59fcf5d18fb2ce1e61fed414e69a0cfacf383780` auf Draft-PR [#19](https://github.com/jhandersch/closeflow/pull/19). CI [#103](https://github.com/jhandersch/closeflow/actions/runs/47542949908) und CodeQL [#111](https://github.com/jhandersch/closeflow/actions/runs/47542949885) sind erfolgreich; Snyk und Vercel melden für denselben Commit Erfolg. Der Lauf umfasst Build, Typecheck, Tenancy-Guard, Unit-/Security-Tests, Audit/Lizenzen, SBOM, Crawler-Smoke und passiven ZAP.
+- Diese Ergebnisse belegen den geprüften Branch-Commit, nicht die Produktionsabnahme. Das 182-Punkte-Register enthält weiterhin offene und teilweise erfüllte Kontrollen. Branch-/Review-/Promotion-Schutz, noch nicht angewandte Sicherheitsmigrationen, Produktions-/Provider-Negativtests, Datenschutz-/Vertragsnachweise, unabhängiger Pentest, vollständiger Restore und namentliche Freigaben sind nicht geschlossen.
+- **Releaseentscheidung: NO-GO.** PR bleibt Draft; keine Produktionsmigration, Promotion oder Veröffentlichung durch diesen Auditstand.
+
 ## Update 2026-12-04 — Upload-Dateitypen
 
 - Branch-Allowlist beschränkt neue Workspace-Dateien auf PDF, PNG, JPEG und UTF-8-TXT; Endung und Inhaltssignatur/Textkodierung werden serverseitig geprüft. Browser-MIME wird ignoriert, Download erfolgt als `application/octet-stream`-Anhang. Nicht unterstützte Dateien erhalten 415.
