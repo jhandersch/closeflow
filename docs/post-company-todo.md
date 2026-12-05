@@ -29,13 +29,13 @@ Alles, was bewusst auf später verschoben ist. Solange diese Punkte offen sind, 
 - [ ] Bei sensiblen Scopes (Gmail) ggf. externes Sicherheits-Assessment (CASA)
 
 ## 5. Betrieb und Sicherheit
-- [ ] Supabase Pro mit Point-in-Time-Recovery, Restore-Test mit Zeitmessung (RPO/RTO neu festlegen)
+- [ ] Supabase Pro für tägliche DB-Backups (7 Tage Aufbewahrung); PITR ist ein separates Add-on und kostet laut aktueller Supabase-Dokumentation ca. 100 USD/Monat für 7 Tage. Tarif/PITR bewusst budgetieren und nach Firmenkonto im Dashboard belegen; danach vollständige DB/Auth/Storage-Restoreübung mit RPO/RTO-Messung
 - [ ] Vercel-Tarif prüfen (Cron-Limits, Logs, Team-Funktionen)
 - [ ] Wartungsmodus kurz abschalten und auf Vercel testen: Header, Cron `alerts`, E-Mail-Versand; danach DAST (ZAP) gegen Preview
 - [ ] CSP beim Go-live: zuerst `CSP_REPORT_ONLY=1` in Vercel setzen, eingeloggte Seiten durchklicken (Konsole auf Verstöße prüfen), danach Variable entfernen (= erzwingen)
 - [ ] KI vor Go-live: Azure-Region/Aufbewahrung/AVV dokumentieren; Prompt-Injection-Red-Team mit synthetischen CRM-Notizen und importierten Texten durchführen; offene Kontrollen aus `docs/ai-security-review.md` abarbeiten
 - [ ] Externer Penetrationstest, Nachtests der Befunde
-- [ ] Rollback-Übung auf Vercel, DR-Übung halbjährlich
+- [ ] Rollback-Übung auf Vercel, DR-Übung mindestens vierteljährlich
 - [ ] Audit-Log-Retention-Cron nach Deployment überwachen; erster Lauf und Alarmzustellung bestätigen
 - [x] GitHub Actions auf Commit-SHAs pinnen (2026-11-21; Contract-Test in CI)
 - [ ] Passkey-Unterstützung bei Supabase klären

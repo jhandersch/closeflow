@@ -43,4 +43,9 @@ test("disaster recovery distinguishes Vercel traffic rollback from database rest
   assert.match(recovery, /macht keine Datenbankmigration rückgängig/);
   assert.match(recovery, /Custom-Domain-Aliase/);
   assert.match(recovery, /Kein Vercel-Rollback wurde ausgelöst/);
+  assert.match(recovery, /PITR ist ein separates Add-on/);
+  assert.match(recovery, /mindestens vierteljährlich/);
+  assert.match(recovery, /Storage-Dateiobjekte nicht im Datenbankbackup enthalten/);
+  assert.match(recovery, /isoliertes Supabase-Projekt wiederherstellen/);
+  assert.match(recovery, /gemessene RPO\/RTO/);
 });
