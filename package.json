@@ -72,7 +72,7 @@
     "test:build-reproducibility-contract": "node --test-isolation=none --test tests/build-reproducibility-contract.test.mjs",
     "test:dependency-review-policy": "node --test-isolation=none --test tests/dependency-review-policy.test.mjs",
     "test:audit-log-presentation": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/audit-log-presentation.test.mjs",
-    "test:audit-log-retention": "node --experimental-strip-types --test tests/audit-log-retention.test.mjs",
+    "test:audit-log-retention": "node --experimental-strip-types --test-isolation=none --test tests/audit-log-retention.test.mjs",
     "test:feedback-token": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/feedback-token.test.mjs",
     "test:workflow-automations": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/workflow-automations.test.mjs",
     "test:workspace-capacity": "node --experimental-strip-types --test tests/workspace-capacity.test.mjs",
