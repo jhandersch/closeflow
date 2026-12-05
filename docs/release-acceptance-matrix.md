@@ -2,9 +2,10 @@
 
 ## Aktuelle Freigabe — 2026-12-05
 
-- Bewerteter PR-Head: `59fcf5d18fb2ce1e61fed414e69a0cfacf383780` auf Draft-PR [#19](https://github.com/jhandersch/closeflow/pull/19). CI [#103](https://github.com/jhandersch/closeflow/actions/runs/47542949908) und CodeQL [#111](https://github.com/jhandersch/closeflow/actions/runs/47542949885) sind erfolgreich; Snyk und Vercel melden für denselben Commit Erfolg. Der Lauf umfasst Build, Typecheck, Tenancy-Guard, Unit-/Security-Tests, Audit/Lizenzen, SBOM, Crawler-Smoke und passiven ZAP.
-- GitHub-Ruleset „Protect main“ wurde am 2026-12-05 per UI geändert und nach Reload/API-Read bestätigt: Pull Request erforderlich; erforderliche Reviews `0`; CI und CodeQL unverändert als Statuschecks; Admin-Bypass `always` unverändert. Dies erzwingt den PR-Weg, aber weder ein Review noch unabhängige Freigabe. Vercel-Promotion-Gate und strikter aktueller Branchstand bleiben unbelegt.
-- Diese Ergebnisse belegen den geprüften Branch-Commit, nicht die Produktionsabnahme. Das 182-Punkte-Register enthält weiterhin offene und teilweise erfüllte Kontrollen. Branch-/Review-/Promotion-Schutz, noch nicht angewandte Sicherheitsmigrationen, Produktions-/Provider-Negativtests, Datenschutz-/Vertragsnachweise, unabhängiger Pentest, vollständiger Restore und namentliche Freigaben sind nicht geschlossen.
+- Bewerteter PR-Head: `f211231910c3e4c645c714308a130a87d3cd59c2` auf Draft-PR [#19](https://github.com/jhandersch/closeflow/pull/19). CI [#107](https://github.com/jhandersch/closeflow/actions/runs/47550922364) und CodeQL [#115](https://github.com/jhandersch/closeflow/actions/runs/47550922457) sind erfolgreich; Snyk und Vercel melden ebenfalls Erfolg für diesen Head. CI umfasst Build, Typecheck, Tenancy-Guard, Unit-/Security-Tests, Audit/Lizenzen, SBOM, Crawler-Smoke und passiven ZAP.
+- GitHub-Ruleset „Protect main“ wurde am 2026-12-05 per UI geändert und nach Reload/API-Read bestätigt: Pull Request erforderlich; erforderliche Reviews `0`; CI und CodeQL unverändert als Statuschecks; Admin-Bypass `always` unverändert. Das erzwingt den PR-Weg, aber weder ein unabhängiges Review noch eine zweite Freigabe. Vercel-Promotion-Gate und strikter Branchstand bleiben unbelegt.
+- Der isolierte PostgreSQL-17-Test `npm run test:local-public-restore` bestätigte, dass der `public`-Restore Zeilenzahlabweichungen vor Änderungen zurückweist und den passenden synthetischen Dump erfolgreich wiederherstellt. Ein vollständiger DB/Auth/Storage-Restore, PITR, Produktions-RPO/RTO, noch nicht angewandte Sicherheitsmigrationen, Produktions-/Provider-Negativtests, Datenschutz-/Vertragsnachweise, unabhängiger Pentest und namentliche Freigaben bleiben offen oder teilweise.
+- Das Register führt 1 Kontrolle als **Erfüllt**, 156 als **Teilweise**, 24 als **Offen** und 1 als **N/A**. Diese Zahlen sind keine Releasequote; das Release bleibt gesperrt.
 - **Releaseentscheidung: NO-GO.** PR bleibt Draft; keine Produktionsmigration, Promotion oder Veröffentlichung durch diesen Auditstand.
 
 ## Update 2026-12-04 — Upload-Dateitypen
@@ -12,10 +13,10 @@
 - Branch-Allowlist beschränkt neue Workspace-Dateien auf PDF, PNG, JPEG und UTF-8-TXT; Endung und Inhaltssignatur/Textkodierung werden serverseitig geprüft. Browser-MIME wird ignoriert, Download erfolgt als `application/octet-stream`-Anhang. Nicht unterstützte Dateien erhalten 415.
 - `test:workspace-file-policy` (2/2), Upload- und CI-Contracts sowie TypeScript bestehen lokal. Remote [CI](https://github.com/jhandersch/closeflow/actions/runs/47422445520) und CodeQL bestanden; ZAP: 0 FAIL, 64 PASS, 4 Warnungskategorien; Snyk und Vercel erfolgreich. Produktionsbucket bleibt bis zum Rollout bei 20 MiB; Malware-Scanning, Inventar bestehender Dateien über 4 MiB und authentifizierte Cross-Tenant-Tests bleiben offen. Release weiter **NO-GO**.
 
-## Update 2026-12-03 — Vercel Firewall
+## Update 2026-12-05 — Vercel Firewall
 
-- Read-only Abfrage der aktiven Projektkonfiguration: keine Custom-Firewall-Konfiguration (`configured: false`), Vercel-Standardfirewall greift. Laut [Vercel-Dokumentation](https://vercel.com/docs/vercel-firewall) ist automatische DDoS-Mitigation planübergreifend enthalten. Daher ist 05.05 teilweise erfüllt; projektspezifische WAF-Regeln/Managed Rules, Custom-Domain-Nachweis, Alarmierung und Incident-Test bleiben offen.
-- Es wurden keine Firewall-Regeln verändert oder veröffentlicht. Die Vercel-CLI ist lokal nicht installiert und das Repo nicht verlinkt; eine gezielte, überprüfbare Log-Phase mit Traffic-Review muss vor einer späteren Regelaktivierung erfolgen. Release bleibt **NO-GO**.
+- Die erneute read-only Abfrage der aktiven Konfiguration meldet `configured: false`; es gibt keine projektspezifische WAF-Konfiguration und die Standardfirewall gilt. Automatische DDoS-Mitigation ist laut [Vercel-Dokumentation](https://vercel.com/docs/vercel-firewall) planübergreifend enthalten. 05.05 bleibt teilweise; 05.03 und 05.06 bleiben offen.
+- Keine Firewall-Regel wurde erstellt, verändert oder veröffentlicht. Die Vercel-CLI fehlt lokal; die OWASP-Regelsatzverfügbarkeit hängt vom Tarif ab. Vor einer Aktivierung sind Tarif/Featurezugriff zu bestätigen, eine enge Log-Regel zu prüfen und ihre Treffer im Dashboard auf legitimen Traffic zu kontrollieren. Produktionsschutz wird bis zu einer überprüfbaren Log-/Preview-Phase nicht verändert. Release bleibt **NO-GO**.
 
 ## Update 2026-12-03 — Remote CI und passive DAST-Baseline
 

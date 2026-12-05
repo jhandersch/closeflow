@@ -29,7 +29,12 @@ test('release acceptance stays NO-GO while checklist controls remain open', asyn
 
   assert.match(plan, /Release bleibt \*\*NO-GO\*\*/);
   assert.match(matrix, /Aktuelle Freigabe/);
-  assert.match(matrix, /59fcf5d18fb2ce1e61fed414e69a0cfacf383780/);
+  const currentAcceptance = matrix.split(/\r?\n## Update /, 1)[0];
+  assert.match(
+    currentAcceptance,
+    /Bewerteter PR-Head: `[0-9a-f]{40}`/,
+    'the current release decision must name a full commit SHA',
+  );
   assert.match(matrix, /\*\*Releaseentscheidung: NO-GO\.\*\*/);
   for (const gate of ['Pentest', 'Restore', 'Datenschutz', 'Sicherheitsmigration']) {
     assert.ok(matrix.includes(gate), `the release matrix must retain the ${gate} gate`);
