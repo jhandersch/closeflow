@@ -10,7 +10,7 @@ import {
   isMaintenanceEnabled,
   maintenanceHtml,
 } from "./lib/maintenance";
-import { hasOversizedApiBody, isLimitedApiWrite, isOversizedApiRequest } from "./lib/inputLimits";
+import { apiRequestBodyLimit, hasOversizedApiBody, isOversizedApiRequest } from "./lib/inputLimits";
 import { isCrossSiteApiWrite } from "./lib/csrf";
 
 import { buildCsp, generateNonce } from "./lib/csp";
@@ -43,10 +43,10 @@ const hardenedHeaders = {
 };
 
 export async function proxy(request: NextRequest) {
-  const isLimitedWrite = isLimitedApiWrite(request.method, request.nextUrl.pathname);
+  const maxBodyBytes = apiRequestBodyLimit(request.method, request.nextUrl.pathname);
   if (
     isOversizedApiRequest(request.method, request.nextUrl.pathname, request.headers.get("content-length")) ||
-    (isLimitedWrite && await hasOversizedApiBody(request))
+    (maxBodyBytes !== null && await hasOversizedApiBody(request, maxBodyBytes))
   ) {
     return NextResponse.json({ error: "Request body too large" }, { status: 413 });
   }
