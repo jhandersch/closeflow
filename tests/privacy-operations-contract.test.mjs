@@ -96,6 +96,6 @@ test('current CI security automation is evidenced without closing unrelated rele
   const row = register.split('\n').find((line) => line.startsWith('| 12.02 |'));
   assert.ok(row, 'register must include 12.02');
   assert.match(row, /\| Erfüllt \|/);
-  assert.match(row, /CI #101/);
+  assert.match(row, /CI #\d+\]\(https:\/\/github\.com\/jhandersch\/closeflow\/actions\/runs\/\d+\)/);
   assert.match(row, /nicht Produktions-\/Tenant-Negativtests oder unabhängigen Pentest/);
 });
