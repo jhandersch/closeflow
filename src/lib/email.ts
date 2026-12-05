@@ -15,17 +15,20 @@ export async function sendWorkspaceInviteEmail({ to, inviteUrl, workspaceName = 
         throw new Error(translateText("RESEND_API_KEY is missing"));
     }
     const { subject, html } = buildInviteEmail(language === "de" ? "de" : "en", { workspaceName, inviteUrl });
-    const { data, error } = await resend.emails.send({
+    const response = await resend.emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
         html,
+    }).catch(() => {
+        console.error("Email delivery failed (workspace invite).");
+        throw new Error("Email delivery failed.");
     });
-    if (error) {
-        console.error("RESEND ERROR FULL:", JSON.stringify(error, null, 2));
-        throw new Error(error.message);
+    if (response.error) {
+        console.error("Email delivery failed (workspace invite).");
+        throw new Error("Email delivery failed.");
     }
-    return data;
+    return response.data;
 }
 
 export async function sendOperatorAlertEmail({ to, subject, lines, }: {
@@ -37,15 +40,18 @@ export async function sendOperatorAlertEmail({ to, subject, lines, }: {
         throw new Error("RESEND_API_KEY is missing");
     }
     const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const { error } = await resend.emails.send({
+    const response = await resend.emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
         html: `<p>${lines.map(escape).join("<br>")}</p>`,
+    }).catch(() => {
+        console.error("Email delivery failed (operator alert).");
+        throw new Error("Email delivery failed.");
     });
-    if (error) {
-        console.error("RESEND OPERATOR ALERT ERROR:", error.message);
-        throw new Error(error.message);
+    if (response.error) {
+        console.error("Email delivery failed (operator alert).");
+        throw new Error("Email delivery failed.");
     }
 }
 
@@ -60,14 +66,17 @@ export async function sendNotificationEmail({ to, items, language = "en", baseUr
     }
     const appUrl = `${baseUrl}/notifications`;
     const { subject, html } = buildNotificationEmail(language === "de" ? "de" : "en", { items, appUrl });
-    const { error } = await resend.emails.send({
+    const response = await resend.emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
         html,
+    }).catch(() => {
+        console.error("Email delivery failed (notification).");
+        throw new Error("Email delivery failed.");
     });
-    if (error) {
-        console.error("RESEND NOTIFICATION ERROR:", error.message);
-        throw new Error(error.message);
+    if (response.error) {
+        console.error("Email delivery failed (notification).");
+        throw new Error("Email delivery failed.");
     }
 }

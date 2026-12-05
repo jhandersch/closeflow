@@ -2,6 +2,7 @@
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses to run unless both targets are loopback. Never reads .env.local.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -31,6 +32,21 @@ const check = async (name, fn) => {
   }
 };
 
+const totp = (secretBase32) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secretBase32.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((part) => parseInt(part, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = ((digest[offset] & 0x7f) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(binary % 1_000_000).padStart(6, "0");
+};
+
 const makeTenant = async (tag) => {
   const email = `closeflow-local-${tag}-${randomUUID()}@example.invalid`;
   const password = `Cf_${randomUUID()}_R8!`;
@@ -50,7 +66,22 @@ const makeTenant = async (tag) => {
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
   const { data: session, error: signInError } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(signInError);
-  return { userId, workspaceId: ws.data.id, token: session.session.access_token };
+  const enrolled = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: `Local import ${tag}` });
+  assert.ifError(enrolled.error);
+  const challenge = await client.auth.mfa.challenge({ factorId: enrolled.data.id });
+  assert.ifError(challenge.error);
+  const verified = await client.auth.mfa.verify({
+    factorId: enrolled.data.id,
+    challengeId: challenge.data.id,
+    code: totp(enrolled.data.totp.secret),
+  });
+  assert.ifError(verified.error);
+  return {
+    userId,
+    workspaceId: ws.data.id,
+    token: verified.data.access_token,
+    aal1Token: session.session.access_token,
+  };
 };
 
 const call = (tenant, method, path, body, raw) =>
@@ -58,6 +89,9 @@ const call = (tenant, method, path, body, raw) =>
     method,
     headers: {
       ...(tenant ? { authorization: `Bearer ${tenant.token}` } : {}),
+      ...(tenant?.workspaceId
+        ? { cookie: `closeflow_active_workspace=${tenant.workspaceId}` }
+        : {}),
       "content-type": "application/json",
     },
     ...(body === undefined ? {} : { body: raw ? body : JSON.stringify(body) }),
@@ -84,6 +118,12 @@ try {
   const A = await makeTenant("a");
   const B = await makeTenant("b");
   created.push(A, B);
+
+  await check("owner workspace import requires an AAL2 session", async () => {
+    const r = await call({ ...A, token: A.aal1Token }, "POST", "/api/leads/import", { csv });
+    assert.equal(r.status, 403);
+    assert.equal((await counts(A)).leads.length, 0);
+  });
 
   await check("lead import: unauthenticated -> 401", async () => {
     const r = await call(null, "POST", "/api/leads/import", { csv });

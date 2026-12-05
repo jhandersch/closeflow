@@ -4,6 +4,7 @@ import { getRouteUser } from "@/lib/supabase/route";
 import { normalizeLanguage } from "@/lib/i18n";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function PATCH(request: Request) {
   const { supabase, user, error } = await getRouteUser(request);
@@ -55,7 +56,7 @@ export async function PATCH(request: Request) {
     });
 
   if (authError) {
-    console.error("PROFILE PREFERENCES AUTH UPDATE ERROR:", authError.message);
+    safeLog.error("PROFILE PREFERENCES AUTH UPDATE ERROR:", authError.message);
     return NextResponse.json(
       { error: "Could not update preferences." },
       { status: 500 },
@@ -69,7 +70,7 @@ export async function PATCH(request: Request) {
       .eq("id", user.id);
 
   if (profileError) {
-    console.error("PROFILE PREFERENCES PROFILE UPDATE ERROR:", profileError.message);
+    safeLog.error("PROFILE PREFERENCES PROFILE UPDATE ERROR:", profileError.message);
     return NextResponse.json(
       { error: "Could not update preferences." },
       { status: 500 },

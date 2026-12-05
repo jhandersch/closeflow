@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { safeLog } from "@/lib/security/safeLog";
 
 const resolvePlanFromPrice = (
     priceId: string | null | undefined,
@@ -83,8 +84,8 @@ export async function POST(request: Request) {
             signature,
             webhookSecret,
         );
-    } catch (error) {
-        console.error("Stripe webhook signature error:", error);
+    } catch {
+        console.error("Stripe webhook signature verification failed.");
 
         return NextResponse.json(
             { error: "Invalid webhook signature" },
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
     try {
         const eventAt = new Date(event.created * 1000).toISOString();
         // Only apply an event if no newer one has been applied already.
-        const notStale = `last_stripe_event_at.is.null,last_stripe_event_at.lte.${eventAt}`;
+        const notStale = `last_stripe_event_at.is.null,last_stripe_event_at.lt.${eventAt},and(last_stripe_event_at.eq.${eventAt},last_stripe_event_id.is.null),and(last_stripe_event_at.eq.${eventAt},last_stripe_event_id.lt.${event.id})`;
 
         if (event.type === "checkout.session.completed") {
             const session =
@@ -122,37 +123,14 @@ export async function POST(request: Request) {
                     : null;
 
             if (workspaceId) {
-                const { data: existing, error: existingError } = await supabase
-                    .from("subscriptions")
-                    .select("last_stripe_event_at")
-                    .eq("workspace_id", workspaceId)
-                    .maybeSingle();
-                if (existingError) {
-                    throw existingError;
-                }
-                const isStale = existing?.last_stripe_event_at &&
-                    new Date(existing.last_stripe_event_at).getTime() > event.created * 1000;
-                if (isStale) {
-                    return NextResponse.json({ received: true });
-                }
-                const { error } = await supabase
-                    .from("subscriptions")
-                    .upsert(
-                        {
-                            workspace_id: workspaceId,
-                            stripe_customer_id: stripeCustomerId,
-                            stripe_subscription_id:
-                                stripeSubscriptionId,
-                            plan,
-                            status: "active",
-                            current_period_end: null,
-                            last_stripe_event_at: eventAt,
-                            updated_at: new Date().toISOString(),
-                        },
-                        {
-                            onConflict: "workspace_id",
-                        },
-                    );
+                const { error } = await supabase.rpc("apply_stripe_checkout_event", {
+                    p_workspace_id: workspaceId,
+                    p_customer_id: stripeCustomerId,
+                    p_subscription_id: stripeSubscriptionId,
+                    p_plan: plan,
+                    p_event_at: eventAt,
+                    p_event_id: event.id,
+                });
 
                 if (error) {
                     throw error;
@@ -187,7 +165,7 @@ export async function POST(request: Request) {
                 resolvePlanFromPrice(priceId);
 
             if (plan === "free" && priceId) {
-                console.warn(
+                safeLog.warn(
                     `Unknown Stripe price received: ${priceId}`,
                 );
             }
@@ -212,6 +190,7 @@ export async function POST(request: Request) {
                 status,
                 current_period_end: getPeriodEnd(subscription),
                 last_stripe_event_at: eventAt,
+                last_stripe_event_id: event.id,
                 updated_at: new Date().toISOString(),
             };
 
@@ -250,7 +229,7 @@ export async function POST(request: Request) {
             const invoice =
                 event.data.object as Stripe.Invoice;
 
-            console.warn(
+            safeLog.warn(
                 "Stripe invoice payment failed:",
                 invoice.id,
             );
@@ -260,7 +239,7 @@ export async function POST(request: Request) {
             received: true,
         });
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Stripe webhook processing error:",
             error,
         );

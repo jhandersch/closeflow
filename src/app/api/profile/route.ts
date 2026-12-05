@@ -8,6 +8,7 @@ import {
 } from "@/lib/profileAvatar";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
   const { supabase, user, error } =
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
       .maybeSingle();
 
   if (profileError) {
-    console.error("PROFILE LOAD ERROR:", profileError.message);
+    safeLog.error("PROFILE LOAD ERROR:", profileError.message);
     return NextResponse.json(
       { error: "Could not load profile." },
       { status: 500 },
@@ -160,7 +161,7 @@ export async function PATCH(request: Request) {
       });
 
   if (updateError) {
-    console.error("PROFILE UPDATE ERROR:", updateError.message);
+    safeLog.error("PROFILE UPDATE ERROR:", updateError.message);
     return NextResponse.json(
       { error: "Could not update profile." },
       { status: 500 },
@@ -182,7 +183,7 @@ export async function PATCH(request: Request) {
     });
 
   if (authUpdateError) {
-    console.error("PROFILE AUTH METADATA UPDATE ERROR:", authUpdateError.message);
+    safeLog.error("PROFILE AUTH METADATA UPDATE ERROR:", authUpdateError.message);
     return NextResponse.json(
       { error: "Could not update profile." },
       { status: 500 },

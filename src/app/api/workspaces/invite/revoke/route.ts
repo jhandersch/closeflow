@@ -4,6 +4,7 @@ import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function POST(request: Request) {
   const { supabase, user, error } = await getRouteUser(request);
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
     .select("id");
 
   if (deleteError) {
-    console.error("REVOKE WORKSPACE INVITE ERROR:", deleteError.message);
+    safeLog.error("REVOKE WORKSPACE INVITE ERROR:", deleteError.message);
     return NextResponse.json(
       { error: "The invitation could not be revoked." },
       { status: 500 },

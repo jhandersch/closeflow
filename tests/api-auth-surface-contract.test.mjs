@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../src/app/api/", import.meta.url));
+const nextConfigPath = fileURLToPath(new URL("../next.config.ts", import.meta.url));
 const publicRoutes = new Set([
   "health/route.ts",
   "feedback/route.ts",
@@ -40,4 +41,10 @@ test("API route surface has an explicit authentication marker", async () => {
     unaudited.push(routeName);
   }
   assert.deepEqual(unaudited, []);
+});
+
+test("API responses are explicitly excluded from shared and browser caches", async () => {
+  const config = await readFile(nextConfigPath, "utf8");
+  assert.match(config, /source:\s*"\/api\/:path\*"/);
+  assert.match(config, /key:\s*"Cache-Control",\s*value:\s*"private, no-store"/);
 });

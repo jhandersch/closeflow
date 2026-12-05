@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendOperatorAlertEmail } from "@/lib/email";
-import { detectErrorSpike, parseThreshold } from "@/lib/alerting";
+import { detectCriticalSecurityActivity, detectErrorSpike, parseThreshold } from "@/lib/alerting";
 import { publicBaseUrl } from "@/lib/emailAlerts";
 
 export const maxDuration = 60;
@@ -19,9 +19,8 @@ const isAuthorized = (request: Request) => {
 };
 
 /*
- * Daily operator alert: emails CLOSEFLOW_ALERT_EMAIL when the number of
- * captured errors in the last 24 hours reaches CLOSEFLOW_ALERT_ERROR_THRESHOLD
- * (default 25). The mail contains counts only, no user data or messages.
+ * Daily operator alert for error spikes and high-signal security events.
+ * The mail contains aggregate event counts only, no user data or messages.
  */
 export async function GET(request: Request) {
   if (!isAuthorized(request)) {
@@ -29,42 +28,60 @@ export async function GET(request: Request) {
   }
 
   const since = new Date(Date.now() - WINDOW_HOURS * 60 * 60 * 1000).toISOString();
-  const { data, error } = await createAdminClient()
-    .from("audit_logs")
-    .select("event_type, created_at")
-    .like("event_type", "error.%")
-    .gte("created_at", since)
-    .limit(MAX_ROWS);
+  const admin = createAdminClient();
+  const [errorsResult, securityResult] = await Promise.all([
+    admin.from("audit_logs")
+      .select("event_type, created_at")
+      .like("event_type", "error.%")
+      .gte("created_at", since)
+      .limit(MAX_ROWS),
+    admin.from("security_events")
+      .select("event_type, created_at")
+      .in("event_type", ["mfa.recovery.factor_reset_failed", "api.rate_limit.burst_detected"])
+      .gte("created_at", since)
+      .limit(MAX_ROWS),
+  ]);
 
-  if (error) {
-    console.error("Alert cron load failed:", error.message);
+  if (errorsResult.error || securityResult.error) {
+    console.error("Alert cron data load failed.");
     return NextResponse.json({ error: "Load failed" }, { status: 500 });
   }
 
-  const spike = detectErrorSpike(data || [], parseThreshold(process.env.CLOSEFLOW_ALERT_ERROR_THRESHOLD), WINDOW_HOURS);
-  if (!spike) {
-    return NextResponse.json({ ok: true, alert: false, errors: (data || []).length });
+  const errorSamples = errorsResult.data || [];
+  const securityCounts = detectCriticalSecurityActivity(securityResult.data || []);
+  const securityTotal = Object.values(securityCounts).reduce((total, count) => total + count, 0);
+  const spike = detectErrorSpike(errorSamples, parseThreshold(process.env.CLOSEFLOW_ALERT_ERROR_THRESHOLD), WINDOW_HOURS);
+  if (!spike && securityTotal === 0) {
+    return NextResponse.json({ ok: true, alert: false, errors: errorSamples.length, securityEvents: 0 });
   }
 
   const to = process.env.CLOSEFLOW_ALERT_EMAIL;
   if (!to) {
-    console.error("Error spike detected but CLOSEFLOW_ALERT_EMAIL is not set.", spike);
-    return NextResponse.json({ ok: true, alert: true, sent: false });
+    console.error("Operator alert could not be sent because no recipient is configured.");
+    return NextResponse.json({ error: "Alert delivery unavailable" }, { status: 503 });
   }
 
   try {
-    await sendOperatorAlertEmail({
-      to,
-      subject: `CloseFlow: ${spike.total} errors in the last ${spike.windowHours} hours`,
-      lines: [
+    const subjects = [
+      ...(spike ? [`${spike.total} errors`] : []),
+      ...(securityTotal ? [`${securityTotal} security events`] : []),
+    ];
+    const lines = [
+      ...(spike ? [
         `${spike.total} errors were captured in the last ${spike.windowHours} hours (threshold ${spike.threshold}).`,
         ...Object.entries(spike.byType).map(([type, count]) => `${type}: ${count}`),
-        `Details: ${publicBaseUrl()}/settings/monitoring`,
-      ],
+      ] : []),
+      ...Object.entries(securityCounts).map(([type, count]) => `${type}: ${count} in the last ${WINDOW_HOURS} hours.`),
+      `Details: ${publicBaseUrl()}/settings/monitoring`,
+    ];
+    await sendOperatorAlertEmail({
+      to,
+      subject: `CloseFlow alert: ${subjects.join("; ")} in the last ${WINDOW_HOURS} hours`,
+      lines,
     });
-  } catch (sendError) {
-    console.error("Alert email failed:", sendError instanceof Error ? sendError.message : sendError);
-    return NextResponse.json({ ok: true, alert: true, sent: false });
+  } catch {
+    console.error("Operator alert email delivery failed.");
+    return NextResponse.json({ error: "Alert delivery failed" }, { status: 503 });
   }
-  return NextResponse.json({ ok: true, alert: true, sent: true });
+  return NextResponse.json({ ok: true, alert: true, sent: true, securityEvents: securityTotal });
 }

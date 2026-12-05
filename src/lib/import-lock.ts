@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
+import { safeLog } from "@/lib/security/safeLog";
 
 const WAIT_TOTAL_MS = 30_000;
 const WAIT_STEP_MS = 250;
@@ -30,7 +31,7 @@ export async function withWorkspaceImportLock(
             p_ttl_seconds: 120,
         });
         if (lockError) {
-            console.error("IMPORT LOCK ERROR:", lockError);
+            safeLog.error("IMPORT LOCK ERROR:", lockError);
             return NextResponse.json({ error: "Import is temporarily unavailable." }, { status: 503 });
         }
         if (data) {
@@ -55,7 +56,7 @@ export async function withWorkspaceImportLock(
             p_token: token,
         });
         if (releaseError) {
-            console.error("IMPORT LOCK RELEASE ERROR:", releaseError);
+            safeLog.error("IMPORT LOCK RELEASE ERROR:", releaseError);
         }
     }
 }

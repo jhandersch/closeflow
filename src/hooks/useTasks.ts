@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase/client";
 import { appConfirm } from "@/lib/dialogs";
 import toast from "react-hot-toast";
 import type { ActivityType, Task, TaskPriority } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 export function useTasks(leadId: string) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState(true);
@@ -20,7 +21,7 @@ export function useTasks(leadId: string) {
             .eq("id", leadId)
             .single();
         if (error) {
-            console.error("Lead workspace lookup failed:", error);
+            safeLog.error("Lead workspace lookup failed:", error);
             return null;
         }
         return lead?.workspace_id || null;
@@ -45,7 +46,7 @@ export function useTasks(leadId: string) {
             metadata,
         });
         if (error) {
-            console.error("Activity creation failed:", error);
+            safeLog.error("Activity creation failed:", error);
             throw error;
         }
     };
@@ -67,7 +68,7 @@ export function useTasks(leadId: string) {
         }
         catch (error) {
             // Do not fail the task mutation when activity logging fails.
-            console.warn("Task activity logging skipped:", error);
+            safeLog.warn("Task activity logging skipped:", error);
             toast.error(toDisplayMessage(error, "Could not save activity"));
         }
     };
@@ -99,7 +100,7 @@ export function useTasks(leadId: string) {
             ascending: false,
         });
         if (error) {
-            console.error("Loading tasks failed:", error);
+            safeLog.error("Loading tasks failed:", error);
             setTasks([]);
             setLoading(false);
             return;
@@ -136,7 +137,7 @@ export function useTasks(leadId: string) {
             .select()
             .single();
         if (error) {
-            console.error("Task creation failed:", error);
+            safeLog.error("Task creation failed:", error);
             throw error;
         }
         if (!createdTask) {
@@ -186,7 +187,7 @@ export function useTasks(leadId: string) {
             .select()
             .single();
         if (error) {
-            console.error("Task update failed:", error);
+            safeLog.error("Task update failed:", error);
             throw error;
         }
         if (!updatedTask) {
@@ -237,7 +238,7 @@ export function useTasks(leadId: string) {
         })
             .eq("id", id);
         if (error) {
-            console.error("Task update failed:", error);
+            safeLog.error("Task update failed:", error);
             await loadTasks();
             throw error;
         }
@@ -289,7 +290,7 @@ export function useTasks(leadId: string) {
             p_workspace_id: task.workspace_id ?? null,
         });
         if (error || !deleted) {
-            console.error("Task deletion failed:", error);
+            safeLog.error("Task deletion failed:", error);
             setTasks(previous);
             toast.error(toDisplayMessage(error, "Task could not be deleted"));
             return;

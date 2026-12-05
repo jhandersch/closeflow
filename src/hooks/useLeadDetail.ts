@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Lead, Activity } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 export function useLeadDetail(id: string) {
     const [lead, setLead] = useState<Lead | null>(null);
     const [activities, setActivities] = useState<Activity[]>([]);
@@ -25,7 +26,7 @@ export function useLeadDetail(id: string) {
                 .eq("id", id)
                 .single();
             if (leadError) {
-                console.error("Failed to load lead:", leadError);
+                safeLog.error("Failed to load lead:", leadError);
                 setLead(null);
             }
             else {
@@ -44,16 +45,15 @@ export function useLeadDetail(id: string) {
                 ascending: false,
             });
             if (activityError) {
-                console.error("Failed to load activities:", activityError);
+                safeLog.error("Failed to load activities:", activityError);
                 setActivities([]);
             }
             else {
-                console.log("Loaded activities:", activityData);
                 setActivities((activityData || []) as Activity[]);
             }
         }
         catch (error) {
-            console.error("Unexpected error loading lead:", error);
+            safeLog.error("Unexpected error loading lead:", error);
             setLead(null);
             setActivities([]);
         }

@@ -94,8 +94,8 @@ ${aiTerminologyRules(language)}
       throw new Error("Priority analysis returned an invalid response.");
     }
     return NextResponse.json(parsed);
-  } catch (error) {
-    console.error("Priority analysis failed:", error);
+  } catch {
+    console.error("Priority analysis request failed.");
     return NextResponse.json(
       { error: language === "de" ? "Die KI-Analyse ist fehlgeschlagen." : "AI analysis failed." },
       { status: 502 },

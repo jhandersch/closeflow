@@ -4,6 +4,8 @@ import { withWorkspaceImportLock } from "@/lib/import-lock";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { detectCsvDelimiter, parseCsvDocument } from "@/lib/csv";
 import { readJsonObject } from "@/lib/requestValidation";
+import { MAX_CSV_IMPORT_BYTES } from "@/lib/inputLimits";
+import { safeLog } from "@/lib/security/safeLog";
 type ImportIssue = {
     row: number;
     reason: string;
@@ -32,12 +34,21 @@ async function importCustomers(request: Request) {
     if (!workspace?.id) {
         return NextResponse.json({ error: "Workspace required" }, { status: 403 });
     }
+    let requestBytes: number;
+    try {
+        requestBytes = Buffer.byteLength(await request.clone().text(), "utf8");
+    } catch {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    if (requestBytes > MAX_CSV_IMPORT_BYTES) {
+        return NextResponse.json({ error: "CSV payload is too large." }, { status: 413 });
+    }
     const body = await readJsonObject(request);
     const csvText = typeof body?.csv === "string" ? body.csv : "";
     if (!csvText.trim()) {
         return NextResponse.json({ error: "csv is required" }, { status: 400 });
     }
-    if (csvText.length > 5 * 1024 * 1024) {
+    if (Buffer.byteLength(csvText, "utf8") > MAX_CSV_IMPORT_BYTES) {
         return NextResponse.json({ error: "CSV payload is too large." }, { status: 413 });
     }
     /*
@@ -83,7 +94,7 @@ async function importCustomers(request: Request) {
         .select("contact, company")
         .eq("workspace_id", workspace.id);
     if (existingCustomersError) {
-        console.error("CUSTOMER IMPORT EXISTING CUSTOMERS LOAD ERROR:", existingCustomersError.message);
+        safeLog.error("CUSTOMER IMPORT EXISTING CUSTOMERS LOAD ERROR:", existingCustomersError.message);
         return NextResponse.json({ error: "Could not prepare customer import." }, { status: 500 });
     }
     const { data: existingLeads, error: existingLeadsError, } = await supabase
@@ -92,7 +103,7 @@ async function importCustomers(request: Request) {
         .eq("workspace_id", workspace.id)
         .is("deleted_at", null);
     if (existingLeadsError) {
-        console.error("CUSTOMER IMPORT EXISTING LEADS LOAD ERROR:", existingLeadsError.message);
+        safeLog.error("CUSTOMER IMPORT EXISTING LEADS LOAD ERROR:", existingLeadsError.message);
         return NextResponse.json({
             error: "Could not prepare customer import.",
         }, {

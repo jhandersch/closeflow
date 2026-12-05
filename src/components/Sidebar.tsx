@@ -9,6 +9,7 @@ import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { useSidebar } from "@/components/SidebarContext";
 import { LogoMark } from "@/components/Logo";
 import { supabase } from "@/lib/supabase/client";
+import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { usePermissions } from "@/hooks/usePermissions";
 import { countUnseenNotifications, onNotificationsSeen } from "@/lib/notificationSeen";
 function useNotificationCount(pathname: string) {
@@ -125,7 +126,7 @@ export default function Sidebar() {
         { href: "/settings", label: t("nav.settings", "Settings"), icon: Settings2 },
     ];
     const handleLogout = async () => {
-        await supabase.auth.signOut();
+        await signOutWithAudit();
         router.push("/login");
     };
     return (<>

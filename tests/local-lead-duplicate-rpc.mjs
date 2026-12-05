@@ -84,7 +84,12 @@ try {
     await client.query("select set_config('request.jwt.claim.sub', $1, false)", [actorId]);
     await client.query(
       "select set_config('request.jwt.claims', $1, false)",
-      [JSON.stringify({ sub: actorId, role: "authenticated" })],
+      [JSON.stringify({
+        sub: actorId,
+        role: "authenticated",
+        // Workspace owners now need MFA for writes; viewer negative tests stay AAL1.
+        aal: actorId === userId ? "aal2" : "aal1",
+      })],
     );
   }
 

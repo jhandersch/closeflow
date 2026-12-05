@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { enforceAndTrackUsageLimit } from "@/lib/usageLimits";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
+import { safeLog } from "@/lib/security/safeLog";
 
 export type AiAccessResult =
     | {
@@ -33,7 +34,7 @@ export async function requireAiWorkspaceQuota(
         preferredWorkspaceId,
     );
     if (workspaceError) {
-        console.error("AI workspace authorization failed:", workspaceError.message);
+        safeLog.error("AI workspace authorization failed:", workspaceError.message);
         return {
             ok: false,
             response: NextResponse.json(

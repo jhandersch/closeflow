@@ -8,6 +8,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import toast from "react-hot-toast";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { formatTextForLanguage } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type Props = {
   lead: any;
@@ -92,7 +93,7 @@ export default function AISalesCopilot({
         setData(result);
       }
     } catch (error) {
-      console.error(error);
+      safeLog.error(error);
       if (requestId === requestSequence.current) {
         setError(translateText("AI Sales Copilot could not generate recommendations.", language));
       }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getRouteUser, requireAal2, } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 export async function POST(request: Request) {
     try {
         const { supabase, user, error } = await getRouteUser(request);
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
             .eq("id", workspaceId)
             .maybeSingle();
         if (workspaceError) {
-            console.error("LOAD WORKSPACE FOR DELETE ERROR:", workspaceError);
+            safeLog.error("LOAD WORKSPACE FOR DELETE ERROR:", workspaceError);
             return NextResponse.json({ error: "Could not load workspace." }, { status: 500 });
         }
         if (!workspace) {
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
             .select("id")
             .maybeSingle();
         if (workspaceDeleteError) {
-            console.error("DELETE WORKSPACE ERROR:", workspaceDeleteError);
+            safeLog.error("DELETE WORKSPACE ERROR:", workspaceDeleteError);
             return NextResponse.json({ error: "Could not delete workspace." }, { status: 500 });
         }
         if (!deletedWorkspace) {
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
         });
     }
     catch (error) {
-        console.error("DELETE WORKSPACE CRASH:", error);
+        safeLog.error("DELETE WORKSPACE CRASH:", error);
         return NextResponse.json({
             error: "Could not delete workspace.",
         }, { status: 500 });

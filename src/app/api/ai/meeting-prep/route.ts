@@ -83,8 +83,8 @@ export async function POST(request: Request) {
         }
         return NextResponse.json(result);
     }
-    catch (error) {
-        console.error(error);
+    catch {
+        console.error("AI meeting preparation request failed.");
         return NextResponse.json({ error: language === "de" ? "Die KI-Anfrage ist fehlgeschlagen." : "AI failed" }, { status: 500 });
     }
 }

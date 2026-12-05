@@ -8,6 +8,7 @@ import {
 } from "@/lib/supabase/route";
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function POST(request: Request) {
     const {
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     );
 
     if (workspaceError) {
-        console.error("STRIPE PORTAL WORKSPACE LOAD ERROR:", workspaceError.message);
+        safeLog.error("STRIPE PORTAL WORKSPACE LOAD ERROR:", workspaceError.message);
         return NextResponse.json(
             { error: "Could not open billing portal." },
             { status: 500 },
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
         .maybeSingle();
 
     if (subscriptionError) {
-        console.error("STRIPE PORTAL SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
+        safeLog.error("STRIPE PORTAL SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
         return NextResponse.json(
             {
                 error:
@@ -169,7 +170,7 @@ export async function POST(request: Request) {
             portalUrl: session.url,
         });
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Stripe billing portal error:",
             error,
         );

@@ -11,6 +11,7 @@ import { useLeadsData } from "@/hooks/useLeadsData";
 import { notify } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase/client";
 import { toDisplayMessage } from "@/lib/apiError";
+import { safeLog } from "@/lib/security/safeLog";
 
 const DEFAULT_TIMEZONE = "Europe/Berlin";
 
@@ -296,7 +297,7 @@ export default function CustomerDetailPage() {
                     }
 
                     if (error) {
-                        console.error(
+                        safeLog.error(
                             "LOAD CUSTOMER ACTIVITIES ERROR:",
                             error,
                         );
@@ -313,7 +314,7 @@ export default function CustomerDetailPage() {
                         return;
                     }
 
-                    console.error(
+                    safeLog.error(
                         "CUSTOMER ACTIVITIES CRASH:",
                         loadError,
                     );

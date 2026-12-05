@@ -1,10 +1,10 @@
 # Backup und Restore (Supabase, manuell)
 
-Stand: 2026-10-27. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-Backups. Dieses Verfahren ist daher die einzige Sicherung.
+Stand: 2026-12-05. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-Backups. Dieses Verfahren ist daher die einzige Sicherung.
 
 ## Backup erstellen
 
-Voraussetzungen: Docker Desktop läuft, Zielmedium ist verschlüsselt (BitLocker To Go), Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“.
+Voraussetzungen: Docker Desktop läuft, Ziel ist ein lokales, vollständig mit BitLocker verschlüsseltes Laufwerk mit aktivem Schutz (BitLocker To Go) und ACL-fähigem Dateisystem, Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“. Das Skript prüft Volume-Verschlüsselung und Schutzstatus vor dem Anlegen des Backup-Ordners. Der neue Backupordner erhält anschließend eine unabhängige ACL nur für den aktuellen Nutzer, SYSTEM und lokale Administratoren; bei nicht unterstützten ACLs bricht das Skript ab.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>"
@@ -27,7 +27,12 @@ Der vereinbarte Rhythmus ist wöchentlich sowie zusätzlich vor Datenbankmigrati
 1. Docker Desktop starten und das verschlüsselte USB-Laufwerk anschließen/entsperren.
 2. Das Backup-Skript mit dem aktuellen Session-Pooler-Host und -Benutzer ausführen.
 3. Prüfen, dass der Lauf erfolgreich war; anschließend das Prüfsummen-Skript auf dem neuen Backup-Ordner ausführen.
-4. Eine zweite Kopie auf ein separates, verschlüsseltes Medium an einem anderen Ort kopieren und dort ebenfalls das Prüfsummen-Skript ausführen.
+4. Eine zweite Kopie auf ein separates, verschlüsseltes Medium an einem anderen Ort kopieren. Dort Prüfsummen prüfen und die ACL setzen:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\protect-backup-directory.ps1 -BackupDir "G:\CloseFlow-Backups\backup-<Zeitstempel>"
+powershell -ExecutionPolicy Bypass -File .\scripts\verify-supabase-backup.ps1 -BackupDir "G:\CloseFlow-Backups\backup-<Zeitstempel>"
+```
 5. Die zweite Kopie liegt auf einem zweiten verschlüsselten Stick (BitLocker To Go); laut Nutzer werden die Sticks getrennt gelagert und die Wiederherstellungsschlüssel separat aufbewahrt. Für die Auth-Daten keine unverschlüsselte Cloud-Kopie verwenden.
 6. Wöchentliches Backup am Samstag gegen 22:00 Uhr. Dieser Termin ist mit dem Nutzer abgestimmt, aber noch nicht in einem Kalender eingetragen.
 
@@ -84,10 +89,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\restore-supabase-public.ps1 -
 ## Restore in ein neues, leeres Projekt (scripts/restore-supabase-fresh.ps1)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\restore-supabase-fresh.ps1 -DbHost "<HOST>" -DbUser "postgres.<TEST-REF>" -BackupDir "<Laufwerk>:\CloseFlow-Backups\backup-<timestamp>" [-PrivilegesFile "<Datei>"] [-ShowPassword]
+powershell -ExecutionPolicy Bypass -File .\scripts\restore-supabase-fresh.ps1 -DbHost "<HOST>" -DbUser "postgres.<TEST-REF>" -BackupDir "<Laufwerk>:\CloseFlow-Backups\backup-<timestamp>" [-PrivilegesFile "<Datei>"]
 ```
 
-- Lehnt Production und nicht-leere Ziele ab, spielt auth-Daten und public je in einer Transaktion ein, danach Vergleich der Zeilenzahlen.
+- Lehnt Production und nicht-leere Ziele ab, verifiziert vor jeder Änderung alle gelisteten Backupdateien gegen SHA-256, fragt das Passwort verdeckt ab, spielt auth-Daten und public je in einer Transaktion ein, danach Vergleich der Zeilenzahlen.
 - Tabellenrechte kommen aus `public-privileges.sql` (neue Backups ab 2026-10-20). Für ältere Backups per `-PrivilegesFile` angeben; `-GrantsOnly` wendet nur die Rechte an.
 - Testlauf 2026-10-20 (Backup `backup-20261020-132228`, neues leeres Free-Projekt, Region eu-central-1): auth 26 Tabellen/212 Zeilen und public 37 Tabellen/5.061 Zeilen, jeweils 0 Abweichungen; RLS 37/37; 84 Policies; 0 verwaiste Verweise. Rechte-Einträge 1096 (identisch zu Production), erst nach Anwendung der Rechte-Datei. Ohne sie waren es 305, weil der Dump mit `--no-privileges` erstellt wird.
 - Die MFA-Recovery- und SCIM-Tabellen aus dem Auth-Befund wurden hier erstmals gegen ein echtes Cloud-Projekt wiederhergestellt (alle 26 auth-Tabellen ohne Abweichung).

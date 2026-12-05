@@ -4,6 +4,7 @@ import {
     loadWorkspaceForUser,
 } from "@/lib/supabase/route";
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
     const {
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
     );
 
     if (workspaceError) {
-        console.error("BILLING WORKSPACE LOAD ERROR:", workspaceError.message);
+        safeLog.error("BILLING WORKSPACE LOAD ERROR:", workspaceError.message);
         return NextResponse.json(
             {
                 error: "Could not load billing information.",
@@ -102,7 +103,7 @@ export async function GET(request: Request) {
         .maybeSingle();
 
     if (subscriptionError) {
-        console.error("BILLING SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
+        safeLog.error("BILLING SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
         return NextResponse.json(
             {
                 error: "Could not load billing information.",

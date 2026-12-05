@@ -3,6 +3,7 @@ import { getRouteUser } from "@/lib/supabase/route";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 export async function POST(request: Request) {
     try {
         const { supabase, user, error: authError, } = await getRouteUser(request);
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
             { p_token: token },
         );
         if (acceptanceError) {
-            console.error("ACCEPT WORKSPACE INVITE ERROR:", acceptanceError.message);
+            safeLog.error("ACCEPT WORKSPACE INVITE ERROR:", acceptanceError.message);
             const code = acceptanceError.code;
             const expired = /expired/i.test(acceptanceError.message);
             const confirmationRequired = /confirmation required/i.test(acceptanceError.message);
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
         });
     }
     catch (error) {
-        console.error("ACCEPT INVITE CRASH:", error);
+        safeLog.error("ACCEPT INVITE CRASH:", error);
         return NextResponse.json({
             error: "The invitation could not be accepted.",
         }, { status: 500 });

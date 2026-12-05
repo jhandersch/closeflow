@@ -2,6 +2,7 @@ import { normalizeLanguage, translateText } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 type SearchResult = {
   id: string;
@@ -242,7 +243,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ leads, customers, tasks, pages });
   }
   catch (error) {
-    console.error("GLOBAL SEARCH ERROR:", error);
+    safeLog.error("GLOBAL SEARCH ERROR:", error);
     return NextResponse.json({ error: "Could not complete search" }, { status: 500 });
   }
 }

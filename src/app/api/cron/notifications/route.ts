@@ -5,6 +5,7 @@ import { sendNotificationEmail } from "@/lib/email";
 import { hasEmailConsent, publicBaseUrl } from "@/lib/emailAlerts";
 import { normalizeLanguage } from "@/lib/i18n";
 import { buildIdleLeadNotifications } from "@/lib/leadNotifications";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const maxDuration = 60;
 
@@ -35,13 +36,13 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
-  const summary = { users: 0, emails: 0, errors: 0 };
+  const summary = { users: 0, emails: 0, errors: 0, truncated: false };
   const baseUrl = publicBaseUrl();
 
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: PAGE_SIZE });
     if (error) {
-      console.error("Notification cron user load failed:", error.message);
+      safeLog.error("Notification cron user load failed:", error.message);
       return NextResponse.json({ error: "Load failed" }, { status: 500 });
     }
 
@@ -57,8 +58,11 @@ export async function GET(request: Request) {
           .from("workspace_members")
           .select("workspace_id")
           .eq("user_id", user.id)
-          .limit(MAX_WORKSPACES_PER_USER);
+          .limit(MAX_WORKSPACES_PER_USER + 1);
         if (membershipError) throw membershipError;
+        if ((memberships?.length ?? 0) > MAX_WORKSPACES_PER_USER) {
+          throw new Error("User workspace notification limit exceeded");
+        }
 
         // Leads that are active again drop out of "next", so they can notify again later.
         const next: Record<string, string> = {};
@@ -79,18 +83,22 @@ export async function GET(request: Request) {
         }
 
         if (JSON.stringify(next) !== JSON.stringify(sent)) {
-          await admin.auth.admin.updateUserById(user.id, {
+          const { error: metadataError } = await admin.auth.admin.updateUserById(user.id, {
             user_metadata: { emailed_alerts: next },
           });
+          if (metadataError) throw metadataError;
         }
       } catch (userError) {
         summary.errors += 1;
-        console.error("Notification cron failed for a user:", userError instanceof Error ? userError.message : userError);
+        safeLog.error("Notification cron failed for a user:", userError instanceof Error ? userError.message : userError);
       }
     }
 
+    if (page === MAX_PAGES && data.users.length === PAGE_SIZE) {
+      summary.truncated = true;
+    }
     if (data.users.length < PAGE_SIZE) break;
   }
 
-  return NextResponse.json({ ok: summary.errors === 0, ...summary });
+  return NextResponse.json({ ok: summary.errors === 0 && !summary.truncated, ...summary });
 }

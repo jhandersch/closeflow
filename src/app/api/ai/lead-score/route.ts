@@ -3,6 +3,7 @@ import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { sumPersonalDealCosts } from "@/lib/personalDealCosts";
 import { requireAiWorkspaceQuota } from "@/lib/aiAccess";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
 export async function POST(request: Request) {
     const access = await requireAiWorkspaceQuota(request);
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
             .eq("workspace_id", access.workspaceId)
             .maybeSingle();
         if (leadError) {
-            console.error("AI lead-score ownership check failed:", leadError.message);
+            safeLog.error("AI lead-score ownership check failed:", leadError.message);
             return NextResponse.json({ error: "Could not verify lead access." }, { status: 503 });
         }
         if (!authorizedLead) {

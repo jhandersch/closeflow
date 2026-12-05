@@ -42,7 +42,7 @@ export async function POST(request: NextRequest, context: {
             .is("deleted_at", null)
             .single();
         if (leadError || !lead) {
-            console.error("AI LEAD LOOKUP ERROR:", leadError);
+            console.error("AI lead ownership lookup failed.");
             return NextResponse.json({ error: "Lead not found" }, { status: 404 });
         }
         const analysis = isGerman ? `
@@ -101,8 +101,8 @@ Lead:\n${lead.name}\n\nCompany:\n${lead.company ?? "—"}\n\nDeal Value:\n€${l
             analysis,
         });
     }
-    catch (error) {
-        console.error("AI ANALYSIS ERROR:", error);
+    catch {
+        console.error("Lead AI analysis request failed.");
         return NextResponse.json({
             error: language === "de" ? "Die Analyse ist fehlgeschlagen." : "Lead analysis failed.",
         }, {

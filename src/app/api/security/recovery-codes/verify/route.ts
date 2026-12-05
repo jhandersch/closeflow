@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 const normalizeCode = (value: string) => value.replace(/[^A-Z0-9]/gi, "").toUpperCase();
 const hashCode = (userId: string, code: string) => createHash("sha256").update(`${userId}:${normalizeCode(code)}`).digest("hex");
 export async function POST(request: Request) {
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
         { p_code_hash: codeHash },
     );
     if (consumeError) {
-        console.error("MFA RECOVERY CODE CONSUME ERROR:", consumeError.message);
+        safeLog.error("MFA RECOVERY CODE CONSUME ERROR:", consumeError.message);
         return NextResponse.json({ error: "Could not verify recovery code" }, { status: 500 });
     }
     if (consumed !== true) {

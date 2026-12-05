@@ -114,12 +114,17 @@ export async function getGoogleAccessToken(
 }
 
 export async function revokeGoogleToken(refreshToken: string, fetchImpl: typeof fetch = fetch) {
-  await fetchImpl("https://oauth2.googleapis.com/revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ token: refreshToken }),
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => undefined);
+  try {
+    const response = await fetchImpl("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: refreshToken }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 const stripHeaderBreaks = (value: string) => value.replace(/[\r\n]+/g, " ").trim();

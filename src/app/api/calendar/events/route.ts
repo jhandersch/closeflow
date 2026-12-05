@@ -7,8 +7,9 @@ import {
   getRouteUser,
   loadWorkspaceForUser,
 } from "@/lib/supabase/route";
-import { readJsonObject } from "@/lib/requestValidation";
+import { isUuid, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 type CalendarEventRow = {
   id: string;
@@ -284,7 +285,7 @@ export async function GET(request: Request) {
       .not("deleted_at", "is", null)
       .order("deleted_at", { ascending: false });
     if (queryError) {
-      console.error("CALENDAR TRASH LOAD ERROR:", queryError.message);
+      safeLog.error("CALENDAR TRASH LOAD ERROR:", queryError.message);
       return NextResponse.json({ error: "Could not load calendar events." }, { status: 500 });
     }
     return NextResponse.json({ events: data ?? [] });
@@ -305,7 +306,7 @@ export async function GET(request: Request) {
     });
 
   if (queryError) {
-    console.error("CALENDAR EVENTS LOAD ERROR:", queryError.message);
+    safeLog.error("CALENDAR EVENTS LOAD ERROR:", queryError.message);
     return NextResponse.json(
       { error: "Could not load calendar events." },
       { status: 500 }
@@ -443,7 +444,7 @@ export async function POST(request: Request) {
     .single();
 
   if (insertError) {
-    console.error("CALENDAR EVENT CREATE ERROR:", insertError.message);
+    safeLog.error("CALENDAR EVENT CREATE ERROR:", insertError.message);
     return NextResponse.json(
       { error: "Could not create calendar event." },
       { status: 500 }
@@ -489,7 +490,7 @@ export async function POST(request: Request) {
         }
       }
     } catch (googleError) {
-      console.error("Google Calendar sync failed:", googleError instanceof Error ? googleError.message : googleError);
+      safeLog.error("Google Calendar sync failed:", googleError instanceof Error ? googleError.message : googleError);
     }
   }
 
@@ -640,7 +641,7 @@ export async function PUT(request: Request) {
     .maybeSingle();
 
   if (updateError) {
-    console.error("CALENDAR EVENT UPDATE ERROR:", updateError.message);
+    safeLog.error("CALENDAR EVENT UPDATE ERROR:", updateError.message);
     return NextResponse.json(
       { error: "Could not update calendar event." },
       { status: 500 }
@@ -694,12 +695,18 @@ export async function DELETE(request: Request) {
     );
   }
 
+  const limited = await checkRateLimit(`calendar:write:${user.id}`, {
+    limit: 60,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!limited.success) return rateLimitResponse(limited);
+
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
 
-  if (!id) {
+  if (!id || !isUuid(id)) {
     return NextResponse.json(
-      { error: "Missing id" },
+      { error: "Invalid id" },
       { status: 400 }
     );
   }
@@ -734,7 +741,7 @@ export async function DELETE(request: Request) {
     .maybeSingle();
 
   if (deleteError) {
-    console.error("CALENDAR EVENT DELETE ERROR:", deleteError.message);
+    safeLog.error("CALENDAR EVENT DELETE ERROR:", deleteError.message);
     return NextResponse.json(
       { error: "Could not delete calendar event." },
       { status: 500 }

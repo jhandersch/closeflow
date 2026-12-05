@@ -20,6 +20,9 @@ $ErrorActionPreference = 'Stop'
 $publicFile = Join-Path $BackupDir 'public.sql'
 if (-not (Test-Path -LiteralPath $publicFile)) { throw "public.sql nicht gefunden in $BackupDir" }
 if ($BackupDir -match '\s') { throw 'BackupDir darf keine Leerzeichen enthalten.' }
+$verifyScript = Join-Path $PSScriptRoot 'verify-supabase-backup.ps1'
+if (-not (Test-Path -LiteralPath $verifyScript -PathType Leaf)) { throw 'Backup-Verifikationsskript fehlt. Restore abgebrochen.' }
+& $verifyScript -BackupDir $BackupDir
 docker info --format '{{.ServerVersion}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Docker laeuft nicht.' }
 

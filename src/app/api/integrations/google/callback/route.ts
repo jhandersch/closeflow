@@ -5,6 +5,7 @@ import { exchangeGoogleCode, getGoogleConfig, GOOGLE_SCOPES } from "@/lib/integr
 import { saveIntegration } from "@/lib/integrations/store";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 const settingsUrl = (request: Request, result: string) =>
   new URL(`/settings?integration=${result}#integrations`, request.url);
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(settingsUrl(request, "google_partial"));
     }
   } catch (callbackError) {
-    console.error("Google OAuth callback failed:", callbackError);
+    safeLog.error("Google OAuth callback failed:", callbackError);
     return NextResponse.redirect(settingsUrl(request, "google_failed"));
   }
 

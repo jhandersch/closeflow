@@ -4,6 +4,7 @@ import { enforceAndTrackUsageLimit } from "@/lib/usageLimits";
 import { createTrackedAzureOpenAIClient } from "@/lib/aiCost";
 import { normalizeLanguage } from "@/lib/i18n";
 import { aiTerminologyRules } from "@/lib/aiLanguage";
+import { safeLog } from "@/lib/security/safeLog";
 
 const MAX_TEXT_LENGTH = 12_000;
 const ALLOWED_TONES = new Set([
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ text: result.text });
     }
     catch (error) {
-        console.error(
+        safeLog.error(
             "AI email rewrite failed:",
             error instanceof Error ? error.message : "Unknown provider error",
         );

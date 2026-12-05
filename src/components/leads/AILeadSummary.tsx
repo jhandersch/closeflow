@@ -10,6 +10,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import toast from "react-hot-toast";
 import type { Lead } from "@/types";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
+import { safeLog } from "@/lib/security/safeLog";
 
 type AILeadSummaryProps = {
   lead: Lead;
@@ -61,7 +62,7 @@ export default function AILeadSummary({
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("AI API ERROR:", errorText);
+        safeLog.error("AI API ERROR:", errorText);
         throw new Error(toDisplayMessage(errorText, "AI is temporarily unavailable. Please try again."));
       }
 
@@ -73,7 +74,7 @@ export default function AILeadSummary({
           : JSON.stringify(data.analysis, null, 2),
       );
     } catch (error) {
-      console.error(error);
+      safeLog.error(error);
       setAnalysis(translateText("Could not generate AI analysis."));
     } finally {
       setLoading(false);
@@ -104,14 +105,14 @@ export default function AILeadSummary({
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("FOLLOW UP AI ERROR:", errorText);
+        safeLog.error("FOLLOW UP AI ERROR:", errorText);
         throw new Error(toDisplayMessage(errorText, "AI is temporarily unavailable. Please try again."));
       }
 
       const data = await response.json();
       setFollowUp(data);
     } catch (error) {
-      console.error(error);
+      safeLog.error(error);
     } finally {
       setFollowLoading(false);
     }

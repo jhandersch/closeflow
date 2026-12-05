@@ -11,6 +11,7 @@ import type { Lead } from "@/types";
 import type { ForecastSummary } from "@/types/forecast";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { translateText } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type ForecastAI = {
   summary: string;
@@ -83,7 +84,7 @@ export function useForecastAI(
 
         if (!res.ok) {
           const errorText = await res.text();
-          console.error("FORECAST API ERROR:", errorText);
+          safeLog.error("FORECAST API ERROR:", errorText);
           throw new Error(
             toDisplayMessage(errorText, "Forecast API request failed"),
           );
@@ -108,7 +109,7 @@ export function useForecastAI(
             : data.pipelineComment ?? "",
         });
       } catch (error) {
-        console.error("FORECAST AI ERROR:", error);
+        safeLog.error("FORECAST AI ERROR:", error);
 
         if (!active) {
           return;

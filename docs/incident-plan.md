@@ -45,7 +45,10 @@ Alte Schlüssel immer widerrufen, nicht nur ersetzen. Secrets nie in Chat, Ticke
 
 ## 6. Meldung
 
-- Personenbezogene Daten betroffen: Meldung an die Datenschutzbehörde **innerhalb von 72 Stunden** nach Bekanntwerden (Art. 33 DSGVO), betroffene Nutzer ohne unnötige Verzögerung informieren (Art. 34 DSGVO), wenn ein hohes Risiko besteht. Rechtliche Details nach der Firmengründung mit Beratung klären.
+- Personenbezogene Daten betroffen: Rolle (Verantwortlicher/Auftragsverarbeiter), erster Kenntniszeitpunkt, betroffene Systeme/Daten und mögliches Risiko unverzüglich dokumentieren. Als Auftragsverarbeiter den zuständigen Kunden-Verantwortlichen **ohne unangemessene Verzögerung** informieren.
+- Handelt CloseFlow für die betroffene Verarbeitung als Verantwortlicher, die Aufsichtsbehörde **ohne unangemessene Verzögerung und, soweit machbar, binnen 72 Stunden** nach Kenntnis informieren, sofern die Verletzung voraussichtlich zu einem Risiko für Rechte und Freiheiten natürlicher Personen führt. Bei voraussichtlich fehlendem Risiko ist keine Behördenmeldung erforderlich; die Verletzung und die begründete Entscheidung dennoch dokumentieren. Eine verspätete Meldung muss die Verzögerung erläutern.
+- Betroffene Personen bei voraussichtlich hohem Risiko **ohne unangemessene Verzögerung** benachrichtigen; gesetzliche Ausnahmen vor Anwendung fachlich prüfen und begründen. Datenschutzverletzungen, Risikobewertung, Meldung/Nichtmeldung und Maßnahmen nachvollziehbar protokollieren.
+- Kontaktdaten, Vertretung, Zuständigkeit und Kommunikationsfreigabe nach Firmengründung in [`privacy-operations-draft.md`](./privacy-operations-draft.md) und diesem Plan ergänzen; den Ablauf vor Go-live üben.
 - Kurzen Vorfallbericht anlegen: Zeitpunkt, Ursache, betroffene Daten, Maßnahmen, Lehren.
 
 ## 7. Nachbereitung

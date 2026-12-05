@@ -31,6 +31,12 @@ try {
   console.log("OK   baseline.sql");
   for (const f of files) {
     try {
+      if (f === "20261112100000_restrict_remaining_function_grants.sql") {
+        await c.query(
+          fs.readFileSync(new URL("./legacy-onboarding-workspace.sql", import.meta.url), "utf8")
+        );
+        console.log("OK   legacy-onboarding-workspace.sql (local historical fixture)");
+      }
       await c.query(fs.readFileSync(dir + f, "utf8"));
       console.log(`OK   ${f}`);
     } catch (e) {

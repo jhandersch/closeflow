@@ -78,3 +78,17 @@ test("database purge enforces the approved cutoff and service-role-only executio
     /grant execute on function public\.purge_expired_audit_logs\(integer\)\s+to service_role/i,
   );
 });
+
+test("audit log retention is scheduled daily on the bounded purge endpoint", async () => {
+  const [vercelConfig, route] = await Promise.all([
+    readFile(new URL("../vercel.json", import.meta.url), "utf8").then((source) => JSON.parse(source)),
+    readFile(new URL("../src/app/api/cron/audit-log-retention/route.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.ok(vercelConfig.crons.some(({ path, schedule }) =>
+    path === "/api/cron/audit-log-retention" && schedule === "0 8 * * *"
+  ));
+  assert.match(route, /if \(!isAuthorized\(request\)\)[\s\S]*?status:\s*401/);
+  assert.match(route, /purgeExpiredAuditLogs\(createAdminClient\(\)\)/);
+  assert.match(route, /retentionMonths:\s*12/);
+});

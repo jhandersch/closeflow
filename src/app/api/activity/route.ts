@@ -7,6 +7,7 @@ import {
 } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 const DEFAULT_TIMEZONE = "Europe/Berlin";
 
@@ -392,7 +393,7 @@ export async function POST(
             { status: 201 },
         );
     } catch (requestError) {
-        console.error(
+        safeLog.error(
             requestError,
         );
 
@@ -469,7 +470,7 @@ export async function GET(
                 .range(offset, offset + pageSize - 1);
 
             if (queryError) {
-                console.error("ACTIVITY LOAD ERROR:", queryError.message);
+                safeLog.error("ACTIVITY LOAD ERROR:", queryError.message);
                 return NextResponse.json({ error: "Could not load activity." }, { status: 500 });
             }
             data.push(...(page || []));
@@ -514,7 +515,7 @@ export async function GET(
             normalized,
         );
     } catch (requestError) {
-        console.error(
+        safeLog.error(
             requestError,
         );
 
