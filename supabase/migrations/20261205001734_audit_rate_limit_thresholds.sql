@@ -11,7 +11,8 @@ alter table public.security_events
     'auth.logout.requested',
     'admin.users.viewed',
     'admin.overview.viewed',
-    'api.rate_limit.exceeded'
+    'api.rate_limit.exceeded',
+    'api.rate_limit.burst_detected'
   ));
 
 create or replace function public.check_rate_limit(
@@ -27,6 +28,8 @@ as $$
 declare
   v_hits integer;
   v_reset timestamptz;
+  v_category text;
+  v_recent_exceedances integer;
 begin
   if p_key is null or length(p_key) > 256
     or p_limit is null or p_limit < 1 or p_limit > 1000000
@@ -47,16 +50,47 @@ begin
   -- Emit one safe detection event when a bucket first crosses its configured limit.
   -- The category contains only the stable endpoint prefix, never its user/IP key suffix.
   if v_hits = p_limit + 1 then
+    v_category := pg_catalog.split_part(p_key, ':', 1) || ':' || pg_catalog.split_part(p_key, ':', 2);
     insert into public.security_events (actor_user_id, event_type, details)
     values (
       null,
       'api.rate_limit.exceeded',
       pg_catalog.jsonb_build_object(
-        'category', pg_catalog.split_part(p_key, ':', 1) || ':' || pg_catalog.split_part(p_key, ':', 2),
+        'category', v_category,
         'limit', p_limit,
         'window_seconds', p_window_seconds
       )
     );
+
+    -- Correlate only aggregated endpoint categories. Serialize same-category
+    -- checks to emit at most one burst event per 15-minute window.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_category, 0));
+    select count(*)::integer
+      into v_recent_exceedances
+      from public.security_events
+      where event_type = 'api.rate_limit.exceeded'
+        and details->>'category' = v_category
+        and created_at >= now() - interval '15 minutes';
+
+    if v_recent_exceedances >= 10 and not exists (
+      select 1
+        from public.security_events
+        where event_type = 'api.rate_limit.burst_detected'
+          and details->>'category' = v_category
+          and created_at >= now() - interval '15 minutes'
+    ) then
+      insert into public.security_events (actor_user_id, event_type, details)
+      values (
+        null,
+        'api.rate_limit.burst_detected',
+        pg_catalog.jsonb_build_object(
+          'category', v_category,
+          'threshold', 10,
+          'window_seconds', 900,
+          'observed_buckets', v_recent_exceedances
+        )
+      );
+    end if;
   end if;
 
   if random() < 0.01 then

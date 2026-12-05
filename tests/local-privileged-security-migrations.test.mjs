@@ -478,6 +478,39 @@ try {
     ));
   });
 
+  await report("repeated rate-limit buckets create one aggregated anomaly event per category window", async () => {
+    await client.query("reset role");
+    await setClaims(null, "service_role", "aal1");
+    await client.query("set local role service_role");
+    for (let index = 0; index < 10; index += 1) {
+      const key = `security-test:anomaly:${randomUUID()}`;
+      const first = await client.query("select is_allowed from public.check_rate_limit($1,1,600)", [key]);
+      const crossing = await client.query("select is_allowed from public.check_rate_limit($1,1,600)", [key]);
+      assert.equal(first.rows[0].is_allowed, true);
+      assert.equal(crossing.rows[0].is_allowed, false);
+    }
+    const firstBurst = await client.query(
+      "select actor_user_id,details from public.security_events where event_type='api.rate_limit.burst_detected' and details->>'category'='security-test:anomaly'",
+    );
+    assert.equal(firstBurst.rows.length, 1);
+    assert.equal(firstBurst.rows[0].actor_user_id, null);
+    assert.deepEqual(firstBurst.rows[0].details, {
+      category: "security-test:anomaly",
+      threshold: 10,
+      window_seconds: 900,
+      observed_buckets: 10,
+    });
+
+    const additionalKey = `security-test:anomaly:${randomUUID()}`;
+    await client.query("select * from public.check_rate_limit($1,1,600)", [additionalKey]);
+    await client.query("select * from public.check_rate_limit($1,1,600)", [additionalKey]);
+    const afterMoreBuckets = await client.query(
+      "select count(*)::integer as count from public.security_events where event_type='api.rate_limit.burst_detected' and details->>'category'='security-test:anomaly'",
+    );
+    assert.equal(afterMoreBuckets.rows[0].count, 1);
+    assert.doesNotMatch(JSON.stringify(firstBurst.rows[0].details), /[0-9a-f]{8}-[0-9a-f-]{27,}/i);
+  });
+
   await report("Stripe checkout RPC applies newer events atomically and ignores older ones", async () => {
     await client.query("reset role");
     await setClaims(null, "service_role");
