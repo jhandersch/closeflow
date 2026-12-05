@@ -60,11 +60,20 @@ export const isOversizedApiRequest = (
   contentLength: string | null,
   maxBytes: number = DEFAULT_MAX_BODY_BYTES,
 ): boolean => {
-  if (!WRITE_METHODS.has(method.toUpperCase())) return false;
-  if (pathname !== "/api" && !pathname.startsWith("/api/")) return false;
-  if (LARGE_BODY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return false;
+  if (!isLimitedApiWrite(method, pathname)) return false;
   if (!contentLength) return false;
 
+  if (!/^\d+$/.test(contentLength)) return true;
   const bytes = Number(contentLength);
-  return Number.isFinite(bytes) && bytes > maxBytes;
+  return !Number.isSafeInteger(bytes) || bytes > maxBytes;
 };
+
+export const isLimitedApiWrite = (method: string, pathname: string): boolean => {
+  if (!WRITE_METHODS.has(method.toUpperCase())) return false;
+  if (pathname !== "/api" && !pathname.startsWith("/api/")) return false;
+  return !LARGE_BODY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+};
+
+export async function hasOversizedApiBody(request: Request, maxBytes: number = DEFAULT_MAX_BODY_BYTES): Promise<boolean> {
+  return (await readRequestBodyWithinLimit(request, maxBytes)) === null;
+}
