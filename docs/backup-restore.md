@@ -74,6 +74,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-supabase-backup.ps1 -B
 - Temporäre Dump- und Vorab-Restore-Dateien wurden danach gezielt entfernt.
 - Dieser Nachweis ergänzt die RTO-Schätzung, ersetzt aber weder ein externes, verschlüsseltes Backup noch einen Produktions-Restore.
 
+## Isolierter Restore-Regressionstest 2026-12-05
+
+- `npm run test:local-public-restore` startet einen eigenen, kurzlebigen PostgreSQL-17-Container mit einem freien dynamischen Hostport und ausschließlich synthetischen Testzeilen. Es wird weder das konfigurierte Supabase-Projekt noch der persistente lokale Supabase-Stack verwendet.
+- Zuerst wird nach Erstellung des Dumps eine zusätzliche Zeile eingefügt. `scripts/restore-supabase-public.ps1` muss wegen abweichender Live-/Backup-Zeilenzahl abbrechen; danach bestätigt der Test, dass alle drei Zeilen im Testziel unverändert sind.
+- Danach wird die Testzeile entfernt und derselbe Dump wiederhergestellt. Ergebnis: eine Tabelle, 0 Zeilenabweichungen, Rechte 7/7 unverändert, Restore-Transaktion erfolgreich; die erwarteten zwei synthetischen Zeilen sind vorhanden. Container, Backup-Dateien und Vorab-Dumps werden im `finally`-Block entfernt.
+- Der Lauf deckte einen Fehler auf, wenn das Wiederherstellungsskript keine zusätzlichen Grants, Auth-Trigger oder Realtime-Tabellen nachstellen musste: `WriteAllLines` erhielt ein Null-Array. `scripts/restore-supabase-public.ps1` normalisiert diesen leeren Fall nun auf ein typisiertes leeres Array.
+- Dies ist ein reproduzierbarer Test des `public`-Schema-Restorepfads und seiner Zeilenzahl-Sperre. Er testet weder Auth-/Storage-Daten noch ein vollständiges Projektbackup, PITR, Provider-RPO/RTO oder Production; 12.07 bleibt teilweise und 08.06 offen.
+
 ## In-Place-Restore von `public` (scripts/restore-supabase-public.ps1)
 
 ```powershell

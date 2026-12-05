@@ -89,6 +89,7 @@ try {
     $pre = Join-Path $tmp 'pre.sql'; $post = Join-Path $tmp 'post.sql'
     @('SET client_min_messages = warning;', 'SET session_replication_role = replica;', 'DROP SCHEMA public CASCADE;') | Set-Content -LiteralPath $pre -Encoding ascii
     $postLines = @($privLines) + @($trg) + @($pub) | Where-Object { $_ }
+    if ($null -eq $postLines) { $postLines = [string[]]::new(0) }
     [System.IO.File]::WriteAllLines($post, [string[]]$postLines, (New-Object System.Text.UTF8Encoding($false)))
     "Wiederherzustellen nach dem Restore: $(@($privLines).Count) Rechte-Befehle, $(@($trg).Count) Auth-Trigger, $(@($pub).Count) Realtime-Tabellen"
 

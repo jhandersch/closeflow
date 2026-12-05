@@ -12,6 +12,10 @@ Docker Desktop wurde über die unterstützte Docker-CLI gestartet; Engine-Versio
 
 `test:backup-restore-safety-contract` bestand 2/2. Supabase-CLI bleibt nicht installiert; Storage- und Vector-Container meldeten beim Statusabruf `unhealthy`, Analytics startete noch. Deshalb wurden weder der komplette Supabase-Stack noch Backup-/Auth-/Storage-Restore als aktuell bestanden bewertet. 08.06 und 12.07 bleiben offen/teilweise; kein Produktionsziel wurde angesprochen.
 
+## Isolierter Restore-Regressionstest — 2026-12-05
+
+`npm run test:local-public-restore` führte `scripts/restore-supabase-public.ps1` gegen einen eigens gestarteten PostgreSQL-17-Wegwerfcontainer aus. Test eins fügte nach dem synthetischen Backup eine zusätzliche Tabellenzeile ein: der Restore brach vor Schemaänderung wegen abweichender Zeilenzahl ab, und alle drei Zielzeilen blieben erhalten. Test zwei entfernte die Zusatzzeile und stellte den passenden Dump erfolgreich wieder her: eine Tabelle, 0 Zeilenabweichungen, Rechte 7/7 unverändert, zwei erwartete synthetische Zeilen. Der Lauf deckte einen Null-Array-Fehler ohne nachzustellende Grants/Trigger/Realtime-Tabellen auf; das Restore-Skript normalisiert diesen leeren Fall jetzt. Der Safety-Contract besteht 2/2, PowerShell-Parsing und `git diff --check` sind sauber. Container und temporäres Backup wurden entfernt. Auth-/Storage-/Gesamtrestore, PITR und Produktions-RPO/RTO bleiben offen; 12.07 bleibt **Teilweise**.
+
 ## Zentrale Logquellen – 2026-12-05
 
 Read-only-Abfrage der Supabase Unified Logs zeigt die Quellen `auth_logs`, `edge_logs` und `postgres_logs` im selben Supabase-Logstream. Die Anfrage lieferte nur `distinct source`; keine Logzeilen mit möglichen Nutzerdaten wurden abgerufen. Für Vercel `closeflow` ist kein Log Drain eingerichtet. Eine aggregierte Abfrage der letzten 45 Minuten nach Loglevel ergab keine Produktions-Runtime-Einträge; diese Stichprobe belegt weder Vollständigkeit noch Verfügbarkeit. Der Connector weist darauf hin, dass Hobby Runtime Logs nur eine Stunde aufbewahrt.

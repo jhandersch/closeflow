@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 test("backup and restore scripts keep destructive operations guarded", async () => {
-  const [backup, protection, accessPolicy, protectCommand, verify, fresh, publicRestore] = await Promise.all([
+  const [backup, protection, accessPolicy, protectCommand, verify, fresh, publicRestore, isolatedRestore, packageJson] = await Promise.all([
     readFile(new URL("../scripts/backup-supabase.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/backup-storage-protection.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/backup-access-policy.ps1", import.meta.url), "utf8"),
@@ -11,6 +11,8 @@ test("backup and restore scripts keep destructive operations guarded", async () 
     readFile(new URL("../scripts/verify-supabase-backup.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/restore-supabase-fresh.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/restore-supabase-public.ps1", import.meta.url), "utf8"),
+    readFile(new URL("./restore-supabase-public-isolated.ps1", import.meta.url), "utf8"),
+    readFile(new URL("../package.json", import.meta.url), "utf8"),
   ]);
   assert.match(backup, /Remove-Item Env:PGPASSWORD/);
   assert.match(backup, /SHA256SUMS\.txt/);
@@ -33,6 +35,16 @@ test("backup and restore scripts keep destructive operations guarded", async () 
   assert.doesNotMatch(fresh, /ShowPassword|sichtbar\)/);
   assert.match(publicRestore, /pre-restore-public\.sql/);
   assert.match(publicRestore, /single-transaction/);
+  assert.match(publicRestore, /if \(\$null -eq \$postLines\)/);
+  assert.match(isolatedRestore, /postgres:17/);
+  assert.match(isolatedRestore, /host\.docker\.internal/);
+  assert.match(isolatedRestore, /mismatched row counts are rejected/);
+  assert.match(isolatedRestore, /matching synthetic backup restores public schema and rows/);
+  assert.match(isolatedRestore, /persistent local Supabase stack/);
+  assert.equal(
+    JSON.parse(packageJson).scripts["test:local-public-restore"],
+    "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/restore-supabase-public-isolated.ps1",
+  );
 });
 
 test("disaster recovery distinguishes Vercel traffic rollback from database restore", async () => {
