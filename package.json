@@ -45,7 +45,7 @@
     "test:rate-limit-detection-contract": "node --test-isolation=none --test tests/rate-limit-detection-contract.test.mjs",
     "test:cron-auth-contract": "node --test tests/cron-auth-contract.test.mjs",
     "test:export-error-contract": "node --test tests/export-error-contract.test.mjs",
-    "test:backup-restore-safety-contract": "node --test tests/backup-restore-safety-contract.test.mjs",
+    "test:backup-restore-safety-contract": "node --test-isolation=none --test tests/backup-restore-safety-contract.test.mjs",
     "test:api-auth-surface-contract": "node --test tests/api-auth-surface-contract.test.mjs",
     "test:monitoring-error-contract": "node --test tests/monitoring-error-contract.test.mjs",
     "test:log-redaction": "node --experimental-strip-types --test-isolation=none --test tests/log-redaction.test.mjs",
