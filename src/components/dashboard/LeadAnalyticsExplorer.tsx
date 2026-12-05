@@ -11,6 +11,7 @@ import { getVisibleLeadNextAction } from "@/lib/leadNextAction";
 import { toDisplayMessage } from "@/lib/apiError";
 import type { Lead } from "@/types";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
+import { safeLog } from "@/lib/security/safeLog";
 
 type StatusFilter = "all" | "open" | "customers" | Lead["status"];
 type CostItem = { lead_id: string; name: string; amount: number };
@@ -97,7 +98,7 @@ export default function LeadAnalyticsExplorer({ leads }: { leads: Lead[] }) {
     if (!selectedId) return;
     void supabase.from("activities").select("created_at, action").eq("lead_id", selectedId).order("created_at", { ascending: false }).limit(8).then(({ data, error }) => {
       if (!active) return;
-      if (error) console.error("Lead analytics activity lookup failed:", error);
+      if (error) safeLog.error("Lead analytics activity lookup failed:", error);
       setActivities((data || []) as Array<{ created_at: string; action: string }>);
     });
     return () => { active = false; };

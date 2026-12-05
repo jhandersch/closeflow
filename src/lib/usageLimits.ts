@@ -7,6 +7,7 @@ import {
 import { resolveWorkspacePlan } from "@/lib/workspaceCapacity";
 import { planDetails, type Plan } from "@/lib/planDetails";
 import { consumeWorkspaceUsage, type UsageBucket } from "@/lib/usageQuota";
+import { safeLog } from "@/lib/security/safeLog";
 type PlanTier = Plan;
 type Limits = {
     aiRequestsMonthly: number | null;
@@ -218,7 +219,7 @@ export async function enforceAndTrackUsageLimit(
             },
         };
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Workspace usage check failed:",
             error instanceof Error ? error.message : "Unknown error",
         );

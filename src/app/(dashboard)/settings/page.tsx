@@ -15,6 +15,7 @@ import { supabase } from "@/lib/supabase/client";
 import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { IntegrationsSettings } from "@/components/IntegrationsSettings";
 import { normalizeLanguage, type AppLanguage } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type ThemeOption = "dark" | "light";
 
@@ -682,7 +683,7 @@ export default function SettingsPage() {
         translateText("MFA session verified. AAL2 is now active.")
       );
     } catch (error) {
-      console.error("MFA ELEVATION ERROR:", error);
+      safeLog.error("MFA ELEVATION ERROR:", error);
 
       toast.error(
         error instanceof Error

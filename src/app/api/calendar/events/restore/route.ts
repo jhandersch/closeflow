@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { denyReadOnlyWrite, getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function POST(request: Request) {
   const denied = await denyReadOnlyWrite(request);
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (restoreError) {
-    console.error("CALENDAR EVENT RESTORE ERROR:", restoreError.message);
+    safeLog.error("CALENDAR EVENT RESTORE ERROR:", restoreError.message);
     return NextResponse.json({ error: "Could not restore calendar event." }, { status: 500 });
   }
   if (!data) {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getRouteUser, slugifyWorkspaceName } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { recordAuditEvent } from "@/lib/auditLog";
+import { safeLog } from "@/lib/security/safeLog";
 export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -30,22 +31,22 @@ export async function POST(request: Request) {
     );
     if (createError) {
         if (createError.code === "22023") {
-            console.error("CREATE WORKSPACE VALIDATION ERROR:", createError.message);
+            safeLog.error("CREATE WORKSPACE VALIDATION ERROR:", createError.message);
             return NextResponse.json({ error: "Workspace details are invalid." }, { status: 400 });
         }
         if (createError.code === "23514") {
-            console.error("CREATE WORKSPACE LIMIT ERROR:", createError.message);
+            safeLog.error("CREATE WORKSPACE LIMIT ERROR:", createError.message);
             return NextResponse.json({ error: "Workspace limit reached." }, { status: 409 });
         }
         if (createError.code === "23505") {
             return NextResponse.json({ error: "A workspace with this name already exists." }, { status: 409 });
         }
-        console.error("CREATE WORKSPACE RPC ERROR:", createError);
+        safeLog.error("CREATE WORKSPACE RPC ERROR:", createError);
         return NextResponse.json({ error: "Could not create workspace." }, { status: 500 });
     }
     const workspace = Array.isArray(data) ? data[0] : null;
     if (!workspace?.workspace_id) {
-        console.error("CREATE WORKSPACE RPC RETURNED NO WORKSPACE:", user.id);
+        safeLog.error("CREATE WORKSPACE RPC RETURNED NO WORKSPACE:", user.id);
         return NextResponse.json({ error: "Workspace creation returned no workspace." }, { status: 500 });
     }
     await recordAuditEvent({

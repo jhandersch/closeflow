@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { denyReadOnlyWrite, getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function DELETE(request: Request) {
   const denied = await denyReadOnlyWrite(request);
@@ -37,7 +38,7 @@ export async function DELETE(request: Request) {
       .select("id");
 
     if (leadsError) {
-      console.error("EMPTY TRASH LEADS ERROR:", leadsError);
+      safeLog.error("EMPTY TRASH LEADS ERROR:", leadsError);
 
       return NextResponse.json(
         { error: "Could not empty lead trash." },
@@ -53,7 +54,7 @@ export async function DELETE(request: Request) {
       .select("id");
 
     if (tasksError) {
-      console.error("EMPTY TRASH TASKS ERROR:", tasksError);
+      safeLog.error("EMPTY TRASH TASKS ERROR:", tasksError);
 
       return NextResponse.json(
         { error: "Could not empty task trash." },
@@ -70,7 +71,7 @@ export async function DELETE(request: Request) {
       .select("id");
 
     if (calendarEventsError) {
-      console.error("EMPTY TRASH CALENDAR EVENTS ERROR:", calendarEventsError);
+      safeLog.error("EMPTY TRASH CALENDAR EVENTS ERROR:", calendarEventsError);
       return NextResponse.json(
         { error: "Could not empty calendar-event trash." },
         { status: 500 }
@@ -83,7 +84,7 @@ export async function DELETE(request: Request) {
       deletedCalendarEvents: deletedCalendarEvents?.length ?? 0,
     });
   } catch (error) {
-    console.error("EMPTY TRASH CRASH:", error);
+    safeLog.error("EMPTY TRASH CRASH:", error);
 
     return NextResponse.json(
       { error: "Internal Server Error" },

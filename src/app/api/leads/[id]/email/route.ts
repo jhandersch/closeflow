@@ -9,6 +9,7 @@ import {
 } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 export async function POST(request: Request, { params }: {
     params: Promise<{
         id: string;
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: {
         request.headers.get("x-closeflow-workspace-id"),
     );
     if (workspaceError) {
-        console.error("Email activity workspace authorization failed:", workspaceError.message);
+        safeLog.error("Email activity workspace authorization failed:", workspaceError.message);
         return NextResponse.json({ error: "Could not verify workspace access." }, { status: 503 });
     }
     if (!workspace) {
@@ -46,7 +47,7 @@ export async function POST(request: Request, { params }: {
         .eq("workspace_id", workspace.id)
         .maybeSingle();
     if (leadError) {
-        console.error("Email activity lead authorization failed:", leadError.message);
+        safeLog.error("Email activity lead authorization failed:", leadError.message);
         return NextResponse.json({ error: "Could not verify lead access." }, { status: 503 });
     }
     if (!lead) {
@@ -74,7 +75,7 @@ export async function POST(request: Request, { params }: {
         }
     }
     catch (gmailError) {
-        console.error("Gmail send failed:", gmailError instanceof Error ? gmailError.message : gmailError);
+        safeLog.error("Gmail send failed:", gmailError instanceof Error ? gmailError.message : gmailError);
         return NextResponse.json({ error: "The email could not be sent via Gmail. Reconnect Google in Settings and try again." }, { status: 502 });
     }
     // Log email as an activity on the lead
@@ -89,7 +90,7 @@ export async function POST(request: Request, { params }: {
         created_at: new Date().toISOString(),
     });
     if (activityError) {
-        console.error("LEAD EMAIL ACTIVITY LOG ERROR:", activityError.message);
+        safeLog.error("LEAD EMAIL ACTIVITY LOG ERROR:", activityError.message);
         return NextResponse.json({ error: "The email was sent but could not be recorded." }, { status: 500 });
     }
     return NextResponse.json({ ok: true, to, subject, sentViaGmail });

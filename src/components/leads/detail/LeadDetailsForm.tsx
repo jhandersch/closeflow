@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { notify } from "@/lib/notifications"
 import { getDefaultStatusNextAction, translateLeadNextAction } from "@/lib/leadNextAction";
 import type { Lead, LeadSource, LeadStatus, UpdateLeadData } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 type Props = {
     lead: Lead;
     saveLead: (
@@ -110,7 +111,7 @@ export default function LeadDetailsForm({ lead, saveLead, onSaved, }: Props) {
                 })
         }
         catch (error) {
-            console.error(error);
+            safeLog.error(error);
             notify.error(translateText("Save failed"));
         }
         finally {

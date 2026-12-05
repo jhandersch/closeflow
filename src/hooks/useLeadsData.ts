@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Activity, Lead } from "@/types";
 import { toDisplayMessage } from "@/lib/apiError";
+import { safeLog } from "@/lib/security/safeLog";
 type UseLeadsDataOptions = {
     activityLimit?: number | null;
     activityFilter?: "today" | "week" | "month" | "all" | "8weeks";
@@ -25,7 +26,7 @@ export function useLeadsData({ activityLimit = 6, activityFilter = "month", incl
                 ? fetch(`/api/activity?filter=${activityFilter}`, {
                     cache: "no-store",
                 }).catch((error) => {
-                    console.error("ACTIVITY DATA ERROR:", error);
+                    safeLog.error("ACTIVITY DATA ERROR:", error);
                     return null;
                 })
                 : Promise.resolve(null);
@@ -54,7 +55,7 @@ export function useLeadsData({ activityLimit = 6, activityFilter = "month", incl
             setActivities(activityData as Activity[]);
         }
         catch (error) {
-            console.error("DASHBOARD DATA ERROR:", error);
+            safeLog.error("DASHBOARD DATA ERROR:", error);
             setError(toDisplayMessage(error, "Could not load leads"));
             // Bestehende Daten bei einem Refresh behalten.
             if (!isRefresh) {

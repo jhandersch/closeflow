@@ -5,6 +5,7 @@ import {
 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
     const {
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
     );
 
     if (workspaceError) {
-        console.error(
+        safeLog.error(
             "WORKSPACE PERMISSIONS ERROR:",
             workspaceError,
         );
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
         .maybeSingle();
 
     if (membershipError) {
-        console.error(
+        safeLog.error(
             "WORKSPACE MEMBERSHIP ERROR:",
             membershipError,
         );

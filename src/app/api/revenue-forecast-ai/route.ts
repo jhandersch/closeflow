@@ -5,6 +5,7 @@ import { enforceAndTrackUsageLimit } from "@/lib/usageLimits";
 import { formatPersonalDealCostsForLead } from "@/lib/personalDealCosts";
 import { normalizeLanguage, type AppLanguage } from "@/lib/i18n";
 import { aiTerminologyRules } from "@/lib/aiLanguage";
+import { safeLog } from "@/lib/security/safeLog";
 type LeadPayload = {
   id?: string;
   name?: string;
@@ -381,7 +382,7 @@ ${responseLanguage}
     try {
       parsed = JSON.parse(raw);
     } catch (parseError) {
-      console.error("Revenue Forecast AI: invalid JSON", {
+      safeLog.error("Revenue Forecast AI: invalid JSON", {
         parseError,
       });
       return NextResponse.json({ error: "Azure OpenAI returned invalid JSON." }, { status: 502 });

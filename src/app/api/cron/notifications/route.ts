@@ -5,6 +5,7 @@ import { sendNotificationEmail } from "@/lib/email";
 import { hasEmailConsent, publicBaseUrl } from "@/lib/emailAlerts";
 import { normalizeLanguage } from "@/lib/i18n";
 import { buildIdleLeadNotifications } from "@/lib/leadNotifications";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const maxDuration = 60;
 
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: PAGE_SIZE });
     if (error) {
-      console.error("Notification cron user load failed:", error.message);
+      safeLog.error("Notification cron user load failed:", error.message);
       return NextResponse.json({ error: "Load failed" }, { status: 500 });
     }
 
@@ -89,7 +90,7 @@ export async function GET(request: Request) {
         }
       } catch (userError) {
         summary.errors += 1;
-        console.error("Notification cron failed for a user:", userError instanceof Error ? userError.message : userError);
+        safeLog.error("Notification cron failed for a user:", userError instanceof Error ? userError.message : userError);
       }
     }
 

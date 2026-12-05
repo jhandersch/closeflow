@@ -11,6 +11,7 @@ import {
 import { supabase } from "@/lib/supabase/client";
 import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { LogoMark } from "@/components/Logo";
+import { safeLog } from "@/lib/security/safeLog";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const SESSION_ACTIVITY_THROTTLE_MS = 60 * 1000;
@@ -130,7 +131,7 @@ export default function AuthGuard({
           window.removeEventListener("touchstart", resetIdleTimer);
         };
       } catch (error) {
-        console.error("AUTH GUARD ERROR:", error);
+        safeLog.error("AUTH GUARD ERROR:", error);
 
         if (mounted) {
           setSecurityError(

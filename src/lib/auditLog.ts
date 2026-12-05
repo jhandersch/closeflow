@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeLog } from "@/lib/security/safeLog";
 
 export type AuditEventType =
   | "workspace.created"
@@ -48,12 +49,12 @@ export async function recordAuditEvent(input: AuditInput): Promise<boolean> {
       payload: sanitizeAuditPayload(input.payload),
     });
     if (error) {
-      console.error("Audit log write failed:", error.message);
+      safeLog.error("Audit log write failed:", error.message);
       return false;
     }
     return true;
   } catch (error) {
-    console.error("Audit log write failed:", error instanceof Error ? error.message : error);
+    safeLog.error("Audit log write failed:", error instanceof Error ? error.message : error);
     return false;
   }
 }

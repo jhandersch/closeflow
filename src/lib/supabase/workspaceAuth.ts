@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { safeLog } from "@/lib/security/safeLog";
 export type WorkspaceAccessRole =
     | "owner"
     | "admin"
@@ -22,7 +23,7 @@ export async function getWorkspaceUserRole(supabase: SupabaseClient, workspaceId
         .eq("user_id", userId)
         .maybeSingle();
     if (error) {
-        console.error("WORKSPACE ROLE ERROR:", error);
+        safeLog.error("WORKSPACE ROLE ERROR:", error);
         return {
             ok: false,
             status: 500,

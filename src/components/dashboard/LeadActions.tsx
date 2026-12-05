@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useLeadActions } from "@/hooks/useLeadActions";
 import type { Lead, LeadStatus, } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 type LeadActionsProps = {
     leadId: string;
     currentStatus: string;
@@ -64,7 +65,7 @@ export default function LeadActions({ leadId, currentStatus, phone, email, onLea
             toast.success(translateText("Status updated"));
         }
         catch (error) {
-            console.error(error);
+            safeLog.error(error);
             toast.error(translateText("Status update failed"));
         }
     }
@@ -78,7 +79,7 @@ export default function LeadActions({ leadId, currentStatus, phone, email, onLea
             onLeadDeleted?.();
         }
         catch (error) {
-            console.error(error);
+            safeLog.error(error);
             toast.error(translateText("Delete failed"));
         }
     }

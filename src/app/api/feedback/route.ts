@@ -3,6 +3,7 @@ import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { createFeedbackToken, verifyFeedbackToken } from "@/lib/feedbackToken";
 import { createClient } from "@supabase/supabase-js";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function POST(request: Request) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -95,7 +96,7 @@ export async function GET(request: Request) {
         .order("created_at", { ascending: false })
         .limit(100);
     if (feedbackError) {
-        console.error("FEEDBACK INBOX LOAD ERROR:", feedbackError);
+        safeLog.error("FEEDBACK INBOX LOAD ERROR:", feedbackError);
         return NextResponse.json({ error: "Could not load feedback" }, { status: 500 });
     }
     return NextResponse.json({

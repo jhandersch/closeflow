@@ -6,6 +6,7 @@ import { deleteIntegration, loadIntegration } from "@/lib/integrations/store";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
   const { user, error } = await getRouteUser(request);
@@ -38,7 +39,7 @@ export async function DELETE(request: Request) {
     }
     await deleteIntegration(user.id, "google");
   } catch (deleteError) {
-    console.error("Google integration delete failed:", deleteError);
+    safeLog.error("Google integration delete failed:", deleteError);
     return NextResponse.json({ error: "Could not disconnect Google." }, { status: 500 });
   }
   const { workspace } = await loadWorkspaceForUser(supabase, user.id);

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Lead } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 
 type WorkflowAction = {
   type?: string;
@@ -133,7 +134,7 @@ async function runAction(
       description: `Lead moved from ${previous ?? "unknown"} to ${status} by automation "${automationName}"`.slice(0, 500),
       metadata: { previous_status: previous ?? null, next_status: status, trigger: "automation" },
     });
-    if (timelineError) console.error("Automation status activity failed:", timelineError.message);
+    if (timelineError) safeLog.error("Automation status activity failed:", timelineError.message);
 
     await recordNotice(
       supabase,

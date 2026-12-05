@@ -5,10 +5,11 @@ import { redactLogText, sanitizeErrorPath, sanitizeLogDetails } from "../src/lib
 
 test("error text redacts credentials, bearer/JWT tokens, query secrets, and email addresses", () => {
   const jwt = `eyJ${"a".repeat(16)}.${"b".repeat(16)}.${"c".repeat(16)}`;
-  const raw = `Authorization: Bearer sk_live_example; refresh_token=refresh-secret https://app.invalid/callback?code=oauth-secret&email=jan@example.invalid ${jwt}`;
+  const providerTokens = ["sb_secret_abcdefghijklmnop", "sk_live_abcdefghijklmnop1234", "ghp_abcdefghijklmnopqrstuvwxyz123456"];
+  const raw = `Authorization: Bearer sk_live_example; refresh_token=refresh-secret private_key=private-secret https://app.invalid/callback?code=oauth-secret&email=jan@example.invalid ${jwt} ${providerTokens.join(" ")}`;
   const sanitized = redactLogText(raw);
 
-  for (const secret of ["sk_live_example", "refresh-secret", "oauth-secret", "jan@example.invalid", jwt]) {
+  for (const secret of ["sk_live_example", "refresh-secret", "private-secret", "oauth-secret", "jan@example.invalid", jwt, ...providerTokens]) {
     assert.equal(sanitized.includes(secret), false);
   }
   assert.match(sanitized, /\[REDACTED\]/);

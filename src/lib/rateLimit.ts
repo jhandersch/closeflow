@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { safeLog } from "@/lib/security/safeLog";
 
 type RateLimitEntry = {
     count: number;
@@ -79,7 +80,7 @@ export async function checkRateLimit(key: string, options: RateLimitOptions): Pr
         });
         const row = Array.isArray(data) ? data[0] : data;
         if (error || !row) {
-            console.error("Shared rate limiter unavailable:", error?.message ?? "empty result");
+            safeLog.error("Shared rate limiter unavailable:", error?.message ?? "empty result");
             return process.env.NODE_ENV === "production"
                 ? unavailableRateLimitResult()
                 : rateLimit(key, options);
@@ -91,7 +92,7 @@ export async function checkRateLimit(key: string, options: RateLimitOptions): Pr
         };
     }
     catch (error) {
-        console.error("Shared rate limiter failed:", error);
+        safeLog.error("Shared rate limiter failed:", error);
         return process.env.NODE_ENV === "production"
             ? unavailableRateLimitResult()
             : rateLimit(key, options);

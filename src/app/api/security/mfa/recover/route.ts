@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const runtime = "nodejs";
 
@@ -29,9 +30,9 @@ async function recordRecoveryEvent(
       event_type: eventType,
       details,
     });
-    if (error) console.error("MFA RECOVERY AUDIT WRITE ERROR:", error.message);
+    if (error) safeLog.error("MFA RECOVERY AUDIT WRITE ERROR:", error.message);
   } catch (error) {
-    console.error("MFA RECOVERY AUDIT WRITE ERROR:", error);
+    safeLog.error("MFA RECOVERY AUDIT WRITE ERROR:", error);
   }
 }
 
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
     { p_code_hash: hashCode(user.id, code) },
   );
   if (consumeError) {
-    console.error("MFA FACTOR RECOVERY CODE ERROR:", consumeError.message);
+    safeLog.error("MFA FACTOR RECOVERY CODE ERROR:", consumeError.message);
     return NextResponse.json({ error: "Could not verify recovery code." }, { status: 503 });
   }
   if (consumed !== true) {
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
     const listed = await admin.auth.admin.mfa.listFactors({ userId: user.id });
     factorsData = listed.data;
     if (listed.error || !factorsData) {
-      console.error("MFA FACTOR RECOVERY LIST ERROR:", listed.error?.message);
+      safeLog.error("MFA FACTOR RECOVERY LIST ERROR:", listed.error?.message);
       await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "list" });
       return NextResponse.json(
         { error: "Recovery code was consumed, but MFA factors could not be reset. Use another unused code or contact support." },
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
       );
     }
   } catch (adminError) {
-    console.error("MFA FACTOR RECOVERY LIST ERROR:", adminError);
+    safeLog.error("MFA FACTOR RECOVERY LIST ERROR:", adminError);
     await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "list" });
     return NextResponse.json(
       { error: "Recovery code was consumed, but MFA factors could not be reset. Use another unused code or contact support." },
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
         id: factor.id,
       });
       if (deleteError) {
-        console.error("MFA FACTOR RECOVERY DELETE ERROR:", deleteError.message);
+        safeLog.error("MFA FACTOR RECOVERY DELETE ERROR:", deleteError.message);
         await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "delete" });
         return NextResponse.json(
           { error: "Recovery code was consumed, but MFA factors could not be fully reset. Use another unused code or contact support." },
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
         );
       }
     } catch (deleteError) {
-      console.error("MFA FACTOR RECOVERY DELETE ERROR:", deleteError);
+      safeLog.error("MFA FACTOR RECOVERY DELETE ERROR:", deleteError);
       await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "delete" });
       return NextResponse.json(
         { error: "Recovery code was consumed, but MFA factors could not be fully reset. Use another unused code or contact support." },
@@ -133,7 +134,7 @@ export async function POST(request: Request) {
   try {
     const { error: revokeError } = await admin.auth.admin.signOut(accessToken, "global");
     if (revokeError && ![401, 403, 404].includes(revokeError.status ?? 0)) {
-      console.error("MFA SESSION REVOCATION ERROR:", revokeError.message);
+      safeLog.error("MFA SESSION REVOCATION ERROR:", revokeError.message);
       await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "session_revoke" });
       return NextResponse.json(
         { error: "MFA factors were reset, but active sessions could not be revoked. Contact support." },
@@ -141,7 +142,7 @@ export async function POST(request: Request) {
       );
     }
   } catch (revokeError) {
-    console.error("MFA SESSION REVOCATION ERROR:", revokeError);
+    safeLog.error("MFA SESSION REVOCATION ERROR:", revokeError);
     await recordRecoveryEvent(user.id, "mfa.recovery.factor_reset_failed", { stage: "session_revoke" });
     return NextResponse.json(
       { error: "MFA factors were reset, but active sessions could not be revoked. Contact support." },

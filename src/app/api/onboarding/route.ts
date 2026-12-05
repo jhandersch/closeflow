@@ -6,12 +6,13 @@ import { slugifyWorkspaceName } from "@/lib/supabase/route";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { recordAuditEvent } from "@/lib/auditLog";
+import { safeLog } from "@/lib/security/safeLog";
 type QuickStartMode = "lead" | "demo";
 export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user }, error: userError, } = await supabase.auth.getUser();
     if (userError || !user) {
-        console.error("ONBOARDING AUTH ERROR:", userError);
+        safeLog.error("ONBOARDING AUTH ERROR:", userError);
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const limited = await checkRateLimit(`onboarding:write:${user.id}`, { limit: 10, windowMs: 60 * 60 * 1000 });
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
             .limit(1)
             .maybeSingle();
         if (membershipError) {
-            console.error("ONBOARDING MEMBERSHIP ERROR:", membershipError);
+            safeLog.error("ONBOARDING MEMBERSHIP ERROR:", membershipError);
             return NextResponse.json({ error: "Could not verify workspace state." }, { status: 503 });
         }
         const existingWorkspaceId = existingMembership?.workspace_id;
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
                     },
                 });
                 if (retryMetadataError) {
-                    console.error("ONBOARDING METADATA RETRY ERROR:", retryMetadataError);
+                    safeLog.error("ONBOARDING METADATA RETRY ERROR:", retryMetadataError);
                     throw retryMetadataError;
                 }
             }
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
             },
         );
         if (workspaceError) {
-            console.error("ONBOARDING WORKSPACE ERROR:", workspaceError);
+            safeLog.error("ONBOARDING WORKSPACE ERROR:", workspaceError);
             if (workspaceError.code === "23514") {
                 return NextResponse.json({ error: "Workspace limit reached." }, { status: 409 });
             }
@@ -162,7 +163,7 @@ export async function POST(request: Request) {
             company_name: companyName,
         });
         if (profileError) {
-            console.error("ONBOARDING PROFILE ERROR:", profileError);
+            safeLog.error("ONBOARDING PROFILE ERROR:", profileError);
             throw profileError;
         }
         // --------------------------------------------------
@@ -186,7 +187,7 @@ export async function POST(request: Request) {
                 last_activity_at: new Date().toISOString(),
             });
             if (leadError) {
-                console.error("ONBOARDING LEAD ERROR:", leadError);
+                safeLog.error("ONBOARDING LEAD ERROR:", leadError);
                 throw leadError;
             }
         }
@@ -216,11 +217,10 @@ export async function POST(request: Request) {
                 .json()
                 .catch(() => null);
             if (!demoResponse.ok) {
-                console.error("ONBOARDING DEMO ERROR:", demoResult);
+                safeLog.error("ONBOARDING DEMO ERROR:", demoResult);
                 throw new Error(demoResult?.error ||
                     "Failed to load demo data");
             }
-            console.log("DEMO DATA LOADED:", demoResult);
         }
         // --------------------------------------------------
         // Complete onboarding.
@@ -232,10 +232,9 @@ export async function POST(request: Request) {
             },
         });
         if (metadataError) {
-            console.error("ONBOARDING METADATA ERROR:", metadataError);
+            safeLog.error("ONBOARDING METADATA ERROR:", metadataError);
             throw metadataError;
         }
-        console.log("ONBOARDING COMPLETED:", workspace.id);
         return NextResponse.json({
             ok: true,
             workspace_id: workspace.id,
@@ -243,7 +242,7 @@ export async function POST(request: Request) {
         });
     }
     catch (err) {
-        console.error("ONBOARDING FAILED:", err);
+        safeLog.error("ONBOARDING FAILED:", err);
         return NextResponse.json({
             error: err instanceof Error
                 ? err.message

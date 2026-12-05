@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SearchInput from "@/components/search/SearchInput";
 import SearchResults from "@/components/search/SearchResults";
+import { safeLog } from "@/lib/security/safeLog";
 type ResultItem = {
     id: string;
     title: string;
@@ -146,7 +147,7 @@ export default function Search() {
                 setSelectedIndex(0);
             }
             catch (error) {
-                console.error("SEARCH ERROR", error);
+                safeLog.error("SEARCH ERROR", error);
             }
         };
         const timeout = setTimeout(search, 250);

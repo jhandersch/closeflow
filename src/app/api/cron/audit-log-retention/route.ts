@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { purgeExpiredAuditLogs } from "@/lib/auditLogRetention";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const maxDuration = 60;
 
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     const result = await purgeExpiredAuditLogs(createAdminClient());
     return NextResponse.json({ ok: true, retentionMonths: 12, ...result });
   } catch (error) {
-    console.error(
+    safeLog.error(
       "Audit log retention cron failed:",
       error instanceof Error ? error.message : "Unknown error",
     );

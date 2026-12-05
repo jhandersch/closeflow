@@ -4,6 +4,7 @@ import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { recordAdminReadEvent } from "@/lib/security/adminEvents";
+import { safeLog } from "@/lib/security/safeLog";
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
         aiUsage30dRes.error,
     ].filter((queryError) => queryError !== null);
     if (queryErrors.length > 0) {
-        console.error("ADMIN OVERVIEW QUERY ERROR:", queryErrors);
+        safeLog.error("ADMIN OVERVIEW QUERY ERROR:", queryErrors);
         return NextResponse.json(
             { error: "Could not load admin overview" },
             { status: 503 },

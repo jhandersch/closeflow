@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
   const { supabase, user, error } = await getRouteUser(request);
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false })
     .limit(limit);
   if (queryError) {
-    console.error("AUDIT LOG LOAD ERROR:", queryError.message);
+    safeLog.error("AUDIT LOG LOAD ERROR:", queryError.message);
     return NextResponse.json({ error: "Audit log could not be loaded." }, { status: 500 });
   }
   return NextResponse.json({ items: data || [] });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { getRequestAal, getRouteUser } from "@/lib/supabase/route";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const runtime = "nodejs";
 
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
   ]);
 
   if (membershipError) {
-    console.error("SECURITY STATUS MEMBERSHIP ERROR:", membershipError.message);
+    safeLog.error("SECURITY STATUS MEMBERSHIP ERROR:", membershipError.message);
     return NextResponse.json(
       { error: "Could not determine account security requirements." },
       { status: 503, headers: { "Cache-Control": "private, no-store" } },
@@ -61,7 +62,7 @@ export async function GET(request: Request) {
 
   const { data: factorsData, error: factorsError } = await mfaApi.listFactors();
   if (factorsError || !factorsData) {
-    console.error("SECURITY STATUS MFA ERROR:", factorsError?.message);
+    safeLog.error("SECURITY STATUS MFA ERROR:", factorsError?.message);
     return NextResponse.json(
       { error: "Could not determine MFA enrollment status." },
       { status: 503, headers: { "Cache-Control": "private, no-store" } },

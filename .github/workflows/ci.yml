@@ -93,6 +93,7 @@ jobs:
           npm run test:api-auth-surface-contract
           npm run test:monitoring-error-contract
           npm run test:log-redaction
+          npm run test:security-console-contract
           npm run test:integration-abuse-contract
           npm run test:remaining-mutation-abuse-contract
           npm run test:activity-abuse-contract

@@ -9,6 +9,7 @@ import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { enforceLeadCapacityLimit } from "@/lib/usageLimits";
 import { getUserFacingErrorMessage } from "@/lib/errorRecovery";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 type RouteSupabase = Awaited<ReturnType<typeof getRouteUser>>["supabase"];
 type CustomerLead = {
   id: string;
@@ -129,7 +130,7 @@ export async function GET(req: Request) {
     }
     return NextResponse.json(data);
   } catch (error) {
-    console.error("GET LEADS ERROR:", error);
+    safeLog.error("GET LEADS ERROR:", error);
     return NextResponse.json(
       {
         error: "Internal Server Error",
@@ -218,7 +219,7 @@ export async function POST(req: Request) {
       },
     );
     if (creationError) {
-      console.error("CREATE LEAD RPC ERROR:", creationError);
+      safeLog.error("CREATE LEAD RPC ERROR:", creationError);
       return NextResponse.json(
         {
           error: getUserFacingErrorMessage(creationError),
@@ -279,7 +280,7 @@ export async function POST(req: Request) {
         is_vip: data.is_vip,
       });
       if (customerSyncError) {
-        console.error("SYNC NEW CUSTOMER RECORD ERROR:", customerSyncError);
+        safeLog.error("SYNC NEW CUSTOMER RECORD ERROR:", customerSyncError);
         await supabase.from("leads").delete().eq("id", data.id).eq("workspace_id", workspace.id);
         return NextResponse.json(
           { error: "Lead could not be saved. Please try again." },
@@ -290,11 +291,11 @@ export async function POST(req: Request) {
     try {
       await runWorkflowAutomations(supabase, user.id, workspace.id, data, "lead.created");
     } catch (workflowError) {
-      console.error("Workflow automation failed:", workflowError);
+      safeLog.error("Workflow automation failed:", workflowError);
     }
     return NextResponse.json(data);
   } catch (error) {
-    console.error("POST CRASH:", error);
+    safeLog.error("POST CRASH:", error);
     return NextResponse.json(
       {
         error: "Internal Server Error",
@@ -370,7 +371,7 @@ export async function PUT(req: Request) {
       .is("deleted_at", null)
       .single();
     if (oldLeadError) {
-      console.error("GET OLD LEAD ERROR:", oldLeadError);
+      safeLog.error("GET OLD LEAD ERROR:", oldLeadError);
       return NextResponse.json(
         {
           error: getUserFacingErrorMessage(oldLeadError),
@@ -425,7 +426,7 @@ export async function PUT(req: Request) {
       );
     }
     if (error) {
-      console.error("UPDATE LEAD ERROR:", error);
+      safeLog.error("UPDATE LEAD ERROR:", error);
       return NextResponse.json(
         {
           error: getUserFacingErrorMessage(error),
@@ -452,7 +453,7 @@ export async function PUT(req: Request) {
           data: { personal_deal_costs: personalDealCosts },
         });
         if (costCleanupError) {
-          console.error("DEAL COST CLEANUP ERROR:", costCleanupError);
+          safeLog.error("DEAL COST CLEANUP ERROR:", costCleanupError);
           warning =
             "The deal moved successfully, but its saved costs could not be cleared.";
         }
@@ -480,7 +481,7 @@ export async function PUT(req: Request) {
           workflowEventForStatus(updates.status),
         );
       } catch (error) {
-        console.error("Lead automation failed:", error);
+        safeLog.error("Lead automation failed:", error);
       }
     }
     /*
@@ -509,7 +510,7 @@ export async function PUT(req: Request) {
           },
         });
       if (activityError) {
-        console.error("CREATE STATUS ACTIVITY ERROR:", activityError);
+        safeLog.error("CREATE STATUS ACTIVITY ERROR:", activityError);
       }
     }
     /*
@@ -568,7 +569,7 @@ export async function PUT(req: Request) {
           },
         });
       if (activityError) {
-        console.error("CREATE UPDATE ACTIVITY ERROR:", activityError);
+        safeLog.error("CREATE UPDATE ACTIVITY ERROR:", activityError);
       }
     }
     const { data: currentLead, error: currentLeadError } = await supabase
@@ -579,13 +580,13 @@ export async function PUT(req: Request) {
       .is("deleted_at", null)
       .single();
     if (currentLeadError || !currentLead) {
-      console.error("LOAD UPDATED LEAD ERROR:", currentLeadError);
+      safeLog.error("LOAD UPDATED LEAD ERROR:", currentLeadError);
       return NextResponse.json(data);
     }
     if (currentLead.status === "won" || currentLead.status === "lost") {
       const customerSyncError = await syncCustomerRecord(supabase, workspace.id, currentLead);
       if (customerSyncError) {
-        console.error("SYNC CUSTOMER RECORD ERROR:", customerSyncError);
+        safeLog.error("SYNC CUSTOMER RECORD ERROR:", customerSyncError);
         return NextResponse.json(
           { error: "Lead saved, but the customer record could not be synchronized. Please try again." },
           { status: 500 },
@@ -598,7 +599,7 @@ export async function PUT(req: Request) {
         .eq("lead_id", currentLead.id)
         .eq("workspace_id", workspace.id);
       if (customerDeleteError) {
-        console.error("REMOVE REOPENED CUSTOMER RECORD ERROR:", customerDeleteError);
+        safeLog.error("REMOVE REOPENED CUSTOMER RECORD ERROR:", customerDeleteError);
         return NextResponse.json(
           { error: "Lead saved, but its customer record could not be updated. Please try again." },
           { status: 500 },
@@ -609,7 +610,7 @@ export async function PUT(req: Request) {
       warning ? { ...currentLead, warning } : currentLead,
     );
   } catch (error) {
-    console.error("PUT CRASH FULL:", error);
+    safeLog.error("PUT CRASH FULL:", error);
     return NextResponse.json(
       {
         error: getUserFacingErrorMessage(error),
@@ -667,7 +668,7 @@ export async function DELETE(req: Request) {
       .is("deleted_at", null)
       .maybeSingle();
     if (leadError) {
-      console.error("GET LEAD BEFORE DELETE ERROR:", leadError);
+      safeLog.error("GET LEAD BEFORE DELETE ERROR:", leadError);
       return NextResponse.json({ error: getUserFacingErrorMessage(leadError) }, { status: 500 });
     }
     if (!leadToDelete) {
@@ -687,7 +688,7 @@ export async function DELETE(req: Request) {
       .select("id")
       .maybeSingle();
     if (error) {
-      console.error("DELETE LEAD ERROR:", error);
+      safeLog.error("DELETE LEAD ERROR:", error);
       return NextResponse.json({ error: getUserFacingErrorMessage(error) }, { status: 500 });
     }
     if (!data) {
@@ -726,13 +727,13 @@ export async function DELETE(req: Request) {
       },
     });
     if (activityError) {
-      console.error("CREATE DELETE ACTIVITY ERROR:", activityError);
+      safeLog.error("CREATE DELETE ACTIVITY ERROR:", activityError);
     }
     return NextResponse.json({
       success: true,
     });
   } catch (error) {
-    console.error("DELETE CRASH:", error);
+    safeLog.error("DELETE CRASH:", error);
     return NextResponse.json(
       {
         error: "Internal Server Error",
@@ -807,7 +808,7 @@ export async function PATCH(req: Request) {
       .select()
       .maybeSingle();
     if (error) {
-      console.error("RESTORE LEAD ERROR:", error);
+      safeLog.error("RESTORE LEAD ERROR:", error);
       return NextResponse.json({ error: getUserFacingErrorMessage(error) }, { status: 500 });
     }
     if (!data) {
@@ -844,11 +845,11 @@ export async function PATCH(req: Request) {
       },
     });
     if (activityError) {
-      console.error("CREATE RESTORE ACTIVITY ERROR:", activityError);
+      safeLog.error("CREATE RESTORE ACTIVITY ERROR:", activityError);
     }
     return NextResponse.json(data);
   } catch (error) {
-    console.error("RESTORE LEAD CRASH:", error);
+    safeLog.error("RESTORE LEAD CRASH:", error);
     return NextResponse.json(
       {
         error: getUserFacingErrorMessage(error),

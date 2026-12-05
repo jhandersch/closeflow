@@ -8,6 +8,7 @@ import { formatPersonalDealCostsForLead } from "@/lib/personalDealCosts";
 import { normalizeLanguage } from "@/lib/i18n";
 import { aiTerminologyRules } from "@/lib/aiLanguage";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 const MAX_MESSAGE_LENGTH = 12_000;
 const ALLOWED_MODES = new Set([
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
                 .eq("workspace_id", workspace.id)
                 .maybeSingle();
             if (leadError) {
-                console.error("AI chat lead authorization failed:", leadError.message);
+                safeLog.error("AI chat lead authorization failed:", leadError.message);
                 return NextResponse.json({ error: "Could not verify lead access." }, { status: 503 });
             }
             if (!lead) {

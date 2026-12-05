@@ -7,6 +7,7 @@ import { LogoMark } from "@/components/Logo";
 import { supabase } from "@/lib/supabase/client";
 import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { sanitizeNextPath } from "@/lib/safeRedirect";
+import { safeLog } from "@/lib/security/safeLog";
 
 type Factor = { id: string; status: string; factor_type?: string };
 type MfaApi = {
@@ -118,7 +119,7 @@ export default function MfaSetupPage() {
     }
     setStep("enroll");
     } catch (loadError) {
-      console.error("MFA SETUP STATUS ERROR:", loadError);
+      safeLog.error("MFA SETUP STATUS ERROR:", loadError);
       setError("We could not load your MFA setup. Retry or sign out.");
       setStep("error");
     }
@@ -149,7 +150,7 @@ export default function MfaSetupPage() {
       setFactorId(data.id);
       setQrCode(data.totp?.qr_code || null);
     } catch (enrollFailure) {
-      console.error("MFA ENROLLMENT ERROR:", enrollFailure);
+      safeLog.error("MFA ENROLLMENT ERROR:", enrollFailure);
       setError("Could not start MFA enrollment. Retry the request.");
     } finally {
       setBusy(false);
@@ -213,7 +214,7 @@ export default function MfaSetupPage() {
     setBusy(false);
     router.replace(nextPath);
     } catch (verificationFailure) {
-      console.error("MFA VERIFICATION ERROR:", verificationFailure);
+      safeLog.error("MFA VERIFICATION ERROR:", verificationFailure);
       setBusy(false);
       setError("MFA verification failed. Check your connection and try again.");
     }
@@ -247,7 +248,7 @@ export default function MfaSetupPage() {
     await signOutWithAudit({ scope: "local" });
     router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
     } catch (recoveryFailure) {
-      console.error("MFA RECOVERY ERROR:", recoveryFailure);
+      safeLog.error("MFA RECOVERY ERROR:", recoveryFailure);
       setBusy(false);
       setError("Recovery could not be completed. If the code was accepted, it may have been consumed; use another unused code or contact support.");
     }

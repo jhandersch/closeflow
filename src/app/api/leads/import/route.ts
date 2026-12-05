@@ -6,6 +6,7 @@ import { getLeadCapacitySnapshot } from "@/lib/usageLimits";
 import { parseCsvDocument } from "@/lib/csv";
 import { readJsonObject } from "@/lib/requestValidation";
 import { MAX_CSV_IMPORT_BYTES } from "@/lib/inputLimits";
+import { safeLog } from "@/lib/security/safeLog";
 type ImportIssue = {
     row: number;
     reason: string;
@@ -176,7 +177,7 @@ async function importLeads(request: Request) {
             pageError = legacyPage.error;
         }
         if (pageError) {
-            console.error("LEAD IMPORT EXISTING LEADS LOAD ERROR:", pageError.message);
+            safeLog.error("LEAD IMPORT EXISTING LEADS LOAD ERROR:", pageError.message);
             return NextResponse.json({ error: "Could not prepare lead import." }, { status: 500 });
         }
         existingLeads.push(...(pageData || []));

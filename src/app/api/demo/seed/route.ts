@@ -4,6 +4,7 @@ import { denyReadOnlyWrite, getRouteUser, loadWorkspaceForUser } from "@/lib/sup
 import { enforceLeadCapacityLimit } from "@/lib/usageLimits";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 type DemoLeadSeed = {
     name: string;
     company: string;
@@ -129,7 +130,7 @@ export async function POST(request: Request) {
     const language = normalizeLanguage(body.language ?? profile?.language ?? user.user_metadata?.language);
     const localizedDemoLeads = language === "de" ? germanDemoLeads : demoLeads;
     const demoError = (detail: unknown, status = 500) => {
-        console.error("Demo seed failed", detail);
+        safeLog.error("Demo seed failed", detail);
         return NextResponse.json({ error: translateText("Could not load demo data.", language) }, { status });
     };
     const warnings: string[] = [];

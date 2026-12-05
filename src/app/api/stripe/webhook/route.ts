@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { safeLog } from "@/lib/security/safeLog";
 
 const resolvePlanFromPrice = (
     priceId: string | null | undefined,
@@ -164,7 +165,7 @@ export async function POST(request: Request) {
                 resolvePlanFromPrice(priceId);
 
             if (plan === "free" && priceId) {
-                console.warn(
+                safeLog.warn(
                     `Unknown Stripe price received: ${priceId}`,
                 );
             }
@@ -228,7 +229,7 @@ export async function POST(request: Request) {
             const invoice =
                 event.data.object as Stripe.Invoice;
 
-            console.warn(
+            safeLog.warn(
                 "Stripe invoice payment failed:",
                 invoice.id,
             );
@@ -238,7 +239,7 @@ export async function POST(request: Request) {
             received: true,
         });
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Stripe webhook processing error:",
             error,
         );

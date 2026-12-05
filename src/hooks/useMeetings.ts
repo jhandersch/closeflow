@@ -2,6 +2,7 @@ import { translateText } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Meeting } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 export function useMeetings(leadId: string) {
     const [meetings, setMeetings] = useState<Meeting[]>([]);
     const [loading, setLoading] = useState(true);
@@ -20,7 +21,7 @@ export function useMeetings(leadId: string) {
             ascending: false
         });
         if (error) {
-            console.error(error);
+            safeLog.error(error);
             setMeetings([]);
         }
         else {

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import AuthGuard from "@/components/AuthGuard";
 import { supabase } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
+import { safeLog } from "@/lib/security/safeLog";
 
 type PersonalDealCost = { lead_id: string; name: string; amount: string };
 type CostLead = { id: string; name: string; company?: string | null; status: string };
@@ -80,7 +81,7 @@ export default function CostsPage() {
               data: { personal_deal_costs: savedCosts },
             });
             if (cleanupError) {
-              console.error("Could not clear costs for finalized leads:", cleanupError);
+              safeLog.error("Could not clear costs for finalized leads:", cleanupError);
             }
           }
 
@@ -102,7 +103,7 @@ export default function CostsPage() {
           );
         }
       } catch (error) {
-        console.error("Could not load leads for deal costs:", error);
+        safeLog.error("Could not load leads for deal costs:", error);
       } finally {
         if (active) setLoading(false);
       }

@@ -49,6 +49,7 @@
     "test:api-auth-surface-contract": "node --test tests/api-auth-surface-contract.test.mjs",
     "test:monitoring-error-contract": "node --test tests/monitoring-error-contract.test.mjs",
     "test:log-redaction": "node --experimental-strip-types --test-isolation=none --test tests/log-redaction.test.mjs",
+    "test:security-console-contract": "node --experimental-strip-types --test-isolation=none --test tests/security-console-contract.test.mjs",
     "test:integration-abuse-contract": "node --test tests/integration-abuse-contract.test.mjs",
     "test:remaining-mutation-abuse-contract": "node --test tests/remaining-mutation-abuse-contract.test.mjs",
     "test:activity-abuse-contract": "node --test tests/activity-abuse-contract.test.mjs",

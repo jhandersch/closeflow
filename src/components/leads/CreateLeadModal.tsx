@@ -4,6 +4,7 @@ import { translateText } from "@/lib/i18n";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import type { LeadSource, LeadStatus, LeadSortBy } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 type CreateLeadModalProps = {
     open: boolean;
     onClose: () => void;
@@ -105,7 +106,7 @@ export default function CreateLeadModal({ open, onClose, onCreated, }: CreateLea
             onClose();
         }
         catch (error) {
-            console.error(error);
+            safeLog.error(error);
             setError(error instanceof Error
                 ? error.message
                 : ("Something went wrong"));

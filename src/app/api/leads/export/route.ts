@@ -6,6 +6,7 @@ import { formatCsvTimestamp, getExcelDateCell, getExportDateKey, resolveExportTi
 import { escapeCsvCell } from "@/lib/csv";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 type ExportLead = {
   name: string | null;
@@ -144,7 +145,7 @@ export async function GET(request: Request) {
       });
 
     if (fallback.error) {
-      console.error("LEAD EXPORT FALLBACK LOAD ERROR:", fallback.error.message);
+      safeLog.error("LEAD EXPORT FALLBACK LOAD ERROR:", fallback.error.message);
       return NextResponse.json(
         { error: "Could not export leads." },
         { status: 500 }
@@ -156,7 +157,7 @@ export async function GET(request: Request) {
   }
 
   if (queryError) {
-    console.error("LEAD EXPORT LOAD ERROR:", queryError.message);
+    safeLog.error("LEAD EXPORT LOAD ERROR:", queryError.message);
     return NextResponse.json(
     { error: "Could not export leads." },
       { status: 500 }

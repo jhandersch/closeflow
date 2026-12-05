@@ -8,6 +8,7 @@ import {
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 type Plan = "pro" | "business" | "free";
 
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
     );
 
     if (workspaceError) {
-        console.error("STRIPE PLAN CHANGE WORKSPACE LOAD ERROR:", workspaceError.message);
+        safeLog.error("STRIPE PLAN CHANGE WORKSPACE LOAD ERROR:", workspaceError.message);
         return NextResponse.json(
             { error: "Could not change billing plan." },
             { status: 500 },
@@ -141,7 +142,7 @@ export async function POST(request: Request) {
         .maybeSingle();
 
     if (subscriptionError) {
-        console.error("STRIPE SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
+        safeLog.error("STRIPE SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
         return NextResponse.json(
             {
                 error:
@@ -296,7 +297,7 @@ export async function POST(request: Request) {
                 updatedSubscription.status,
         });
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Stripe plan change error:",
             error,
         );

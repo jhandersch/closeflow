@@ -5,6 +5,7 @@ import { getIntlLocale, translateText  } from "@/lib/i18n";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useMeetings } from "@/hooks/useMeetings";
+import { safeLog } from "@/lib/security/safeLog";
 
 type Props = {
     leadId: string;
@@ -143,7 +144,7 @@ export default function LeadMeetings({
 
             toast.success(translateText("Meeting created"));
         } catch (error) {
-            console.error(error);
+            safeLog.error(error);
             toast.error(translateText("Could not create meeting"));
         }
     }
