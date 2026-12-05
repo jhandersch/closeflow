@@ -44,6 +44,12 @@ Die Auth-geschützte Fehler-Monitoringroute begrenzt Lesen und Schreiben und val
 
 In 14 ausgewählten AI-/Webhook-API-Fehlerpfaden werden rohe Exceptionobjekte nicht mehr per `console.error` in Runtime-Logs geschrieben. Redactionstests bestehen 4/4, Error-Monitoring-Contract 1/1, AI-Routencontract 10/10, TypeScript und gezieltes ESLint bestanden. Das ist keine Vollständigkeitsgarantie: weitere Server-/Client-Logs, direkte Providerlogs und Vercel-/Supabase-Log-Sinks erfordern noch systematischen Review; Performance-/Tracing-Monitoring ist nicht ergänzt. 07.10/07.13 bleiben **Teilweise**.
 
+## Alarmierung bei kritischen Sicherheitsereignissen – 2026-12-05
+
+Der bestehende tägliche Cron für Fehler-Spikes liest jetzt zusätzlich ausschließlich `event_type` und `created_at` aus `security_events`. Allowlisted high-signal Events sind `mfa.recovery.factor_reset_failed` und `api.rate_limit.burst_detected`; der Helper zählt nur diese beiden Eventtypen. Die Operator-Mail enthält aggregierte Counts und einen Monitoring-Link, keine Actor-IDs, Details, Meldungen oder IPs. Wenn die Empfängeradresse fehlt oder der Versand fehlschlägt, antwortet der Cron mit 503, damit der Lauf als fehlgeschlagen sichtbar wird. Alerting-/Route-Contract besteht 5/5, Cron-Auth-Contract 1/1, TypeScript und ESLint bestanden.
+
+Nicht bewiesen sind die konfigurierte Empfängeradresse, Resend-Zustellung, Wiederholung nach Fehlschlag und Monitoring des fehlgeschlagenen Cron-Laufs. Die Schedule ist täglich, nicht near-real-time; fehlgeschlagene Logins, Rollen- und Secretänderungen sind nicht in diesem Alarm enthalten. Der Burst-Event entsteht erst nach Rollout der ausstehenden Rate-Limit-Migration. 07.11 bleibt **Teilweise**.
+
 ## Redaction von Providerfehlern – 2026-12-05
 
 `src/lib/email.ts` gab die vollständige Resend-Fehlerantwort für Workspace-Einladungen aus und warf anschließend deren Providertext weiter. Alle drei E-Mail-Pfade protokollieren jetzt nur noch feste Eventlabels und ersetzen rohe Fehler mit einer generischen Exception, auch wenn der SDK-Aufruf selbst rejected wird. Die Workspace-Invite-Route protokolliert Mail-/Cleanup-Fehlerobjekte ebenfalls nicht mehr. `security-error-contract` besteht lokal 2/2 mit `node --test-isolation=none --test ...` (der Windows-Runner-Aufruf ohne `--test-isolation=none` scheitert in der Sandbox an `spawn EPERM`); `npx tsc --noEmit` und gezieltes ESLint für geänderte Dateien bestanden. Weitere Konsolenpfade, Client-Stack/User-Agent-Details und Providerlogs bleiben im Scope; 07.13 bleibt **Teilweise**.

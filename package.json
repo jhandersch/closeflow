@@ -16,7 +16,7 @@
     "test:workspace-file-policy": "node --experimental-strip-types --test tests/workspace-file-policy.test.mjs",
     "test:public-crawler-policy": "node --experimental-strip-types --test-isolation=none --test tests/public-crawler-policy.test.mjs",
     "test:profile-avatar": "node --experimental-strip-types --test tests/profile-avatar.test.mjs",
-    "test:alerting": "node --experimental-strip-types --test tests/alerting.test.mjs",
+    "test:alerting": "node --experimental-strip-types --test-isolation=none --test tests/alerting.test.mjs tests/security-alert-contract.test.mjs",
     "test:csrf": "node --experimental-strip-types --test tests/csrf.test.mjs tests/safe-redirect.test.mjs tests/csp.test.mjs",
     "test:hcaptcha-auth-contract": "node --test tests/hcaptcha-auth-contract.test.mjs",
     "test:integrations": "node --experimental-strip-types --test tests/integrations.test.mjs",
