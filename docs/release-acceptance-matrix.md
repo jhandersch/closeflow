@@ -18,6 +18,11 @@
 
 Use this matrix for final production release decisions.
 
+## Update 2026-12-05 — aktuelle automatisierte PR-Prüfung
+
+- PR-Head `00e3dc72cf6cb9e7f565fbae8f75746c6cbf072d`: [CI #100](https://github.com/jhandersch/closeflow/actions/runs/47540758130), [CodeQL #108](https://github.com/jhandersch/closeflow/actions/runs/47540758187), Snyk und Vercel erfolgreich. CI umfasste Production-Mode-Build, TypeScript, Tenancy-Guard, vollständige Unit-/Security-Tests, Dependency-Audit, Lizenzcheck, SBOM, Crawler-Smoke und passiven ZAP.
+- Das bestätigt die automatisierte Prüfung dieses PR-Commits (12.02). Es ist kein finales Releaseartefakt, keine namentliche Freigabe und kein Produktions-, authentifizierter Tenant-Negativ- oder unabhängiger Pentest-Nachweis. Status bleibt **NO-GO**.
+
 ## Update 2026-12-04 — SBOM-Abdeckung
 
 - [CI 47423788348](https://github.com/jhandersch/closeflow/actions/runs/47423788348) und [CodeQL 47423788199](https://github.com/jhandersch/closeflow/actions/runs/47423788199) bestanden; Snyk und Vercel sind erfolgreich. Getrennte CycloneDX-SBOMs für vollständigen Build-Baum und Production-Runtime wurden remote erzeugt, jeweils 90 Tage archiviert. Lokaler npm-11.20.0-Vergleich: 435 gegenüber 81 Komponenten; Workflow-Contract 7/7.

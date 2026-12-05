@@ -70,3 +70,32 @@ test('governance runbook defines recurring reviews and preserves real-world rele
     assert.match(row, /\| Teilweise \|/);
   }
 });
+
+test('incident plan covers severity, targeted containment, evidence and communication', async () => {
+  const plan = await read('docs/incident-plan.md');
+  const exercise = await read('docs/incident-exercise-template.md');
+
+  for (const phrase of [
+    'Vertraulichkeit/Integrität/Verfügbarkeit',
+    'betroffene Systeme/Tenants',
+    'gezielt sperren/widerrufen',
+    'Cron und Stripe-Webhook',
+    'SHA-256',
+    'UTC',
+    'Statusmeldung an einen betroffenen Workspace-Kunden',
+    'keine echte Kundennachricht',
+  ]) {
+    assert.ok(`${plan}\n${exercise}`.includes(phrase), `incident materials must include ${phrase}`);
+  }
+  assert.match(exercise, /Nur Übung, keine Live-Aktion/);
+  assert.match(exercise, /Vorlage allein ist kein Übungsnachweis/);
+});
+
+test('current CI security automation is evidenced without closing unrelated release gates', async () => {
+  const register = await read('docs/security-control-register.md');
+  const row = register.split('\n').find((line) => line.startsWith('| 12.02 |'));
+  assert.ok(row, 'register must include 12.02');
+  assert.match(row, /\| Erfüllt \|/);
+  assert.match(row, /CI #100/);
+  assert.match(row, /nicht Produktions-\/Tenant-Negativtests oder unabhängigen Pentest/);
+});

@@ -10,6 +10,7 @@ Alles, was bewusst auf später verschoben ist. Solange diese Punkte offen sind, 
 - [ ] Rechtsgrundlage, Zweck, Rollen und Speicherfristen je Verarbeitung festlegen; Löschkonzept inkl. Providerkopien, Storage und Backupablauf freigeben. Für `audit_logs` sind 12 Monate technisch vorbereitet.
 - [ ] DSFA-Screening je Verarbeitung durchführen und dokumentieren; bei Erforderlichkeit DSFA und gegebenenfalls vorherige Konsultation vor Verarbeitung abschließen. DSB-Anwendbarkeit prüfen.
 - [ ] Datenschutzkontakt, Incident-Verantwortliche/Vertretung und Kundenkontaktweg festlegen; den risikobasierten Meldeablauf in `incident-plan.md` üben.
+- [ ] Synthetisches Incident-Response-Tabletop nach `incident-exercise-template.md` durchführen; Zeitlinie, Entscheidungszeiten, Findings, Owner und Retests erfassen.
 - [ ] AVV, Subprocessor und Drittlandtransfer je tatsächlich genutztem Anbieter und Zweck prüfen, abschließen und Nachweise ablegen.
 - [ ] Datenschutzerklärung mit echten Betreiberangaben, tatsächlichen Empfängern/Transfers, Rechtsgrundlagen und Fristen fachlich/rechtlich prüfen. Musterwerte in `src/app/datenschutz/page.tsx` bleiben Go-live-Blocker.
 - [ ] Verfahren für Betroffenenanfragen inkl. sicherem Tracker, Fristenkontrolle, vollständiger Datenquellensuche, Antwortvorlage und dokumentierter Zuständigkeit freigeben und testen.
