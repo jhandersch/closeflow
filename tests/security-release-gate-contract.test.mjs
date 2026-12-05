@@ -19,6 +19,13 @@ test('release acceptance stays NO-GO while checklist controls remain open', asyn
   assert.equal(controlRows.length, 182, 'the register must account for every checklist control');
   const unresolved = controlRows.filter((line) => /\| (?:Offen|Ungeprüft) \|/.test(line));
   assert.ok(unresolved.length > 0, 'external and operational gaps must not disappear from the register');
+  for (const id of ['06.04', '06.16']) {
+    const row = controlRows.find((line) => line.startsWith(`| ${id} |`));
+    assert.ok(row, `the register must retain control ${id}`);
+    assert.match(row, /\| Offen \|/, `${id} must remain open until reviews and production approval are enforced`);
+  }
+  assert.match(register, /required_approving_review_count: `?0/);
+  assert.match(register, /bypass_mode: `?always/);
 
   assert.match(plan, /Release bleibt \*\*NO-GO\*\*/);
   assert.match(matrix, /Aktuelle Freigabe/);

@@ -1,5 +1,11 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Release-Gate-Vertrag — 2026-12-05
+
+`test:security-release-gate-contract` prüft jetzt, dass das Kontrollregister genau 182 nummerierte Einträge enthält und die Release-Dokumente bei offenen/ungeprüften Punkten weiterhin **NO-GO** ausweisen. CI #104, CodeQL #112, Snyk und Vercel bestanden auf `1d4d41413ad670e7d4c18e5804120bfce9230b95`; lokal bestanden Release-Gate (1/1), API-Versionierung (1/1) sowie Datenschutz-/Governance-/Incident-Verträge (6/6). Der neue Test validiert die Dokumentationsfreigabe; er ersetzt keine reale oder unabhängige Abnahme.
+
+Registerstand nach dem API-Versionierungsabgleich: **1 erfüllt, 156 teilweise, 24 offen, 1 N/A**. Release bleibt **NO-GO**. Auf Nutzerbestätigung wurde im aktiven GitHub-Ruleset „Protect main“ PR-Pflicht für `main` aktiviert. Reload und anschließende Ruleset-API-Abfrage bestätigen die Regel. Mindestanzahl Reviews bleibt 0, CI/CodeQL-Checks und Admin-Bypass `always` wurden nicht verändert; dadurch ist noch keine unabhängige Code- oder Produktionsfreigabe erzwungen.
+
 ## Zentrale Logquellen – 2026-12-05
 
 Read-only-Abfrage der Supabase Unified Logs zeigt die Quellen `auth_logs`, `edge_logs` und `postgres_logs` im selben Supabase-Logstream. Die Anfrage lieferte nur `distinct source`; keine Logzeilen mit möglichen Nutzerdaten wurden abgerufen. Für Vercel `closeflow` ist kein Log Drain eingerichtet. Eine aggregierte Abfrage der letzten 45 Minuten nach Loglevel ergab keine Produktions-Runtime-Einträge; diese Stichprobe belegt weder Vollständigkeit noch Verfügbarkeit. Der Connector weist darauf hin, dass Hobby Runtime Logs nur eine Stunde aufbewahrt.

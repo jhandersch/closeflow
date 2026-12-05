@@ -3,6 +3,7 @@
 ## Aktuelle Freigabe — 2026-12-05
 
 - Bewerteter PR-Head: `59fcf5d18fb2ce1e61fed414e69a0cfacf383780` auf Draft-PR [#19](https://github.com/jhandersch/closeflow/pull/19). CI [#103](https://github.com/jhandersch/closeflow/actions/runs/47542949908) und CodeQL [#111](https://github.com/jhandersch/closeflow/actions/runs/47542949885) sind erfolgreich; Snyk und Vercel melden für denselben Commit Erfolg. Der Lauf umfasst Build, Typecheck, Tenancy-Guard, Unit-/Security-Tests, Audit/Lizenzen, SBOM, Crawler-Smoke und passiven ZAP.
+- GitHub-Ruleset „Protect main“ wurde am 2026-12-05 per UI geändert und nach Reload/API-Read bestätigt: Pull Request erforderlich; erforderliche Reviews `0`; CI und CodeQL unverändert als Statuschecks; Admin-Bypass `always` unverändert. Dies erzwingt den PR-Weg, aber weder ein Review noch unabhängige Freigabe. Vercel-Promotion-Gate und strikter aktueller Branchstand bleiben unbelegt.
 - Diese Ergebnisse belegen den geprüften Branch-Commit, nicht die Produktionsabnahme. Das 182-Punkte-Register enthält weiterhin offene und teilweise erfüllte Kontrollen. Branch-/Review-/Promotion-Schutz, noch nicht angewandte Sicherheitsmigrationen, Produktions-/Provider-Negativtests, Datenschutz-/Vertragsnachweise, unabhängiger Pentest, vollständiger Restore und namentliche Freigaben sind nicht geschlossen.
 - **Releaseentscheidung: NO-GO.** PR bleibt Draft; keine Produktionsmigration, Promotion oder Veröffentlichung durch diesen Auditstand.
 
