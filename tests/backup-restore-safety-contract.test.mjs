@@ -3,9 +3,11 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 
 test("backup and restore scripts keep destructive operations guarded", async () => {
-  const [backup, protection, verify, fresh, publicRestore] = await Promise.all([
+  const [backup, protection, accessPolicy, protectCommand, verify, fresh, publicRestore] = await Promise.all([
     readFile(new URL("../scripts/backup-supabase.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/backup-storage-protection.ps1", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/backup-access-policy.ps1", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/protect-backup-directory.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/verify-supabase-backup.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/restore-supabase-fresh.ps1", import.meta.url), "utf8"),
     readFile(new URL("../scripts/restore-supabase-public.ps1", import.meta.url), "utf8"),
@@ -14,9 +16,15 @@ test("backup and restore scripts keep destructive operations guarded", async () 
   assert.match(backup, /SHA256SUMS\.txt/);
   assert.match(backup, /Storage enthaelt/);
   assert.match(backup, /Assert-BackupVolumeEncrypted/);
+  assert.match(backup, /Protect-BackupDirectoryAcl/);
   assert.match(protection, /Get-BitLockerVolume/);
   assert.match(protection, /VolumeStatus -ne 'FullyEncrypted'/);
   assert.match(protection, /ProtectionStatus -ne 'On'/);
+  assert.match(accessPolicy, /SetAccessRuleProtection\(\$true, \$false\)/);
+  assert.match(accessPolicy, /S-1-5-18/);
+  assert.match(accessPolicy, /S-1-5-32-544/);
+  assert.match(protectCommand, /Protect-BackupDirectoryAcl/);
+  assert.match(protectCommand, /SHA256SUMS\.txt/);
   assert.match(verify, /Get-FileHash.*SHA256/);
   assert.match(fresh, /verify-supabase-backup\.ps1/);
   assert.match(publicRestore, /verify-supabase-backup\.ps1/);
