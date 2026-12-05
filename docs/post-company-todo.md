@@ -6,10 +6,13 @@ Alles, was bewusst auf später verschoben ist. Solange diese Punkte offen sind, 
 - [ ] Firma gründen, Rechtsform und Verantwortliche festlegen
 - [ ] Impressum, Datenschutzerklärung, AGB mit finalen Firmendaten
 - [ ] Auftragsverarbeitungsverträge (AVV) mit Supabase, Vercel, Resend, Stripe, Google, Microsoft/Azure; Drittlandtransfers prüfen
-- [ ] Verarbeitungsverzeichnis und TOM-Dokument (Grundlage: `security-policy.md`, `compliance-mapping.md`)
-- [ ] Löschkonzept und Aufbewahrungsfristen (inkl. Backups); für `audit_logs` sind 12 Monate beschlossen und die technische Umsetzung vorbereitet.
-- [ ] Prüfung, ob DSFA oder Datenschutzbeauftragter nötig ist
-- [ ] Meldekontakt für Datenschutzvorfälle (72 h) im `incident-plan.md` eintragen
+- [ ] Verarbeitungsverzeichnis nach Art. 30 und TOM je tatsächlicher Verarbeitung vervollständigen und fachlich/rechtlich freigeben; [`privacy-operations-draft.md`](./privacy-operations-draft.md) und `security-architecture-inventory.md` sind Arbeitsgrundlagen, keine Freigabe.
+- [ ] Rechtsgrundlage, Zweck, Rollen und Speicherfristen je Verarbeitung festlegen; Löschkonzept inkl. Providerkopien, Storage und Backupablauf freigeben. Für `audit_logs` sind 12 Monate technisch vorbereitet.
+- [ ] DSFA-Screening je Verarbeitung durchführen und dokumentieren; bei Erforderlichkeit DSFA und gegebenenfalls vorherige Konsultation vor Verarbeitung abschließen. DSB-Anwendbarkeit prüfen.
+- [ ] Datenschutzkontakt, Incident-Verantwortliche/Vertretung und Kundenkontaktweg festlegen; den risikobasierten Meldeablauf in `incident-plan.md` üben.
+- [ ] AVV, Subprocessor und Drittlandtransfer je tatsächlich genutztem Anbieter und Zweck prüfen, abschließen und Nachweise ablegen.
+- [ ] Datenschutzerklärung mit echten Betreiberangaben, tatsächlichen Empfängern/Transfers, Rechtsgrundlagen und Fristen fachlich/rechtlich prüfen. Musterwerte in `src/app/datenschutz/page.tsx` bleiben Go-live-Blocker.
+- [ ] Verfahren für Betroffenenanfragen inkl. sicherem Tracker, Fristenkontrolle, vollständiger Datenquellensuche, Antwortvorlage und dokumentierter Zuständigkeit freigeben und testen.
 - [ ] Cookie-/Tracking-Prüfung der Landing Page
 
 ## 2. Konten auf die Firma umstellen
