@@ -39,7 +39,11 @@ test("backup and restore scripts keep destructive operations guarded", async () 
   assert.match(isolatedRestore, /postgres:17/);
   assert.match(isolatedRestore, /host\.docker\.internal/);
   assert.match(isolatedRestore, /mismatched row counts are rejected/);
-  assert.match(isolatedRestore, /matching synthetic backup restores public schema and rows/);
+  assert.match(isolatedRestore, /restore_probe_read/);
+  assert.match(isolatedRestore, /restore_probe_reader/);
+  assert.match(isolatedRestore, /relrowsecurity/);
+  assert.match(isolatedRestore, /Assert-RestoreProbeVisibility/);
+  assert.match(isolatedRestore, /matching synthetic backup restores public schema, rows, RLS, and policy/);
   assert.match(isolatedRestore, /persistent local Supabase stack/);
   assert.equal(
     JSON.parse(packageJson).scripts["test:local-public-restore"],
