@@ -86,6 +86,7 @@ jobs:
           npm run test:audit-log-access-contract
           npm run test:role-audit-coverage
           npm run test:admin-audit-coverage
+          npm run test:rate-limit-detection-contract
           npm run test:cron-auth-contract
           npm run test:export-error-contract
           npm run test:backup-restore-safety-contract

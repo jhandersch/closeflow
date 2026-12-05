@@ -57,6 +57,12 @@ const assertPermissionDenied = async (query) => {
   await client.query("rollback to savepoint expected_permission_denial");
   await client.query("release savepoint expected_permission_denial");
 };
+const assertDatabaseError = async (code, query) => {
+  await client.query("savepoint expected_database_error");
+  await assert.rejects(query(), (error) => error.code === code);
+  await client.query("rollback to savepoint expected_database_error");
+  await client.query("release savepoint expected_database_error");
+};
 
 try {
   await client.connect();
@@ -88,6 +94,10 @@ try {
   ));
   await client.query(await readFile(
     new URL("../supabase/migrations/20261205000905_audit_platform_admin_reads.sql", import.meta.url),
+    "utf8",
+  ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261205001734_audit_rate_limit_thresholds.sql", import.meta.url),
     "utf8",
   ));
 
@@ -408,6 +418,64 @@ try {
       { event_type: "admin.overview.viewed", details: {} },
       { event_type: "admin.users.viewed", details: {} },
     ]);
+  });
+
+  await report("shared rate limiter records one privacy-preserving event when a bucket first exceeds its limit", async () => {
+    await client.query("reset role");
+    await setClaims(null, "service_role", "aal1");
+    await client.query("set local role service_role");
+    const key = `security-test:burst:${randomUUID()}`;
+    const first = await client.query(
+      "select * from public.check_rate_limit($1,1,600)",
+      [key],
+    );
+    assert.equal(first.rows[0].is_allowed, true);
+    const second = await client.query(
+      "select * from public.check_rate_limit($1,1,600)",
+      [key],
+    );
+    assert.equal(second.rows[0].is_allowed, false);
+    const third = await client.query(
+      "select * from public.check_rate_limit($1,1,600)",
+      [key],
+    );
+    assert.equal(third.rows[0].is_allowed, false);
+    const events = await client.query(
+      "select actor_user_id,details from public.security_events where event_type='api.rate_limit.exceeded' and details->>'category'='security-test:burst'",
+    );
+    assert.equal(events.rows.length, 1);
+    assert.equal(events.rows[0].actor_user_id, null);
+    assert.deepEqual(events.rows[0].details, {
+      category: "security-test:burst",
+      limit: 1,
+      window_seconds: 600,
+    });
+    assert.doesNotMatch(JSON.stringify(events.rows[0].details), /private-key|[0-9a-f]{8}-[0-9a-f-]{27,}/i);
+  });
+
+  await report("shared rate limiter rejects client roles and invalid parameter bounds", async () => {
+    await client.query("reset role");
+    await client.query("set local role anon");
+    await assertPermissionDenied(() => client.query(
+      "select * from public.check_rate_limit('security-test:unauthorized',1,60)",
+    ));
+    await client.query("reset role");
+    await client.query("set local role authenticated");
+    await assertPermissionDenied(() => client.query(
+      "select * from public.check_rate_limit('security-test:unauthorized',1,60)",
+    ));
+    await client.query("reset role");
+    await setClaims(null, "service_role", "aal1");
+    await client.query("set local role service_role");
+    await assertDatabaseError("22023", () => client.query(
+      "select * from public.check_rate_limit($1,1,60)", ["x".repeat(257)],
+    ));
+    await assertDatabaseError("22023", () => client.query(
+      "select * from public.check_rate_limit('security-test:invalid-limit',0,60)",
+    ));
+    await assertDatabaseError("22023", () => client.query(
+      "select * from public.check_rate_limit('security-test:invalid-window',1,604801)",
+    ));
   });
 
   await report("Stripe checkout RPC applies newer events atomically and ignores older ones", async () => {
