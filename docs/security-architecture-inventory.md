@@ -15,7 +15,7 @@ Dieses Dokument bearbeitet Teil 1 des [`security-audit-handbook.md`](./security-
 | Komponente | Zweck und Daten | Identität/Berechtigung | Betrieb / Grenze |
 |---|---|---|---|
 | Browser-Frontend | Next.js App Router, React; Dashboard, Landing-/Rechtsseiten, Login, Feedback | Supabase-Session-Cookie; Client-Supabase-Schlüssel ist Publishable/Anon, niemals Service Role | Nutzergerät und Browser sind nicht vertrauenswürdig; die App läuft derzeit im Wartungsmodus laut Betreiberangaben |
-| Next.js-Anwendung / API | UI-Rendering, serverseitige Geschäftslogik, 75 API-Route-Dateien (Stand 2026-11-30); OAuth, KI, Integrationen, Cron, Webhooks | Supabase User-Session oder explizit signierter Dienstaufruf; einzelne eng begrenzte serverseitige Admin-Funktionen nutzen Service Role | Vercel; Next.js 16 mit `src/proxy.ts`; serverseitige Umgebungsvariablen |
+| Next.js-Anwendung / API | UI-Rendering, serverseitige Geschäftslogik, 76 API-Route-Dateien (Inventar aktualisiert 2026-12-05); OAuth, KI, Integrationen, Cron, Webhooks | Supabase User-Session oder explizit signierter Dienstaufruf; einzelne eng begrenzte serverseitige Admin-Funktionen nutzen Service Role | Vercel; Next.js 16 mit `src/proxy.ts`; serverseitige Umgebungsvariablen |
 | Vercel | Hosting, Build/Deployment, Runtime, geplante Cron-Aufrufe | Vercel-Projektzugang; Cron-Aufrufe zusätzlich mit `CRON_SECRET` | Projekt `closeflow`, GitHub-Repository `jhandersch/closeflow`; Projekteinstellung für Function Region zeigt Washington D.C. (`iad1`, USA). Die Region des aktuell laufenden Deployments muss separat bestätigt werden; Firewall und Runtime-Logs sind offen |
 | Supabase Auth | Konten, Session-/JWT-Ausgabe, MFA und Nutzer-Metadaten | Auth-Session; MFA-Funktionen; E-Mail-Bestätigung laut Betreiberangabe aktiviert | Externe Auth-/Datenbankplattform; Auth-E-Mail-Zustellung hängt von nicht im Repo dokumentierter Projektkonfiguration ab |
 | Supabase Auth OAuth-Provider | Social Login über Google und Microsoft Azure | Provider-Identität; genauer Claim-/Scope-Umfang wird im Supabase-Projekt konfiguriert | Öffentliche Supabase-Auth-Einstellungen am 2026-11-06 zeigen `email`, `google` und `azure` aktiv; `/login` bietet Google- und Microsoft-Login an |
@@ -346,7 +346,7 @@ GET           /api/workspaces
 POST          /api/workspaces/update-role
 ```
 
-Diese Liste erfasst Methoden aus Funktionsdeklarationen; Methoden, die Next.js automatisch beantwortet oder außerhalb von Route-Handlern gerendert werden, sind nicht enthalten. Der aktuelle statische Suchbericht mit 75 Route-Dateien und Guard-Indikatoren steht in [`api-route-inventory.md`](./api-route-inventory.md). Auth-Tests decken gemeinsame AI-/Workspace-Verträge und ausgewählte Endpunkte ab, nicht jeden Methodenzweig.
+Diese Liste erfasst Methoden aus Funktionsdeklarationen; Methoden, die Next.js automatisch beantwortet oder außerhalb von Route-Handlern gerendert werden, sind nicht enthalten. Der aktuelle statische Suchbericht mit 76 Route-Dateien und Guard-Indikatoren steht in [`api-route-inventory.md`](./api-route-inventory.md). Auth-Tests decken gemeinsame AI-/Workspace-Verträge und ausgewählte Endpunkte ab, nicht jeden Methodenzweig.
 
 ## 7. Bedrohungsmodell (ARCH-010)
 
@@ -423,7 +423,7 @@ Der Betreiber hat am 2026-11-06 die **Vorbereitung**, nicht die Umstellung oder 
 | ARCH-004 Vertrauensgrenzen | 13 Grenzen dokumentiert |
 | ARCH-005 Datenklassifikation | 7 Klassen inkl. Freitext-/Sonderkategorien-Risiko dokumentiert |
 | ARCH-006 Secrets | Namen, Zwecke und Speicherorte dokumentiert; keine Werte |
-| ARCH-007 öffentlich/interne Endpunkte | 75 API-Routen gezählt und Zugangskategorien beschrieben; statisches Methoden-/Guard-Inventar: [`api-route-inventory.md`](./api-route-inventory.md) |
+| ARCH-007 öffentlich/interne Endpunkte | 76 API-Routen gezählt und Zugangskategorien beschrieben (Inventarstand 2026-12-05); statisches Methoden-/Guard-Inventar: [`api-route-inventory.md`](./api-route-inventory.md) |
 | ARCH-008 Adminzugänge | App-/Provider-/Service-Role-Zugänge und unabhängige Bestätigungsgrenzen dokumentiert |
 | ARCH-009 Dienstabhängigkeiten | Kernabhängigkeiten dokumentiert |
 | ARCH-010 Bedrohungsmodell aktuell halten | THR-001 bis THR-014 mit Szenario, W/A, Maßnahme und Restrisiko dokumentiert |

@@ -105,6 +105,7 @@ jobs:
           npm run test:data-read-abuse-contract
           npm run test:export-file-security-contract
           npm run test:privacy-operations-contract
+          npm run test:api-versioning-contract
           npm run test:calendar-workspace-security-contract
           npm run test:general-api-read-security-contract
           npm run test:remaining-ai-input-security-contract

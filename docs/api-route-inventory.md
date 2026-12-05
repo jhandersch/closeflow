@@ -1,8 +1,8 @@
 # Statisches API-Routeninventar
 
-Stand: 2026-11-30. Quelle: `src/app/api/**/route.ts`. Erfasst werden nur exportierte HTTP-Handler und syntaktische Auth-/Guard-Indikatoren. Das ist eine Suchhilfe, keine Autorisierungsabnahme: Marker können nur Teilpfade betreffen, und `Auth` beweist weder Objektberechtigung noch Mandantentrennung. Jede Methode muss gegen Datenzugriff, Rolle, Workspace und Negativfälle geprüft werden.
+Stand: 2026-12-05. Quelle: `src/app/api/**/route.ts`. Erfasst werden nur exportierte HTTP-Handler und syntaktische Auth-/Guard-Indikatoren. Das ist eine Suchhilfe, keine Autorisierungsabnahme: Marker können nur Teilpfade betreffen, und `Auth` beweist weder Objektberechtigung noch Mandantentrennung. Jede Methode muss gegen Datenzugriff, Rolle, Workspace und Negativfälle geprüft werden.
 
-Gefunden: 75 Route-Dateien. Aktuelle Liste enthält Methoden aus exportierten GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS-Funktionsdeklarationen.
+Gefunden: 76 Route-Dateien. Aktuelle Liste enthält Methoden aus exportierten GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS-Funktionsdeklarationen.
 
 | Pfad | Methoden | Statische Indikatoren |
 |---|---|---|
@@ -66,6 +66,7 @@ Gefunden: 75 Route-Dateien. Aktuelle Liste enthält Methoden aus exportierten GE
 | `/api/security/recovery-codes/regenerate` | POST | User-Auth |
 | `/api/security/recovery-codes/status` | GET | User-Auth |
 | `/api/security/recovery-codes/verify` | POST | User-Auth |
+| `/api/security/session-events` | POST | User-Auth, Rate-Limit, Event-Allowlist, Service-Role-Insert |
 | `/api/security/mfa/recover` | POST | User-Auth, Rate-Limit, Recovery-Code, Service-Role, Factor-Reset |
 | `/api/stripe/change-plan` | POST | User-Auth, Workspace, MFA-Guard |
 | `/api/stripe/create-checkout` | POST | User-Auth, Workspace, MFA-Guard |
