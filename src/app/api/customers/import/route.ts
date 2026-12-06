@@ -191,7 +191,10 @@ async function importCustomers(request: Request) {
         });
     }
 
-    const IMPORT_BATCH_SIZE = 100;
+    // Each imported customer creates a lead, customer, and activity row, with
+    // workspace RLS and trigger checks on every write. Keep each authenticated
+    // PostgREST RPC comfortably below Supabase's 8-second statement timeout.
+    const IMPORT_BATCH_SIZE = 20;
     for (let offset = 0; offset < candidates.length; offset += IMPORT_BATCH_SIZE) {
         const batch = candidates.slice(offset, offset + IMPORT_BATCH_SIZE);
         const { data, error: importError } = await supabase.rpc("import_customer_with_activity", {
