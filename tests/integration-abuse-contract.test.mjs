@@ -16,4 +16,9 @@ test("demo seeding and Google and feedback reads have server-side abuse limits",
   assert.match(googleImport, /rateLimitResponse/);
   assert.match(feedback, /checkRateLimit\(`feedback:read:/);
   assert.match(feedback, /rateLimitResponse/);
+  assert.match(feedback, /allowedFields/);
+  assert.match(feedback, /feedback_token\.length > 128/);
+  assert.match(feedback, /body\.comment\.length > 2000/);
+  assert.match(feedback, /body\.contact_email\.length > 254/);
+  assert.match(feedback, /body\.contact_name\.length > 120/);
 });
