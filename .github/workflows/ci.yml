@@ -81,6 +81,7 @@ jobs:
           npm run test:field-validation-contract
           npm run test:write-route-validation-contract
           npm run test:remaining-write-validation-contract
+          npm run test:lead-input-validation
           npm run test:write-abuse-limit-contract
           npm run test:privileged-workspace-abuse-contract
           npm run test:audit-log-access-contract

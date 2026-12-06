@@ -9,6 +9,7 @@ import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { enforceLeadCapacityLimit } from "@/lib/usageLimits";
 import { getUserFacingErrorMessage } from "@/lib/errorRecovery";
 import { readJsonObject } from "@/lib/requestValidation";
+import { parseLeadUpdatePayload } from "@/lib/leadInput";
 import { safeLog } from "@/lib/security/safeLog";
 type RouteSupabase = Awaited<ReturnType<typeof getRouteUser>>["supabase"];
 type CustomerLead = {
@@ -321,31 +322,10 @@ export async function PUT(req: Request) {
         },
       );
     }
-    const body = await req.json();
-    const { id, entity_type: entityType, ...updates } = body;
-    if (Object.prototype.hasOwnProperty.call(updates, "name")) {
-      if (typeof updates.name !== "string" || !updates.name.trim()) {
-        return NextResponse.json({ error: "Contact name is required" }, { status: 400 });
-      }
-      updates.name = updates.name.trim();
-    }
-    if (Object.prototype.hasOwnProperty.call(updates, "company")) {
-      updates.company = typeof updates.company === "string" ? updates.company.trim() : "";
-    }
-    if (updates.status) {
-      updates.stage_changed_at = new Date().toISOString();
-      updates.last_activity_at = new Date().toISOString();
-    }
-    if (!id) {
-      return NextResponse.json(
-        {
-          error: "Missing lead id",
-        },
-        {
-          status: 400,
-        },
-      );
-    }
+    const body = await readJsonObject(req);
+    const parsedUpdate = parseLeadUpdatePayload(body);
+    if (!parsedUpdate.ok) return NextResponse.json({ error: parsedUpdate.error }, { status: 400 });
+    const { id, entityType, updates } = parsedUpdate;
     const { workspace } = await loadWorkspaceForUser(supabase, user.id);
     if (!workspace?.id) {
       return NextResponse.json(
@@ -407,9 +387,14 @@ export async function PUT(req: Request) {
     /*
           Update lead
         */
+    const updatePayload: Record<string, unknown> = {
+      ...updates,
+      last_activity_at: new Date().toISOString(),
+    };
+    if (updates.status) updatePayload.stage_changed_at = new Date().toISOString();
     const { data, error } = await supabase
       .from("leads")
-      .update(updates)
+      .update(updatePayload)
       .eq("id", id)
       .eq("workspace_id", workspace.id)
       .is("deleted_at", null)
@@ -546,7 +531,7 @@ export async function PUT(req: Request) {
     const changedFields = trackedFields.filter(
       (field) =>
         Object.prototype.hasOwnProperty.call(updates, field) &&
-        comparableValue(updates[field]) !== comparableValue(previousValues[field]),
+        comparableValue((updates as Record<string, unknown>)[field]) !== comparableValue(previousValues[field]),
     );
     if (changedFields.length > 0) {
       const isCustomerUpdate = entityType === "customer";
