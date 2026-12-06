@@ -23,3 +23,22 @@ export function isUuid(value: string): boolean {
 export function isEmail(value: string): boolean {
   return value.length <= 320 && EMAIL_PATTERN.test(value);
 }
+
+export function isValidIsoDateRange(
+  from: string,
+  to: string,
+  maxDays = 366,
+): boolean {
+  const isDateKey = (value: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  };
+  if (!isDateKey(from) || !isDateKey(to) || !Number.isSafeInteger(maxDays) || maxDays < 1) {
+    return false;
+  }
+  const fromMs = Date.parse(`${from}T00:00:00.000Z`);
+  const toMs = Date.parse(`${to}T00:00:00.000Z`);
+  const inclusiveDays = Math.floor((toMs - fromMs) / 86_400_000) + 1;
+  return inclusiveDays >= 1 && inclusiveDays <= maxDays;
+}

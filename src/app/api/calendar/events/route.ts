@@ -7,7 +7,7 @@ import {
   getRouteUser,
   loadWorkspaceForUser,
 } from "@/lib/supabase/route";
-import { isUuid, readJsonObject } from "@/lib/requestValidation";
+import { isUuid, isValidIsoDateRange, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { safeLog } from "@/lib/security/safeLog";
 
@@ -245,12 +245,19 @@ export async function GET(request: Request) {
   );
 
   const from =
-    url.searchParams.get("from") ||
+    url.searchParams.get("from") ??
     addCalendarDays(todayKey, -7);
 
   const to =
-    url.searchParams.get("to") ||
+    url.searchParams.get("to") ??
     addCalendarDays(todayKey, 60);
+
+  if (!isValidIsoDateRange(from, to, 366)) {
+    return NextResponse.json(
+      { error: "Calendar date range must be valid and no longer than 366 days." },
+      { status: 400 },
+    );
+  }
 
   const fromUtc = zonedLocalToISOString(
     from,

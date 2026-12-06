@@ -13,5 +13,6 @@ test("calendar, automation, and workspace member reads are bounded", async () =>
   assert.match(members, /workspace:members-read:/);
   assert.match(members, /isUuid\(workspaceId\)/);
   assert.match(calendar, /rateLimitResponse/);
+  assert.match(calendar, /isValidIsoDateRange\(from, to, 366\)/);
   assert.match(automations, /rateLimitResponse/);
 });

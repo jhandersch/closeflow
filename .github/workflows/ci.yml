@@ -78,6 +78,7 @@ jobs:
           npm run test:rate-limit-fail-closed
           npm run test:critical-rate-limit-coverage
           npm run test:request-schema-contract
+          npm run test:request-validation
           npm run test:field-validation-contract
           npm run test:write-route-validation-contract
           npm run test:remaining-write-validation-contract

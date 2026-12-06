@@ -34,6 +34,7 @@
     "test:rate-limit-fail-closed": "node --test tests/rate-limit-fail-closed.test.mjs",
     "test:critical-rate-limit-coverage": "node --test tests/critical-rate-limit-coverage.test.mjs",
     "test:request-schema-contract": "node --test tests/request-schema-contract.test.mjs",
+    "test:request-validation": "node --experimental-strip-types --test tests/request-validation.test.mjs",
     "test:lead-input-validation": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/lead-input-validation.test.mjs",
     "test:field-validation-contract": "node --test tests/field-validation-contract.test.mjs",
     "test:write-route-validation-contract": "node --test tests/write-route-validation-contract.test.mjs",
