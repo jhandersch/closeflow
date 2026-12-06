@@ -4,20 +4,21 @@ import { getPersonalDealCostsForLead } from "@/lib/personalDealCosts";
 import { requireAiWorkspaceQuota } from "@/lib/aiAccess";
 import { normalizeLanguage } from "@/lib/i18n";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { isUuid, readJsonObject } from "@/lib/requestValidation";
 export async function POST(request: NextRequest, context: {
     params: Promise<{
         id: string;
     }>;
 }) {
+    const { id } = await context.params;
+    const body = await readJsonObject(request);
+    if (!isUuid(id) || !body || (body.language !== undefined && typeof body.language !== "string")) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
     const access = await requireAiWorkspaceQuota(request);
     if (!access.ok) return access.response;
     let language = normalizeLanguage(undefined);
     try {
-        const { id } = await context.params;
-        const body = await request.json().catch(() => ({}));
-        if (!id) {
-            return NextResponse.json({ error: "Missing lead id" }, { status: 400 });
-        }
         const { supabase, user, error: authError, } = await getRouteUser(request);
         if (authError || !user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
