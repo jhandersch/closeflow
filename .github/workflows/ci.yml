@@ -68,6 +68,7 @@ jobs:
           npm run test:csv
           npm run test:usage-quota
           npm run test:workspace-auth
+          npm run test:admin-client-env
           npm run test:supabase-auth-dependency-policy
           npm run test:mfa-recovery
           npm run test:auth-session-security

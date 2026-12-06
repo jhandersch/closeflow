@@ -24,6 +24,7 @@
     "test:csv": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/csv.test.mjs",
     "test:usage-quota": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/usage-quota.test.mjs",
     "test:workspace-auth": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/workspace-auth.test.mjs",
+    "test:admin-client-env": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/admin-client-env.test.mjs",
     "test:mfa-recovery": "node --test tests/mfa-recovery.test.mjs",
     "test:auth-session-security": "node --test tests/auth-session-security.test.mjs tests/active-session-mfa.contract.test.mjs",
     "test:supabase-auth-dependency-policy": "node --test-isolation=none --test tests/supabase-auth-dependency-policy.test.mjs",
