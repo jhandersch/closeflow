@@ -3,6 +3,7 @@ import { getRouteUser, slugifyWorkspaceName } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { safeLog } from "@/lib/security/safeLog";
+import { readJsonObject } from "@/lib/requestValidation";
 export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -10,12 +11,8 @@ export async function POST(request: Request) {
     }
     const limited = await checkRateLimit(`workspace:create:${user.id}`, { limit: 10, windowMs: 60 * 60 * 1000 });
     if (!limited.success) return rateLimitResponse(limited);
-    let body: { name?: unknown };
-    try {
-        body = await request.json();
-    } catch {
-        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-    }
+    const body = await readJsonObject(request);
+    if (!body) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name) {
         return NextResponse.json({ error: "Workspace name is required" }, { status: 400 });
