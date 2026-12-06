@@ -13,6 +13,7 @@ import {
 } from "@/lib/errorRecovery";
 import { normalizeLanguage } from "@/lib/i18n";
 import { aiTerminologyRules } from "@/lib/aiLanguage";
+import { readJsonObject } from "@/lib/requestValidation";
 
 const isSalesCopilotResponse = (value: unknown): value is {
   strategy: string;
@@ -75,8 +76,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const requestBody: unknown = await req.json();
-    if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody)) {
+    const requestBody = await readJsonObject(req);
+    if (!requestBody) {
       return NextResponse.json({ error: "Invalid request." }, { status: 400 });
     }
     const {
@@ -89,7 +90,36 @@ export async function POST(req: Request) {
       mode,
       pipeline,
       language: requestedLanguage,
-    } = requestBody as Record<string, unknown>;
+    } = requestBody;
+    const boundedText = (value: unknown, maximum: number) =>
+      value === undefined || (typeof value === "string" && value.length <= maximum);
+    if (
+      !boundedText(status, 100) ||
+      !boundedText(question, 4000) ||
+      !boundedText(mode, 100) ||
+      (requestedLanguage !== undefined && typeof requestedLanguage !== "string") ||
+      (lead !== undefined && (!lead || typeof lead !== "object" || Array.isArray(lead))) ||
+      (activities !== undefined && (!Array.isArray(activities) || activities.length > 100))
+    ) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    if (lead && typeof lead === "object" && !Array.isArray(lead)) {
+      const inputLead = lead as Record<string, unknown>;
+      if (
+        ["id", "name", "company", "status"].some((key) => !boundedText(inputLead[key], 500)) ||
+        (inputLead.notes !== undefined && inputLead.notes !== null && !boundedText(inputLead.notes, 4000)) ||
+        (inputLead.value !== undefined && (typeof inputLead.value !== "number" || !Number.isFinite(inputLead.value) || inputLead.value < 0))
+      ) {
+        return NextResponse.json({ error: "Invalid lead data." }, { status: 400 });
+      }
+    }
+    if (Array.isArray(activities) && activities.some((activity) => {
+      if (!activity || typeof activity !== "object" || Array.isArray(activity)) return true;
+      const item = activity as Record<string, unknown>;
+      return !boundedText(item.created_at, 100) || !boundedText(item.action, 1000);
+    })) {
+      return NextResponse.json({ error: "Invalid activity data." }, { status: 400 });
+    }
     const language = normalizeLanguage(requestedLanguage ?? user.user_metadata?.language);
     const responseLanguage = language === "de" ? "German" : "English";
 

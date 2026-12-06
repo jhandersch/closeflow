@@ -69,3 +69,20 @@ test("priority AI validates the complete response schema", async () => {
   assert.match(source, /result\.riskLevel === "Low"/);
   assert.match(source, /Azure OpenAI returned an invalid priority response/);
 });
+
+test("revenue forecast and sales copilot reject malformed and oversized inputs", async () => {
+  const [forecast, sales] = await Promise.all([
+    readFile(new URL("../src/app/api/revenue-forecast-ai/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/app/api/sales-copilot/route.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(forecast, /readJsonObject\(req\)/);
+  assert.match(forecast, /Forecast analysis requires between 1 and 20 leads/);
+  assert.match(forecast, /Invalid lead data\./);
+  assert.match(forecast, /nullableLeadStringFields/);
+  assert.match(forecast, /Invalid forecast data\./);
+  assert.match(forecast, /!Number\.isFinite\(lead\.value\)/);
+  assert.match(sales, /readJsonObject\(req\)/);
+  assert.match(sales, /activities\.length > 100/);
+  assert.match(sales, /question, 4000/);
+  assert.match(sales, /Invalid activity data\./);
+});
