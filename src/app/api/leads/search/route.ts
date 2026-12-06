@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+
+const MAX_QUERY_LENGTH = 200;
+
 type LeadSearchResult = {
     id: string;
     name: string | null;
@@ -16,12 +20,20 @@ export async function GET(request: Request) {
     if (error || !user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const limited = await checkRateLimit(`lead-search:read:${user.id}`, {
+        limit: 60,
+        windowMs: 10 * 60 * 1000,
+    });
+    if (!limited.success) return rateLimitResponse(limited);
     const { workspace } = await loadWorkspaceForUser(supabase, user.id);
     if (!workspace?.id) {
         return NextResponse.json([]);
     }
     const url = new URL(request.url);
     const query = (url.searchParams.get("q") || "").trim();
+    if (query.length > MAX_QUERY_LENGTH) {
+        return NextResponse.json({ error: `Search query must be ${MAX_QUERY_LENGTH} characters or fewer.` }, { status: 400 });
+    }
     if (!query) {
         return NextResponse.json([]);
     }
