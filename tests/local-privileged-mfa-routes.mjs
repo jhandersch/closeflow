@@ -28,6 +28,7 @@ const userClient = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, o
 const email = `closeflow-local-mfa-${randomUUID()}@example.invalid`;
 const password = `Cf_${randomUUID()}_R8!`;
 let userId;
+let workspaceId;
 let recoveryCode;
 let factorId;
 
@@ -85,6 +86,28 @@ try {
   });
   assert.ifError(confirmed.error);
   const aal2Token = confirmed.data.access_token;
+
+  const workspace = await admin
+    .from("workspaces")
+    .insert({ name: "LOCAL-MFA-SALES-MANAGER", owner_id: userId, plan: "free" })
+    .select("id")
+    .single();
+  assert.ifError(workspace.error);
+  workspaceId = workspace.data.id;
+  const membership = await admin
+    .from("workspace_members")
+    .insert({ workspace_id: workspaceId, user_id: userId, role: "sales_manager" });
+  assert.ifError(membership.error);
+
+  const statusResponse = await fetch(new URL("/api/me/security-status", BASE_URL), {
+    headers: { authorization: `Bearer ${aal1Token}` },
+  });
+  assert.equal(statusResponse.status, 200, await statusResponse.clone().text());
+  const status = await statusResponse.json();
+  assert.equal(status.requiresMfa, true, "sales manager must be treated as privileged");
+  assert.equal(status.hasVerifiedTotp, true);
+  assert.equal(status.aal, "aal1", "an old AAL1 token must not be reported as AAL2");
+  console.log("PASS sales-manager enrollment status requires MFA at AAL1");
 
   const generated = await post("/api/security/recovery-codes/regenerate", aal2Token, {});
   assert.equal(generated.status, 200, await generated.clone().text());
@@ -144,6 +167,10 @@ try {
   console.log("PASS consumed recovery code is rejected on replay");
 } finally {
   if (userId) {
+    if (workspaceId) {
+      await admin.from("workspace_members").delete().eq("workspace_id", workspaceId);
+      await admin.from("workspaces").delete().eq("id", workspaceId);
+    }
     await admin.from("security_events").delete().eq("actor_user_id", userId);
     await admin.from("mfa_recovery_codes").delete().eq("user_id", userId);
     if (factorId) {

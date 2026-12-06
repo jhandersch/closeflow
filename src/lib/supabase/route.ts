@@ -98,7 +98,8 @@ export async function getRequestAal(request: RouteRequest, supabase: Awaited<Ret
 }
 export async function requireMfaForWorkspaceRole(request: RouteRequest, supabase: Awaited<ReturnType<typeof createRouteSupabase>>, workspaceId: string, userId: string, privilegedRoles: string[] = [
     "owner",
-    "admin"
+    "admin",
+    "sales_manager"
 ]): Promise<RouteAuthzResult> {
     const { data: member, error } = await supabase
         .from("workspace_members")

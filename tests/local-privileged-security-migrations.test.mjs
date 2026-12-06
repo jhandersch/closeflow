@@ -22,6 +22,7 @@ const report = async (name, fn) => {
 const users = {
   owner: randomUUID(),
   platformAdmin: randomUUID(),
+  salesManager: randomUUID(),
   member: randomUUID(),
   viewer: randomUUID(),
 };
@@ -100,6 +101,10 @@ try {
     new URL("../supabase/migrations/20261205001734_audit_rate_limit_thresholds.sql", import.meta.url),
     "utf8",
   ));
+  await client.query(await readFile(
+    new URL("../supabase/migrations/20261206100000_require_aal2_for_sales_managers.sql", import.meta.url),
+    "utf8",
+  ));
 
   for (const [label, id] of Object.entries(users)) {
     await client.query(
@@ -116,8 +121,8 @@ try {
     [workspaceId, users.owner],
   );
   await client.query(
-    "insert into public.workspace_members (workspace_id,user_id,role) values ($1,$2,'owner'),($1,$3,'sales_rep'),($1,$4,'sales_rep'),($1,$5,'viewer')",
-    [workspaceId, users.owner, users.platformAdmin, users.member, users.viewer],
+    "insert into public.workspace_members (workspace_id,user_id,role) values ($1,$2,'owner'),($1,$3,'sales_rep'),($1,$4,'sales_rep'),($1,$5,'viewer'),($1,$6,'sales_manager')",
+    [workspaceId, users.owner, users.platformAdmin, users.member, users.viewer, users.salesManager],
   );
   await client.query("insert into public.platform_admins (user_id) values ($1)", [users.platformAdmin]);
   await client.query(
@@ -328,6 +333,37 @@ try {
       client.query("select count(*)::int as count from public.leads where workspace_id=$1", [workspaceId]),
     );
     assert.equal(result.rows[0].count, 1);
+  });
+
+  await report("sales manager requires a verified active AAL2 session for workspace data", async () => {
+    const aal1 = await withAuthenticatedUser(users.salesManager, "aal1", async () => {
+      const membership = await client.query(
+        "select count(*)::int as count from public.workspace_members where user_id=$1",
+        [users.salesManager],
+      );
+      const leads = await client.query(
+        "select count(*)::int as count from public.leads where workspace_id=$1",
+        [workspaceId],
+      );
+      const write = await client.query("select public.can_write_workspace($1) as allowed", [workspaceId]);
+      return { membership, leads, write };
+    });
+    assert.equal(aal1.membership.rows[0].count, 1, "AAL1 must allow only the role-status row");
+    assert.equal(aal1.leads.rows[0].count, 0);
+    assert.equal(aal1.write.rows[0].allowed, false);
+
+    const aal2 = await withAuthenticatedUser(users.salesManager, "aal2", async () => {
+      const active = await client.query("select public.has_active_aal2_session() as active");
+      const leads = await client.query(
+        "select count(*)::int as count from public.leads where workspace_id=$1",
+        [workspaceId],
+      );
+      const write = await client.query("select public.can_write_workspace($1) as allowed", [workspaceId]);
+      return { active, leads, write };
+    });
+    assert.equal(aal2.active.rows[0].active, true);
+    assert.equal(aal2.leads.rows[0].count, 1);
+    assert.equal(aal2.write.rows[0].allowed, true);
   });
 
   await report("self-membership status is available at AAL1 while other CRM data is blocked", async () => {

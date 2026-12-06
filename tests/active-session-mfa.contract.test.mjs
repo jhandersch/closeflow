@@ -8,6 +8,13 @@ const migrationUrl = new URL(
 );
 const routeUrl = new URL("../src/lib/supabase/route.ts", import.meta.url);
 const recoveryUrl = new URL("../src/app/api/security/mfa/recover/route.ts", import.meta.url);
+const securityStatusUrl = new URL("../src/app/api/me/security-status/route.ts", import.meta.url);
+const salesManagerMigrationUrl = new URL(
+  "../supabase/migrations/20261206100000_require_aal2_for_sales_managers.sql",
+  import.meta.url,
+);
+const platformAdminOverviewUrl = new URL("../src/app/api/admin/overview/route.ts", import.meta.url);
+const platformAdminUsersUrl = new URL("../src/app/api/admin/users/route.ts", import.meta.url);
 
 test("privileged AAL2 requires the matching live Supabase auth session", async () => {
   const migration = await readFile(migrationUrl, "utf8");
@@ -35,4 +42,33 @@ test("MFA recovery globally revokes sessions after resetting factors", async () 
       recovery.indexOf('await recordRecoveryEvent(user.id, "mfa.recovery.completed"'),
     "recovery completion must be recorded only after the session revocation attempt",
   );
+});
+
+test("sales managers require MFA in status, API authorization, and workspace RLS", async () => {
+  const [route, securityStatus, migration] = await Promise.all([
+    readFile(routeUrl, "utf8"),
+    readFile(securityStatusUrl, "utf8"),
+    readFile(salesManagerMigrationUrl, "utf8"),
+  ]);
+
+  assert.match(route, /privilegedRoles: string\[\] = \[[\s\S]*?"owner"[\s\S]*?"admin"[\s\S]*?"sales_manager"/);
+  assert.match(securityStatus, /\["owner", "admin", "sales_manager"\]/);
+  assert.equal(
+    (migration.match(/not in \('owner', 'admin', 'sales_manager'\)/g) || []).length,
+    2,
+    "workspace membership and write helpers must gate sales managers",
+  );
+  assert.match(migration, /lower\(wm\.role\) in \('owner', 'admin', 'sales_manager'\)[\s\S]*?public\.has_active_aal2_session\(\)/);
+});
+
+test("platform-admin data routes require the trusted allowlist and active AAL2", async () => {
+  const [overview, users] = await Promise.all([
+    readFile(platformAdminOverviewUrl, "utf8"),
+    readFile(platformAdminUsersUrl, "utf8"),
+  ]);
+
+  for (const route of [overview, users]) {
+    assert.match(route, /isPlatformAdminUser\(user\)/);
+    assert.match(route, /requireAal2\(request, supabase\)/);
+  }
 });

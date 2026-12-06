@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   }
 
   const hasPrivilegedWorkspaceRole = (memberships || []).some((membership) =>
-    ["owner", "admin"].includes(String(membership.role).toLowerCase()),
+    ["owner", "admin", "sales_manager"].includes(String(membership.role).toLowerCase()),
   );
   const requiresMfa = hasPrivilegedWorkspaceRole || isPlatformAdminUser(user);
   if (!requiresMfa) {
