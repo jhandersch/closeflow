@@ -5,6 +5,7 @@ import { revokeGoogleToken, type GoogleCredentials } from "@/lib/integrations/go
 import { loadIntegration } from "@/lib/integrations/store";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { safeLog } from "@/lib/security/safeLog";
+import { readJsonObject } from "@/lib/requestValidation";
 export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -19,8 +20,11 @@ export async function POST(request: Request) {
     if (!authz.ok) {
         return NextResponse.json({ error: authz.message }, { status: authz.status });
     }
-    const body = await request.json().catch(() => ({}));
-    const confirmation = typeof body?.confirmation === "string" ? body.confirmation.trim() : "";
+    const body = await readJsonObject(request);
+    if (!body) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const confirmation = typeof body.confirmation === "string" ? body.confirmation.trim() : "";
     if (confirmation !== "DELETE") {
         return NextResponse.json({ error: "Confirmation text mismatch" }, { status: 400 });
     }

@@ -9,8 +9,7 @@ import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { safeLog } from "@/lib/security/safeLog";
-
-type Plan = "pro" | "business" | "free";
+import { readJsonObject } from "@/lib/requestValidation";
 
 export async function POST(request: Request) {
     const {
@@ -44,11 +43,11 @@ export async function POST(request: Request) {
         );
     }
 
-    const body = (await request.json().catch(() => null)) as {
-        plan?: Plan;
-    } | null;
-
-    const plan = body?.plan;
+    const body = await readJsonObject(request);
+    if (!body) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const plan = body.plan;
 
     if (
         plan !== "pro" &&

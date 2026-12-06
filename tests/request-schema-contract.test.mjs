@@ -11,6 +11,8 @@ test("critical profile and workspace writes reject non-object JSON payloads", as
     "../src/app/api/workspaces/invite/route.ts",
     "../src/app/api/workspaces/invite/accept/route.ts",
     "../src/app/api/workspaces/create/route.ts",
+    "../src/app/api/profile/delete/route.ts",
+    "../src/app/api/stripe/change-plan/route.ts",
   ];
   const sources = await Promise.all(
     files.map((file) => readFile(new URL(file, import.meta.url), "utf8")),
