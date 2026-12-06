@@ -17,6 +17,8 @@ test("data-intensive reads have bounded result sets or rate limits", async () =>
     assert.match(source, /rateLimitResponse/, `${name} must return the standard limit response`);
   }
   assert.match(sources[0][1], /const MAX_SEARCH_RESULTS = 100;/);
+  assert.match(sources[0][1], /MAX_SEARCH_QUERY_LENGTH = 200/);
+  assert.match(sources[0][1], /query\.length > MAX_SEARCH_QUERY_LENGTH/);
   assert.match(sources[5][1], /checkRateLimit\(`lead-search:read:/);
   assert.match(sources[5][1], /MAX_QUERY_LENGTH = 200/);
   assert.match(sources[5][1], /query\.length > MAX_QUERY_LENGTH/);

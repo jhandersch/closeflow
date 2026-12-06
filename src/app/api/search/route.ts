@@ -21,6 +21,7 @@ type LeadRow = {
 };
 
 const MAX_SEARCH_RESULTS = 100;
+const MAX_SEARCH_QUERY_LENGTH = 200;
 
 const searchLeadRows = async (
   supabase: Awaited<ReturnType<typeof getRouteUser>>["supabase"],
@@ -87,6 +88,9 @@ export async function GET(request: Request) {
       tasks: [],
       pages: []
     });
+  }
+  if (query.length > MAX_SEARCH_QUERY_LENGTH) {
+    return NextResponse.json({ error: `Search query must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer.` }, { status: 400 });
   }
   try {
     const [activeLeadRows, customerRows, taskResult] = await Promise.all([
