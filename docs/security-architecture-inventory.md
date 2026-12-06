@@ -15,7 +15,7 @@ Dieses Dokument bearbeitet Teil 1 des [`security-audit-handbook.md`](./security-
 | Komponente | Zweck und Daten | Identität/Berechtigung | Betrieb / Grenze |
 |---|---|---|---|
 | Browser-Frontend | Next.js App Router, React; Dashboard, Landing-/Rechtsseiten, Login, Feedback | Supabase-Session-Cookie; Client-Supabase-Schlüssel ist Publishable/Anon, niemals Service Role | Nutzergerät und Browser sind nicht vertrauenswürdig; die App läuft derzeit im Wartungsmodus laut Betreiberangaben |
-| Next.js-Anwendung / API | UI-Rendering, serverseitige Geschäftslogik, 72 API-Route-Dateien; OAuth, KI, Integrationen, Cron, Webhooks | Supabase User-Session oder explizit signierter Dienstaufruf; einzelne eng begrenzte serverseitige Admin-Funktionen nutzen Service Role | Vercel; Next.js 16 mit `src/proxy.ts`; serverseitige Umgebungsvariablen |
+| Next.js-Anwendung / API | UI-Rendering, serverseitige Geschäftslogik, 76 API-Route-Dateien (Inventar aktualisiert 2026-12-05); OAuth, KI, Integrationen, Cron, Webhooks | Supabase User-Session oder explizit signierter Dienstaufruf; einzelne eng begrenzte serverseitige Admin-Funktionen nutzen Service Role | Vercel; Next.js 16 mit `src/proxy.ts`; serverseitige Umgebungsvariablen |
 | Vercel | Hosting, Build/Deployment, Runtime, geplante Cron-Aufrufe | Vercel-Projektzugang; Cron-Aufrufe zusätzlich mit `CRON_SECRET` | Projekt `closeflow`, GitHub-Repository `jhandersch/closeflow`; Projekteinstellung für Function Region zeigt Washington D.C. (`iad1`, USA). Die Region des aktuell laufenden Deployments muss separat bestätigt werden; Firewall und Runtime-Logs sind offen |
 | Supabase Auth | Konten, Session-/JWT-Ausgabe, MFA und Nutzer-Metadaten | Auth-Session; MFA-Funktionen; E-Mail-Bestätigung laut Betreiberangabe aktiviert | Externe Auth-/Datenbankplattform; Auth-E-Mail-Zustellung hängt von nicht im Repo dokumentierter Projektkonfiguration ab |
 | Supabase Auth OAuth-Provider | Social Login über Google und Microsoft Azure | Provider-Identität; genauer Claim-/Scope-Umfang wird im Supabase-Projekt konfiguriert | Öffentliche Supabase-Auth-Einstellungen am 2026-11-06 zeigen `email`, `google` und `azure` aktiv; `/login` bietet Google- und Microsoft-Login an |
@@ -247,16 +247,16 @@ Keine Werte oder Auszüge werden hier gespeichert.
 
 ## 6. Endpunkte: öffentlich, signiert, authentisiert, intern (ARCH-007)
 
-Es wurden **72 API-Route-Dateien** unter `src/app/api` gezählt. HTTP-Erreichbarkeit bedeutet nicht anonyme Berechtigung. Die Sicherheitsgrenze ist je Gruppe:
+Es wurden **75 API-Route-Dateien** unter `src/app/api` gezählt (Stand 2026-11-30). Die vollständige statische Methoden-/Guard-Übersicht steht in [`api-route-inventory.md`](./api-route-inventory.md). HTTP-Erreichbarkeit bedeutet nicht anonyme Berechtigung; der statische Marker ist kein Nachweis vollständiger Autorisierung. Die Sicherheitsgrenze ist je Gruppe:
 
 | Gruppe | Endpunkte / Zugang |
 |---|---|
 | Öffentliche Webinhalte | `/`, `/login`, `/pricing`, `/impressum`, `/datenschutz`, `/cookies`, `/agb` und weitere Marketing-/Legal-Seiten; öffentliche Ausgabe, keine CRM-Daten |
 | OAuth | `/auth/callback` verarbeitet einen Supabase-Auth-Code und validiert/normalisiert `next`; `/api/integrations/google/callback` erfordert Benutzerkontext und signierten nutzergebundenen OAuth-State |
 | Health | `GET /api/health` ist öffentlich und gibt nur `status`, Service-/Commitversion, pass/fail für DB und Konfiguration sowie Zeit aus; keine Werte/Fehlerdetails |
-| Cron | `GET /api/cron/automations`, `/api/cron/notifications`, `/api/cron/alerts`; öffentlich routbar, aber Bearer-`CRON_SECRET` erforderlich; Service Role wird nach erfolgreicher Auth benutzt |
+| Cron | `GET /api/cron/automations`, `/api/cron/notifications`, `/api/cron/alerts`, `/api/cron/audit-log-retention`; öffentlich routbar, aber Bearer-`CRON_SECRET` erforderlich; Service Role wird nach erfolgreicher Auth benutzt |
 | Stripe | `POST /api/stripe/webhook` ist öffentlich routbar, aber rohe Payload muss Stripe-Signatur bestehen; andere Billing-/Checkout-Routen benötigen User-/Workspace-Authentisierung |
-| Feedback | `POST /api/feedback` ist signiertes Feedback-Formular (HMAC auf Workspace-ID, Rate-Limit, Feldlimits); Token hat derzeit kein Ablaufdatum/Einzelverwendung. `GET /api/feedback` authentisiert User und liefert Workspace-Feedback sowie wiederverwendbaren Link. `/feedback/[workspaceId]` ist mit Signatur erreichbar |
+| Feedback | `POST /api/feedback` ist ein signiertes Feedback-Formular (HMAC auf Workspace-ID und Ablaufzeit, 30-Tage-TTL, Rate-Limit, Feldlimits); Token ist bis zum Ablauf wiederverwendbar und nicht einzeln widerrufbar. `GET /api/feedback` authentisiert User und liefert Workspace-Feedback sowie wiederverwendbaren Link. `/feedback/[workspaceId]` ist signiert erreichbar |
 | Admin | `/api/admin/overview`, `/api/admin/users` benötigen bestätigte Admin-Allowlist-Identität |
 | Nutzer-/Workspace-API | Leads, Kunden, Tasks, Aktivitäten, Kalender, Dateien, Import/Export, Profile, Einladungen, Rollen, Audit, Suche, Notifications und Usage erfordern User-Session plus Workspace-/Rollen-/RLS-Prüfung; schreibende Routen mit Viewer-Guard |
 | KI-API | 15 Provider-Routen; authentisierte User, Workspace-Kontext und KI-Quote; zentrale Azure-Konfiguration, Request-Guard und Telemetrie |
@@ -284,6 +284,7 @@ DELETE,GET,
 POST,PUT      /api/calendar/events
 POST          /api/calendar/events/restore
 GET           /api/cron/alerts
+GET           /api/cron/audit-log-retention
 GET           /api/cron/automations
 GET           /api/cron/notifications
 GET           /api/customers/export
@@ -345,7 +346,7 @@ GET           /api/workspaces
 POST          /api/workspaces/update-role
 ```
 
-Diese Liste erfasst Methoden aus Funktionsdeklarationen; Methoden, die Next.js automatisch beantwortet oder außerhalb von Route-Handlern gerendert werden, sind nicht enthalten. Auth-Tests decken gemeinsame AI-/Workspace-Verträge und ausgewählte Endpunkte ab, nicht jeden Methodenzweig aller 72 Dateien.
+Diese Liste erfasst Methoden aus Funktionsdeklarationen; Methoden, die Next.js automatisch beantwortet oder außerhalb von Route-Handlern gerendert werden, sind nicht enthalten. Der aktuelle statische Suchbericht mit 76 Route-Dateien und Guard-Indikatoren steht in [`api-route-inventory.md`](./api-route-inventory.md). Auth-Tests decken gemeinsame AI-/Workspace-Verträge und ausgewählte Endpunkte ab, nicht jeden Methodenzweig.
 
 ## 7. Bedrohungsmodell (ARCH-010)
 
@@ -422,7 +423,7 @@ Der Betreiber hat am 2026-11-06 die **Vorbereitung**, nicht die Umstellung oder 
 | ARCH-004 Vertrauensgrenzen | 13 Grenzen dokumentiert |
 | ARCH-005 Datenklassifikation | 7 Klassen inkl. Freitext-/Sonderkategorien-Risiko dokumentiert |
 | ARCH-006 Secrets | Namen, Zwecke und Speicherorte dokumentiert; keine Werte |
-| ARCH-007 öffentlich/interne Endpunkte | 72 API-Routen gezählt und Zugangskategorien beschrieben |
+| ARCH-007 öffentlich/interne Endpunkte | 76 API-Routen gezählt und Zugangskategorien beschrieben (Inventarstand 2026-12-05); statisches Methoden-/Guard-Inventar: [`api-route-inventory.md`](./api-route-inventory.md) |
 | ARCH-008 Adminzugänge | App-/Provider-/Service-Role-Zugänge und unabhängige Bestätigungsgrenzen dokumentiert |
 | ARCH-009 Dienstabhängigkeiten | Kernabhängigkeiten dokumentiert |
 | ARCH-010 Bedrohungsmodell aktuell halten | THR-001 bis THR-014 mit Szenario, W/A, Maßnahme und Restrisiko dokumentiert |

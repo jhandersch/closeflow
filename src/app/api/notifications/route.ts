@@ -4,6 +4,7 @@ import { normalizeLanguage } from "@/lib/i18n";
 import { buildAutomationNotifications, buildIdleLeadNotifications } from "@/lib/leadNotifications";
 import { runTimeBasedAutomationsForWorkspace } from "@/lib/timeBasedAutomations";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
         // Time-based triggers (overdue, idle) also run while the user is active.
         // Failures here must never hide the notification list.
         await runTimeBasedAutomationsForWorkspace(supabase, workspace.id, user.id).catch((runError) => {
-            console.error("On-demand automations failed:", runError instanceof Error ? runError.message : runError);
+            safeLog.error("On-demand automations failed:", runError instanceof Error ? runError.message : runError);
         });
         const lang = language === "de" ? "de" : "en";
         const [idle, automation] = await Promise.all([
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
         return NextResponse.json([...idle, ...automation]);
     }
     catch (loadError) {
-        console.error("Could not load notifications:", loadError);
+        safeLog.error("Could not load notifications:", loadError);
         return NextResponse.json({ error: "Could not load notifications." }, { status: 500 });
     }
 }

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { getBuildId } from "./scripts/get-build-id.mjs";
 
 // A full script-src CSP needs per-request nonces for Next.js inline scripts;
 // until then clickjacking, sniffing and transport are covered here.
@@ -11,13 +12,38 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
 ];
 
+const apiContentSecurityPolicy = [
+  "default-src 'none'",
+  "base-uri 'none'",
+  "connect-src 'none'",
+  "font-src 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+  "frame-src 'none'",
+  "img-src 'none'",
+  "object-src 'none'",
+  "script-src 'none'",
+  "style-src 'none'",
+  "worker-src 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
+  generateBuildId: async () => getBuildId(),
   poweredByHeader: false,
   experimental: {
     agentUpgrade: "security",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: apiContentSecurityPolicy },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
   },
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { safeLog } from "@/lib/security/safeLog";
 
 type HCaptchaApi = {
     render: (
@@ -97,7 +98,7 @@ export default function HCaptchaWidget({
                 );
             } catch (error) {
                 onTokenRef.current(null);
-                console.error("hCaptcha widget failed to render.", error);
+                safeLog.error("hCaptcha widget failed to render.", error);
                 setErrorMessage(
                     "hCaptcha could not initialize the challenge. Reload the page and retry.",
                 );

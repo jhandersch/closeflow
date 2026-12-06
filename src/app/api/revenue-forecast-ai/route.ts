@@ -5,6 +5,8 @@ import { enforceAndTrackUsageLimit } from "@/lib/usageLimits";
 import { formatPersonalDealCostsForLead } from "@/lib/personalDealCosts";
 import { normalizeLanguage, type AppLanguage } from "@/lib/i18n";
 import { aiTerminologyRules } from "@/lib/aiLanguage";
+import { safeLog } from "@/lib/security/safeLog";
+import { readJsonObject } from "@/lib/requestValidation";
 type LeadPayload = {
   id?: string;
   name?: string;
@@ -125,24 +127,51 @@ export async function POST(req: Request) {
     /*
      * REQUEST
      */
-    const body = (await req.json()) as {
-      leads?: LeadPayload[];
-      forecast?: ForecastPayload;
-      language?: AppLanguage;
-    };
+    const body = await readJsonObject(req);
+    if (!body) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    if (body.language !== undefined && typeof body.language !== "string") {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
     locale = normalizeLanguage(body.language ?? user.user_metadata?.language);
     const responseLanguage = locale === "de" ? "German" : "English";
-    const leads = body.leads ?? [];
-    const forecast = body.forecast ?? {};
-    if (!Array.isArray(leads) || leads.length === 0) {
+    const rawLeads = body.leads ?? [];
+    const rawForecast = body.forecast ?? {};
+    if (!Array.isArray(rawLeads) || rawLeads.length === 0 || rawLeads.length > 20) {
       return NextResponse.json(
-        {
-          error: "No leads available for forecast analysis.",
-        },
-        {
-          status: 400,
-        },
+        { error: "Forecast analysis requires between 1 and 20 leads." },
+        { status: 400 },
       );
+    }
+    const leadStringFields = ["id", "name", "company", "status", "created_at", "stage_changed_at", "notes", "next_action", "next_action_due"] as const;
+    const leads: LeadPayload[] = [];
+    for (const candidate of rawLeads) {
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+        return NextResponse.json({ error: "Invalid lead data." }, { status: 400 });
+      }
+      const lead = candidate as Record<string, unknown>;
+      const nullableLeadStringFields = new Set(["stage_changed_at", "notes", "next_action", "next_action_due"]);
+      if (leadStringFields.some((field) => {
+        const value = lead[field];
+        if (value === undefined) return false;
+        if (value === null) return !nullableLeadStringFields.has(field);
+        return typeof value !== "string" || value.length > 4000;
+      })) {
+        return NextResponse.json({ error: "Invalid lead data." }, { status: 400 });
+      }
+      if (lead.value !== undefined && (typeof lead.value !== "number" || !Number.isFinite(lead.value) || lead.value < 0)) {
+        return NextResponse.json({ error: "Invalid lead data." }, { status: 400 });
+      }
+      leads.push(lead as LeadPayload);
+    }
+    if (!rawForecast || typeof rawForecast !== "object" || Array.isArray(rawForecast)) {
+      return NextResponse.json({ error: "Invalid forecast data." }, { status: 400 });
+    }
+    const forecastFields = ["pipelineValue", "weightedRevenue", "revenueAtRisk", "commitRevenue", "bestCaseRevenue", "confidence", "averageHealth", "averageProbability", "activeDeals", "singleDealRisk", "dealsWithNextAction", "dealsWithoutNextAction", "nextActionCoverage", "pipelineCoverage"] as const;
+    const forecast = rawForecast as ForecastPayload;
+    if (forecastFields.some((field) => forecast[field] !== undefined && (typeof forecast[field] !== "number" || !Number.isFinite(forecast[field]) || forecast[field] < 0))) {
+      return NextResponse.json({ error: "Invalid forecast data." }, { status: 400 });
     }
     /*
      * AI USAGE LIMIT
@@ -194,10 +223,8 @@ export async function POST(req: Request) {
      * "opportunity".
      */
     const activeLeads = leads
-      .slice(0, 20)
       .filter((lead) => lead.status !== "won" && lead.status !== "lost");
     const closedLeads = leads
-      .slice(0, 20)
       .filter((lead) => lead.status === "won" || lead.status === "lost");
     const activeLeadSummary =
       activeLeads.length > 0
@@ -359,8 +386,8 @@ ${responseLanguage}
         },
         temperature: 0.2,
       });
-    } catch (azureError) {
-      console.error("Revenue Forecast AI: Azure OpenAI request failed", azureError);
+    } catch {
+      console.error("Revenue forecast Azure OpenAI request failed.");
       return NextResponse.json(
         { error: "AI is temporarily unavailable. Please try again later." },
         { status: 502 },
@@ -381,7 +408,7 @@ ${responseLanguage}
     try {
       parsed = JSON.parse(raw);
     } catch (parseError) {
-      console.error("Revenue Forecast AI: invalid JSON", {
+      safeLog.error("Revenue Forecast AI: invalid JSON", {
         parseError,
       });
       return NextResponse.json({ error: "Azure OpenAI returned invalid JSON." }, { status: 502 });
@@ -397,8 +424,8 @@ ${responseLanguage}
     );
     console.log("Revenue Forecast AI: response received");
     return NextResponse.json(result);
-  } catch (error) {
-    console.error("Revenue forecast AI failed:", error);
+  } catch {
+    console.error("Revenue forecast request failed.");
     return NextResponse.json(
       { error: "AI is temporarily unavailable. Please try again later." },
       { status: 502 },

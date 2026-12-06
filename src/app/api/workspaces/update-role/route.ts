@@ -4,6 +4,7 @@ import { getWorkspaceUserRole, } from "@/lib/supabase/workspaceAuth";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 const rolePattern = /^(owner|admin|member|viewer)$/i;
 export async function POST(request: Request) {
     const { supabase, user, error, } = await getRouteUser(request);
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
         .eq("user_id", userId)
         .maybeSingle();
     if (targetError) {
-        console.error("WORKSPACE ROLE TARGET LOOKUP ERROR:", targetError.message);
+        safeLog.error("WORKSPACE ROLE TARGET LOOKUP ERROR:", targetError.message);
         return NextResponse.json({ error: "Could not load workspace member." }, { status: 500 });
     }
     if (!targetMember) {
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
         .eq("workspace_id", workspaceId)
         .eq("user_id", userId);
     if (memberError) {
-        console.error("WORKSPACE ROLE UPDATE ERROR:", memberError.message);
+        safeLog.error("WORKSPACE ROLE UPDATE ERROR:", memberError.message);
         return NextResponse.json({ error: "Could not update workspace member." }, { status: 500 });
     }
     await recordAuditEvent({

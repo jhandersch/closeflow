@@ -16,8 +16,7 @@ param(
     [Parameter(Mandatory)][string]$BackupDir,
     [string]$DbPort = '5432',
     [string]$PrivilegesFile,
-    [switch]$GrantsOnly,
-    [switch]$ShowPassword
+    [switch]$GrantsOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +26,9 @@ $authFile = Join-Path $BackupDir 'auth-data.sql'
 if ($BackupDir -match '\s') { throw 'BackupDir darf keine Leerzeichen enthalten.' }
 if (-not $PrivilegesFile) { $PrivilegesFile = Join-Path $BackupDir 'public-privileges.sql' }
 foreach ($f in $publicFile, $authFile, $PrivilegesFile) { if (-not (Test-Path -LiteralPath $f)) { throw "Datei nicht gefunden: $f (Rechte-Datei: -PrivilegesFile angeben)" } }
+$verifyScript = Join-Path $PSScriptRoot 'verify-supabase-backup.ps1'
+if (-not (Test-Path -LiteralPath $verifyScript -PathType Leaf)) { throw 'Backup-Verifikationsskript fehlt. Restore abgebrochen.' }
+& $verifyScript -BackupDir $BackupDir
 docker info --format '{{.ServerVersion}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Docker laeuft nicht.' }
 
@@ -40,13 +42,8 @@ if ($answer -ne $ref) { throw 'Bestaetigung stimmt nicht. Abbruch, nichts veraen
 
 $env:PGHOST = $DbHost; $env:PGPORT = $DbPort; $env:PGUSER = $DbUser
 $env:PGDATABASE = 'postgres'; $env:PGSSLMODE = 'require'
-$secure = $null
-if ($ShowPassword) {
-    $plain = Read-Host 'Datenbankpasswort des TESTprojekts (sichtbar)'
-} else {
-    $secure = Read-Host 'Datenbankpasswort des TESTprojekts' -AsSecureString
-    $plain = [System.Net.NetworkCredential]::new('', $secure).Password
-}
+$secure = Read-Host 'Datenbankpasswort des TESTprojekts' -AsSecureString
+$plain = [System.Net.NetworkCredential]::new('', $secure).Password
 $env:PGPASSWORD = $plain.Trim()
 $plain = $null
 
@@ -130,5 +127,6 @@ try {
 finally {
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
     $secure = $null
+    $plain = $null
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

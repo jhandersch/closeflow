@@ -4,20 +4,21 @@ import { getPersonalDealCostsForLead } from "@/lib/personalDealCosts";
 import { requireAiWorkspaceQuota } from "@/lib/aiAccess";
 import { normalizeLanguage } from "@/lib/i18n";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { isUuid, readJsonObject } from "@/lib/requestValidation";
 export async function POST(request: NextRequest, context: {
     params: Promise<{
         id: string;
     }>;
 }) {
+    const { id } = await context.params;
+    const body = await readJsonObject(request);
+    if (!isUuid(id) || !body || (body.language !== undefined && typeof body.language !== "string")) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
     const access = await requireAiWorkspaceQuota(request);
     if (!access.ok) return access.response;
     let language = normalizeLanguage(undefined);
     try {
-        const { id } = await context.params;
-        const body = await request.json().catch(() => ({}));
-        if (!id) {
-            return NextResponse.json({ error: "Missing lead id" }, { status: 400 });
-        }
         const { supabase, user, error: authError, } = await getRouteUser(request);
         if (authError || !user) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest, context: {
             .is("deleted_at", null)
             .single();
         if (leadError || !lead) {
-            console.error("AI LEAD LOOKUP ERROR:", leadError);
+            console.error("AI lead ownership lookup failed.");
             return NextResponse.json({ error: "Lead not found" }, { status: 404 });
         }
         const analysis = isGerman ? `
@@ -101,8 +102,8 @@ Lead:\n${lead.name}\n\nCompany:\n${lead.company ?? "—"}\n\nDeal Value:\n€${l
             analysis,
         });
     }
-    catch (error) {
-        console.error("AI ANALYSIS ERROR:", error);
+    catch {
+        console.error("Lead AI analysis request failed.");
         return NextResponse.json({
             error: language === "de" ? "Die Analyse ist fehlgeschlagen." : "Lead analysis failed.",
         }, {

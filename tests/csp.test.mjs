@@ -13,11 +13,14 @@ test("script-src is nonce-based without unsafe-inline or unsafe-eval in producti
 
 test("keeps framing, base and object restrictions and allows Supabase", () => {
   const csp = buildCsp({ nonce: "n", supabaseUrl: "https://proj.supabase.co/" });
-  for (const d of ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "upgrade-insecure-requests"]) {
+  for (const d of ["frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'", "upgrade-insecure-requests"]) {
     assert.ok(csp.includes(d), d);
   }
   assert.ok(csp.includes("connect-src 'self' https://proj.supabase.co wss://proj.supabase.co"));
   assert.ok(csp.includes("https://*.hcaptcha.com"));
+  assert.ok(csp.includes("style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com"));
+  assert.ok(csp.includes("img-src 'self' data: blob:"));
+  assert.ok(!csp.includes("img-src 'self' data: blob: https:"));
   assert.ok(csp.includes("frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com"));
 });
 

@@ -23,6 +23,7 @@ import AILeadSummary from "@/components/leads/AILeadSummary";
 import { supabase } from "@/lib/supabase/client";
 import { calculateSalesScore } from "@/lib/salesScore";
 import { getStaleDays } from "@/lib/scoring";
+import { safeLog } from "@/lib/security/safeLog";
 type Tab = "overview" | "activities" | "notes" | "tasks" | "meetings";
 export default function LeadDetailPage() {
     const router = useRouter();
@@ -160,7 +161,7 @@ text-center
             router.push("/leads");
         }
         catch (error) {
-            console.error(error);
+            safeLog.error(error);
             toast.error(translateText("Could not delete lead"));
         }
     }

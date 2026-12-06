@@ -207,8 +207,8 @@ Keep answers concise.
       throw new Error("Azure OpenAI returned an invalid priority response.");
     }
     return NextResponse.json(parsed);
-  } catch (error) {
-    console.error("PRIORITY AI ERROR:", error);
+  } catch {
+    console.error("Priority AI request failed.");
 
     /*
      * =========================

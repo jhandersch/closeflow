@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeNextPath } from "@/lib/safeRedirect";
 const toLoginRedirect = (request: NextRequest, nextPath: string | null, oauthError: string) => {
     const loginUrl = new URL("/login", request.url);
@@ -79,6 +80,17 @@ export async function GET(request: NextRequest) {
      */
     if (type === "recovery" || nextPath === "/login?mode=reset") {
         return NextResponse.redirect(new URL("/login?mode=reset", request.url));
+    }
+    try {
+        const { error: auditError } = await createAdminClient()
+            .from("security_events")
+            .insert({
+                actor_user_id: user.id,
+                event_type: "auth.login.succeeded",
+            });
+        if (auditError) console.error("AUTH LOGIN EVENT WRITE ERROR");
+    } catch {
+        console.error("AUTH LOGIN EVENT WRITE ERROR");
     }
     let profileUser = user;
     if (requestedLanguage === "de" || requestedLanguage === "en") {

@@ -1,6 +1,6 @@
 # Security-Policy (CloseFlow)
 
-Stand: 2026-11. Gilt für den Betreiber (Einzelperson, Firmengründung geplant). Offene Punkte sind als **OFFEN** markiert.
+Stand: 2026-12. Gilt für den Betreiber (Einzelperson, Firmengründung geplant). Offene Punkte sind als **OFFEN** markiert.
 
 ## 1. Zugriff und Berechtigungen
 - Produktionszugänge: GitHub, Vercel, Supabase, Resend, Stripe, Google Cloud, Azure. Nur der Betreiber hat Zugang.
@@ -12,17 +12,23 @@ Stand: 2026-11. Gilt für den Betreiber (Einzelperson, Firmengründung geplant).
 ## 2. Secrets
 - Secrets liegen nur in Vercel-Umgebungsvariablen bzw. lokal in `.env.local` (nicht im Repo). GitHub Secret-Scanning und Push-Protection sind aktiv.
 - Rotation: sofort bei Verdacht oder Offboarding, sonst jährlich. `CRON_SECRET` mindestens 32 Zeichen.
-- Keine Secrets in Logs, Audit-Payloads (werden in `src/lib/auditLog.ts` gefiltert) oder Chats.
+- Keine Secrets in Logs, Audit-Payloads (werden in `src/lib/auditLog.ts` gefiltert) oder Chats. Resend-Fehler werden nur als feste Eventkategorie protokolliert; rohe Providerfehler dürfen weder in Logs noch API-Antworten gelangen. Weitere Server-/Client-Fehlerpfade und Providerlogs werden noch auditiert.
 
 ## 3. Logging und Aufbewahrung
-- Audit-Trail (Tabelle `audit_logs`): Rollen, Einladungen, Exporte, Automationen, Integrationen, Planwechsel. Sichtbar für owner/admin unter Einstellungen → Monitoring.
+- Audit-Trail (Tabelle `audit_logs`): Workspace-/Owner-Erstellung, Rollenänderungen, Einladungen, Mitgliedsentfernungen, Exporte, Automationen, Integrationen und Planwechsel. Sichtbar für owner/admin unter Einstellungen → Monitoring; Schreiben der Audit-Einträge ist best-effort, externe Vollständigkeitsalarme fehlen.
 - Fehler-Events: Alarm per E-Mail bei Fehlerspitze (Cron `alerts`, täglich).
-- Login-Ereignisse: nur in den Supabase-Auth-Logs (Aufbewahrung durch Anbieter, Tarif-abhängig).
+- Anmeldeereignisse: erfolgreicher Primärlogin wird mit interner Nutzer-ID in der service-only Tabelle `security_events` protokolliert; Passwort-/MFA-Fehler bleiben in den Supabase-Auth-Logs (Aufbewahrung durch Anbieter, Tarif-abhängig).
+- Abmeldeereignisse: `auth.logout.requested` wird vor lokalem oder globalem Sign-out ohne IP, E-Mail, Token oder User-Agent angehängt. Die Erfassung ist best-effort und bestätigt nicht, dass der Provider-Sign-out abgeschlossen wurde.
+- Platform-Admin-Lesezugriffe auf Nutzerliste und Übersicht werden nach AAL2 in `security_events` protokolliert; wenn das Audit-Schreiben fehlschlägt, wird die Antwort mit Nutzerdaten nicht ausgeliefert.
 - Audit-Logs werden 12 Monate aufbewahrt. Die produktive Datenbankfunktion für eine täglich geplante, auf 20.000 Datensätze pro Lauf begrenzte Löschung ist eingerichtet; der Vercel-Cron wird mit dem Code-Deployment aktiviert. Betriebsprüfung und Alarmkontrolle nach dem ersten Lauf bleiben erforderlich.
+- Providerlogs sind nicht zentral korreliert. Der Vercel-Log-Drain bleibt deaktiviert, bis Zielsystem, Datenverarbeitungsvertrag, Datenfelder/PII-Filter, Zugriff und Retention freigegeben sind; die aktuelle Hobby-Runtime-Log-Aufbewahrung ist kurz. Leere zeitlich begrenzte Abfragen gelten nicht als Verfügbarkeits- oder Vollständigkeitsnachweis.
 
 ## 4. Änderungen
-- `main` ist per Ruleset geschützt (keine Force-Pushes, keine Löschung, Pflicht-Check CodeQL). CI (`.github/workflows/ci.yml`) prüft Typen, Tenancy, Tests, `npm audit`, Lizenzen, SBOM.
-- Abhängigkeiten: Dependabot. Kritische/hohe Schwachstellen in Produktionsabhängigkeiten werden innerhalb von 7 Tagen behoben.
+- Das aktive `main`-Ruleset verbietet Löschen/non-fast-forward und verlangt `CI / verify` sowie `CodeQL/analyze`. Es erzwingt derzeit keine Pull-Request-/Review-Pflicht und erlaubt einem Repository-Role-Actor den Bypass-Modus `always`; 06.04/06.16 bleiben bis zur Behebung **OFFEN**.
+- CI (`.github/workflows/ci.yml`) prüft Typen, Tenancy, Tests, `npm audit`, Lizenzen und SBOM. Dependabot prüft npm und GitHub Actions wöchentlich; Snyk-Check läuft am PR.
+- Der Betreiber prüft jede Dependabot-Aktualisierung innerhalb von 7 Tagen: Änderungsumfang/Release Notes, Lizenz und direkte/transitive Auswirkungen sichten; CI, `npm audit`, Snyk und betroffene Security-Tests abwarten. Keine automatische Übernahme von Major-Updates.
+- Kritische/hohe Schwachstellen in Produktionsabhängigkeiten werden innerhalb von 7 Tagen behoben. Major-Updates benötigen vorab Kompatibilitätsprüfung und anschließend Release-Gates. Nicht sofort behebbarer Befund erhält dokumentierte Risiko-/Mitigationsentscheidung, Verantwortlichen und Ablaufdatum im Risk Register; keine undatierten Dauer-Ausnahmen.
+- Monatlich offene Dependabot-/Snyk-Befunde, Ausnahmen und EOL-/abgekündigte Pakete sichten; vierteljährlich Paketbestand und ungenutzte direkte Abhängigkeiten überprüfen. Gemergte Update-PRs müssen auf CI- und Provider-Status geprüft werden.
 - Migrationen und Produktionsdeploys nur mit bewusster Freigabe des Betreibers.
 
 ## 5. Vorfälle

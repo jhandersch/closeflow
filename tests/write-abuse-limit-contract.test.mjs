@@ -9,6 +9,9 @@ test("calendar and automation mutations have server-side abuse limits", async ()
   ]);
   assert.match(calendar, /checkRateLimit\(`calendar:write:/);
   assert.match(calendar, /limit: 60/);
+  const deleteHandler = calendar.slice(calendar.indexOf("export async function DELETE"));
+  assert.match(deleteHandler, /checkRateLimit\(`calendar:write:/);
+  assert.match(deleteHandler, /isUuid\(id\)/);
   assert.match(automations, /checkRateLimit\(`automations:write:/);
   assert.match(automations, /limit: 30/);
   assert.match(calendar, /rateLimitResponse/);

@@ -3,6 +3,7 @@ import { getRouteUser } from "@/lib/supabase/route";
 import { getWorkspaceUsageContext } from "@/lib/usageLimits";
 import { summarizeWorkspaceAiUsage } from "@/lib/aiCost";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
             preferredWorkspaceId,
         );
     } catch (usageError) {
-        console.error(
+        safeLog.error(
             "Could not verify workspace usage:",
             usageError instanceof Error ? usageError.message : "Unknown error",
         );
@@ -76,7 +77,7 @@ export async function GET(request: Request) {
             context.usage.month,
         );
     } catch (usageError) {
-        console.error(
+        safeLog.error(
             "Could not summarize AI usage:",
             usageError instanceof Error ? usageError.message : "Unknown error",
         );
@@ -92,7 +93,7 @@ export async function GET(request: Request) {
         .in("status", ["new", "contacted", "proposal"])
         .is("deleted_at", null);
     if (activeLeadsError) {
-        console.error("Could not count active leads:", activeLeadsError.message);
+        safeLog.error("Could not count active leads:", activeLeadsError.message);
         return NextResponse.json(
             { error: "Could not verify lead usage. Please try again later." },
             { status: 503 },

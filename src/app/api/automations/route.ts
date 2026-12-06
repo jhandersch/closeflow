@@ -3,6 +3,7 @@ import { denyReadOnlyWrite, getRouteUser, loadWorkspaceForUser, requireMfaForWor
 import { recordAuditEvent } from "@/lib/auditLog";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
         .eq("workspace_id", workspace.id)
         .order("created_at", { ascending: false });
     if (queryError) {
-        console.error("AUTOMATIONS LOAD ERROR:", queryError.message);
+        safeLog.error("AUTOMATIONS LOAD ERROR:", queryError.message);
         return NextResponse.json({ error: "Could not load automations." }, { status: 500 });
     }
     return NextResponse.json(data || []);
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
         .select("id, workspace_id, name, trigger_event, actions, enabled, created_at, updated_at")
         .single();
     if (insertError) {
-        console.error("AUTOMATION CREATE ERROR:", insertError.message);
+        safeLog.error("AUTOMATION CREATE ERROR:", insertError.message);
         return NextResponse.json({ error: "Could not create automation." }, { status: 500 });
     }
     await recordAuditEvent({
@@ -115,7 +116,7 @@ export async function PATCH(request: Request) {
         .select("id, workspace_id, name, trigger_event, actions, enabled, created_at, updated_at")
         .single();
     if (updateError) {
-        console.error("AUTOMATION UPDATE ERROR:", updateError.message);
+        safeLog.error("AUTOMATION UPDATE ERROR:", updateError.message);
         return NextResponse.json({ error: "Could not update automation." }, { status: 500 });
     }
     await recordAuditEvent({
@@ -158,7 +159,7 @@ export async function DELETE(request: Request) {
         .eq("id", id)
         .eq("workspace_id", workspace.id);
     if (deleteError) {
-        console.error("AUTOMATION DELETE ERROR:", deleteError.message);
+        safeLog.error("AUTOMATION DELETE ERROR:", deleteError.message);
         return NextResponse.json({ error: "Could not delete automation." }, { status: 500 });
     }
     await recordAuditEvent({

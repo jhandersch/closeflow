@@ -11,6 +11,7 @@ import { getVisibleLeadNextAction } from "@/lib/leadNextAction";
 import type { Lead } from "@/types";
 import toast from "react-hot-toast";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
+import { safeLog } from "@/lib/security/safeLog";
 type StageKey = "new" | "contacted" | "proposal" | "won" | "lost";
 const stageOrder: Array<{
     key: StageKey;
@@ -141,7 +142,7 @@ export default function PipelinePage() {
             if (result?.warning) toast.error(translateText(result.warning));
         }
         catch (error) {
-            console.error("Pipeline update error", error);
+            safeLog.error("Pipeline update error", error);
             setColumns(previousColumns);
             toast.error(toDisplayMessage(error, "Pipeline update failed"));
         }

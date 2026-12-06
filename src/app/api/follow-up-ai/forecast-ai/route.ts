@@ -4,6 +4,7 @@ import { enforceAndTrackUsageLimit } from "@/lib/usageLimits";
 import { createTrackedAzureOpenAIClient } from "@/lib/aiCost";
 import { normalizeLanguage } from "@/lib/i18n";
 import { aiTerminologyRules } from "@/lib/aiLanguage";
+import { safeLog } from "@/lib/security/safeLog";
 
 const MAX_INPUT_LENGTH = 16_000;
 const MAX_LEADS = 100;
@@ -186,7 +187,7 @@ Always return valid JSON only and write all text values in ${responseLanguage}.
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error(
+    safeLog.error(
       "AI forecast request failed:",
       error instanceof Error ? error.message : "Unknown provider error",
     );

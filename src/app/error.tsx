@@ -3,6 +3,7 @@ import { translateText } from "@/lib/i18n";
 
 import { useEffect } from "react";
 import { LogoMark } from "@/components/Logo";
+import { safeLog } from "@/lib/security/safeLog";
 export default function Error({ error, reset }: {
     error: Error & {
         digest?: string;
@@ -10,7 +11,7 @@ export default function Error({ error, reset }: {
     reset: () => void;
 }) {
     useEffect(() => {
-        console.error(error);
+        safeLog.error(error);
         const report = async () => {
             try {
                 await fetch("/api/monitoring/errors", {

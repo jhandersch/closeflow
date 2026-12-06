@@ -131,8 +131,8 @@ Consider that:
     }
 
     return NextResponse.json(result);
-  } catch (error) {
-    console.error(error);
+  } catch {
+    console.error("Lead memory analysis request failed.");
     return NextResponse.json(
       { error: language === "de" ? "Die Lead-Analyse ist fehlgeschlagen." : "Lead analysis failed." },
       { status: 502 },

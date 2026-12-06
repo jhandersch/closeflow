@@ -4,6 +4,7 @@ import { getWorkspaceUserRole, } from "@/lib/supabase/workspaceAuth";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 export async function POST(request: Request) {
     const { supabase, user, error, } = await getRouteUser(request);
     if (error || !user) {
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
         .eq("user_id", userId)
         .maybeSingle();
     if (targetError) {
-        console.error("WORKSPACE MEMBER TARGET LOOKUP ERROR:", targetError.message);
+        safeLog.error("WORKSPACE MEMBER TARGET LOOKUP ERROR:", targetError.message);
         return NextResponse.json({ error: "Could not load workspace member." }, { status: 500 });
     }
     if (!targetMember) {
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
         .eq("workspace_id", workspaceId)
         .eq("user_id", userId);
     if (memberError) {
-        console.error("WORKSPACE MEMBER REMOVE ERROR:", memberError.message);
+        safeLog.error("WORKSPACE MEMBER REMOVE ERROR:", memberError.message);
         return NextResponse.json({ error: "Could not remove workspace member." }, { status: 500 });
     }
     await recordAuditEvent({

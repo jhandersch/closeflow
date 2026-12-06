@@ -1,6 +1,7 @@
 import { translateText, type AppLanguage } from "@/lib/i18n";
 
 const eventLabels: Record<string, string> = {
+  "workspace.created": "Workspace created",
   "member.role_changed": "Workspace member role changed",
   "member.removed": "Workspace member removed",
   "invite.created": "Workspace invitation created",

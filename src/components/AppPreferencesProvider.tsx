@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { AppLanguage, getDictionary, normalizeLanguage, setActiveLanguage, translateKey } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type ThemeOption = "dark" | "light";
 
@@ -102,7 +103,7 @@ export function AppPreferencesProvider({
         document.documentElement.setAttribute("lang", profileLanguage);
       })
       .catch((error: unknown) => {
-        console.error("Could not load the saved language preference.", error);
+        safeLog.error("Could not load the saved language preference.", error);
       })
       .finally(() => {
         setHydrated(true);

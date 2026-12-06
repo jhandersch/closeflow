@@ -326,8 +326,8 @@ Write every user-visible value entirely in ${responseLanguage}. Do not mix langu
       actions: safeActions,
       confidence: result.confidence as InsightResponse["confidence"],
     });
-  } catch (error) {
-    console.error("AI INSIGHT ERROR:", error);
+  } catch {
+    console.error("AI insight request failed.");
     return NextResponse.json(
       { error: language === "de" ? "Die Pipeline-Analyse ist fehlgeschlagen." : "Pipeline analysis failed." },
       { status: 502 },

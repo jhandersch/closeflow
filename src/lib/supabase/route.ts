@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { resolveWorkspacePlan } from "@/lib/workspaceCapacity";
 import type { Workspace, WorkspaceInvite, WorkspaceMember, WorkspaceRole, UserProfile, } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const getSupabasePublicKey = () => {
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
@@ -84,7 +85,14 @@ export async function getRequestAal(request: RouteRequest, supabase: Awaited<Ret
         return "aal1";
     }
     const payload = decodeJwtPayload(token);
-    return payload?.aal === "aal2"
+    if (payload?.aal !== "aal2") {
+        return "aal1";
+    }
+    // Supabase access JWTs remain verifiable until exp after sign-out or MFA
+    // recovery. Check the JWT's session_id against auth.sessions through a
+    // narrowly scoped database function; any RPC failure denies AAL2.
+    const { data: activeSession, error } = await supabase.rpc("has_active_aal2_session");
+    return !error && activeSession === true
         ? "aal2"
         : "aal1";
 }
@@ -178,7 +186,7 @@ export async function loadWorkspaceForUser(
             });
 
     if (membershipError) {
-        console.error(
+        safeLog.error(
             "WORKSPACE MEMBER ERROR:",
             membershipError,
         );
@@ -190,7 +198,7 @@ export async function loadWorkspaceForUser(
     }
 
     if (!memberships || memberships.length === 0) {
-        console.error(
+        safeLog.error(
             "NO WORKSPACE FOUND FOR:",
             userId,
         );
@@ -230,7 +238,7 @@ export async function loadWorkspaceForUser(
             .single();
 
     if (workspaceError) {
-        console.error(
+        safeLog.error(
             "WORKSPACE ERROR:",
             workspaceError,
         );

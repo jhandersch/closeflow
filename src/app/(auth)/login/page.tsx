@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { supabase } from "@/lib/supabase/client";
+import { recordSessionSecurityEvent, signOutWithAudit } from "@/lib/security/sessionEvents";
 import Logo from "@/components/Logo";
 import { getUserFacingErrorMessage } from "@/lib/errorRecovery";
 import SiteFooter from "@/components/SiteFooter";
@@ -443,6 +444,8 @@ export default function LoginPage() {
             return;
         }
 
+        await recordSessionSecurityEvent("auth.login.succeeded");
+
         if (user.user_metadata?.onboarding_completed) {
             router.replace(nextPath || "/dashboard");
         } else {
@@ -595,7 +598,7 @@ export default function LoginPage() {
                     throw error;
                 }
 
-                await supabase.auth.signOut({
+                await signOutWithAudit({
                     scope: "global",
                 });
 
@@ -672,12 +675,20 @@ export default function LoginPage() {
                         );
                     }
 
+                    const confirmFactorReset = window.confirm(
+                        "Using a recovery code will remove all registered MFA factors and sign out every session. Continue only if you lost your authenticator."
+                    );
+                    if (!confirmFactorReset) {
+                        setLoading(false);
+                        return;
+                    }
+
                     const {
                         data: { session },
                     } = await supabase.auth.getSession();
 
                     const response = await fetch(
-                        "/api/security/recovery-codes/verify",
+                        "/api/security/mfa/recover",
                         {
                             method: "POST",
                             headers: {
@@ -704,6 +715,13 @@ export default function LoginPage() {
                     }
 
                     setMfaRecoveryCode("");
+                    await signOutWithAudit({ scope: "local" });
+                    changeMode("login");
+                    setSuccess(
+                        "Recovery code accepted. MFA factors were reset. Sign in again, then enroll a new authenticator."
+                    );
+                    setLoading(false);
+                    return;
                 } else {
                     if (!mfaFactorId) {
                         throw new Error(

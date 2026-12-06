@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { getIntlLocale } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type MonthlyRevenue = { month: string; value: number };
 const DEFAULT_TIMEZONE = "Europe/Berlin";
@@ -64,7 +65,7 @@ export function useRecentRevenueEvents() {
       if (active) setData(buildMonths(buckets, timezone));
     };
 
-    void load().catch((error) => console.error("Revenue history lookup failed:", error));
+    void load().catch((error) => safeLog.error("Revenue history lookup failed:", error));
     return () => { active = false; };
   }, []);
 

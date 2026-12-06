@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
         .select("value, status")
         .eq("workspace_id", workspace.id);
     if (leadsError) {
-        console.error("DASHBOARD FORECAST LOAD ERROR:", leadsError.message);
+        safeLog.error("DASHBOARD FORECAST LOAD ERROR:", leadsError.message);
         return NextResponse.json({ error: "Could not load forecast." }, { status: 500 });
     }
     const activeLeads = (leads || []).filter((lead) => lead.status === "new" ||

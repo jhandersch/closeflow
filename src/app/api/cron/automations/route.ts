@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TIME_BASED_EVENTS, runTimeBasedEvent } from "@/lib/timeBasedAutomations";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const maxDuration = 60;
 
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
     .in("trigger_event", TIME_BASED_EVENTS);
 
   if (error) {
-    console.error("Cron automation load failed:", error);
+    safeLog.error("Cron automation load failed:", error);
     return NextResponse.json({ error: "Load failed" }, { status: 500 });
   }
 
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
       summary.runs += await runTimeBasedEvent(admin, workspaceId, event);
     } catch (cronError) {
       summary.errors += 1;
-      console.error("Cron workflow pass failed:", workspaceId, event, cronError);
+      safeLog.error("Cron workflow pass failed:", workspaceId, event, cronError);
     }
   }
 

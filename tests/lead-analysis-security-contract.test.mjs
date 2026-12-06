@@ -9,6 +9,9 @@ test("lead analysis endpoints hide internal errors and limit repeated calculatio
     readFile(new URL("../src/app/api/leads/[id]/score/route.ts", import.meta.url), "utf8"),
   ]);
   assert.match(analysis, /checkRateLimit\(`lead:ai-analysis:/);
+  assert.match(analysis, /readJsonObject\(request\)/);
+  assert.match(analysis, /!isUuid\(id\)/);
+  assert.match(analysis, /Invalid request\./);
   assert.match(analysis, /Lead analysis failed\./);
   assert.doesNotMatch(analysis, /error\.message/);
   assert.match(nextAction, /checkRateLimit\(`lead:next-action:/);

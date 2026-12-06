@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { translateText } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type LeadMemory = {
   summary: string;
@@ -44,7 +45,7 @@ export function useLeadMemoryAI(
         const data = await response.json();
         setMemory(data);
       } catch (error) {
-        console.error(error);
+        safeLog.error(error);
 
         setMemory({
           summary: translateText("Unable to analyze this lead."),

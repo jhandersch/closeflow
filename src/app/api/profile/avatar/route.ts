@@ -6,6 +6,7 @@ import {
 } from "@/lib/profileAvatar";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 export async function PATCH(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -28,14 +29,14 @@ export async function PATCH(request: Request) {
         avatar_url: avatarUrl,
     });
     if (profileError) {
-        console.error("PROFILE AVATAR UPDATE ERROR:", profileError.message);
+        safeLog.error("PROFILE AVATAR UPDATE ERROR:", profileError.message);
         return NextResponse.json({ error: "Could not update profile avatar." }, { status: 500 });
     }
     const { error: authError } = await supabase.auth.updateUser({
         data: { avatar_url: avatarUrl },
     });
     if (authError) {
-        console.error("PROFILE AVATAR AUTH UPDATE ERROR:", authError.message);
+        safeLog.error("PROFILE AVATAR AUTH UPDATE ERROR:", authError.message);
         return NextResponse.json({ error: "Could not update profile avatar." }, { status: 500 });
     }
     return NextResponse.json({ ok: true, avatar_url: avatarUrl });

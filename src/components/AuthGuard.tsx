@@ -9,7 +9,9 @@ import {
   useSearchParams,
 } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { LogoMark } from "@/components/Logo";
+import { safeLog } from "@/lib/security/safeLog";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const SESSION_ACTIVITY_THROTTLE_MS = 60 * 1000;
@@ -23,6 +25,8 @@ export default function AuthGuard({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
+  const [securityError, setSecurityError] = useState<string | null>(null);
+  const [retrySecurityCheck, setRetrySecurityCheck] = useState(0);
 
   const nextPath = `${pathname}${
     searchParams.toString()
@@ -58,6 +62,35 @@ export default function AuthGuard({
           return;
         }
 
+        const securityResponse = await fetch("/api/me/security-status", {
+          cache: "no-store",
+          headers: session.access_token
+            ? { Authorization: `Bearer ${session.access_token}` }
+            : {},
+        });
+        if (!securityResponse.ok) {
+          setSecurityError(
+            "We could not verify your MFA status. Retry the check or sign out."
+          );
+          if (mounted) setLoading(false);
+          return;
+        }
+
+        const securityStatus = (await securityResponse.json()) as {
+          requiresMfa?: boolean;
+          hasVerifiedTotp?: boolean;
+          aal?: string;
+        };
+        if (
+          securityStatus.requiresMfa &&
+          (!securityStatus.hasVerifiedTotp || securityStatus.aal !== "aal2")
+        ) {
+          router.replace(
+            `/mfa-setup?next=${encodeURIComponent(nextPath)}`
+          );
+          return;
+        }
+
         let idleTimer: ReturnType<typeof setTimeout> | null = null;
         let lastActivityAt = Date.now();
         let signingOut = false;
@@ -65,7 +98,7 @@ export default function AuthGuard({
         const signOutAfterInactivity = async () => {
           if (signingOut) return;
           signingOut = true;
-          await supabase.auth.signOut({ scope: "local" });
+          await signOutWithAudit({ scope: "local" });
           router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
         };
 
@@ -87,6 +120,7 @@ export default function AuthGuard({
         window.addEventListener("touchstart", resetIdleTimer);
 
         if (mounted) {
+          setSecurityError(null);
           setLoading(false);
         }
 
@@ -97,9 +131,12 @@ export default function AuthGuard({
           window.removeEventListener("touchstart", resetIdleTimer);
         };
       } catch (error) {
-        console.error("AUTH GUARD ERROR:", error);
+        safeLog.error("AUTH GUARD ERROR:", error);
 
         if (mounted) {
+          setSecurityError(
+            "We could not verify your session security. Retry the check or sign out."
+          );
           setLoading(false);
         }
       }
@@ -124,7 +161,41 @@ export default function AuthGuard({
       cleanupIdle?.();
       subscription.unsubscribe();
     };
-  }, [router, nextPath]);
+  }, [router, nextPath, retrySecurityCheck]);
+
+  if (securityError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
+        <div className="w-full max-w-md rounded-3xl border border-border-subtle bg-surface-1 p-8 shadow-xl">
+          <h1 className="text-xl font-semibold">Security check unavailable</h1>
+          <p className="mt-3 text-sm leading-6 text-foreground/70">{securityError}</p>
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setSecurityError(null);
+                setLoading(true);
+                setRetrySecurityCheck((value) => value + 1);
+              }}
+              className="rounded-xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOutWithAudit({ scope: "local" });
+                router.replace("/login");
+              }}
+              className="rounded-xl border border-border-subtle px-4 py-2 text-sm"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
