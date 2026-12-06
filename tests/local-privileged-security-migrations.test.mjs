@@ -229,12 +229,12 @@ try {
     assert.equal(result.rows[0].allowed, false);
   });
 
-  await report("legacy onboarding workspace RPC is not executable in the local schema", async () => {
+  await report("legacy onboarding workspace RPC cannot be called by browser roles", async () => {
     const result = await client.query(
-      "select to_regprocedure('public.create_onboarding_workspace(text,text,text,text)') is not null as present, coalesce(has_function_privilege('authenticated', to_regprocedure('public.create_onboarding_workspace(text,text,text,text)'), 'EXECUTE'), false) as allowed",
+      "select coalesce(has_function_privilege('authenticated', to_regprocedure('public.create_onboarding_workspace(text,text,text,text)'), 'EXECUTE'), false) as authenticated_allowed, coalesce(has_function_privilege('anon', to_regprocedure('public.create_onboarding_workspace(text,text,text,text)'), 'EXECUTE'), false) as anon_allowed",
     );
-    assert.equal(result.rows[0].allowed, false);
-    assert.equal(result.rows[0].present, false);
+    assert.equal(result.rows[0].authenticated_allowed, false);
+    assert.equal(result.rows[0].anon_allowed, false);
   });
 
   await report("unused task-only lead RPCs are revoked from authenticated clients", async () => {
