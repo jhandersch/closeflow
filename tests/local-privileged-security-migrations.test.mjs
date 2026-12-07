@@ -4,12 +4,17 @@ import { readFile } from "node:fs/promises";
 import pg from "pg";
 
 if (process.env.CLOSEFLOW_LOCAL_DB !== "1") {
-  throw new Error("Set CLOSEFLOW_LOCAL_DB=1; this test targets only Supabase on 127.0.0.1:54322.");
+  throw new Error("Set CLOSEFLOW_LOCAL_DB=1; this test targets only loopback Supabase.");
+}
+
+const localDbPort = Number(process.env.CLOSEFLOW_LOCAL_DB_PORT ?? 54322);
+if (!Number.isInteger(localDbPort) || localDbPort < 1024 || localDbPort > 65535) {
+  throw new Error("CLOSEFLOW_LOCAL_DB_PORT must be a valid local TCP port.");
 }
 
 const client = new pg.Client({
   host: "127.0.0.1",
-  port: 54322,
+  port: localDbPort,
   user: "postgres",
   password: "postgres",
   database: "postgres",
@@ -68,6 +73,9 @@ const assertDatabaseError = async (code, query) => {
 try {
   await client.connect();
   await client.query("begin");
+  // Replay intermediate audit-event constraints against a clean event set.
+  // The surrounding transaction restores any existing local test rows below.
+  await client.query("delete from public.security_events");
   await client.query(`
     insert into storage.buckets (id, name, public, file_size_limit)
     values ('closeflow-files', 'closeflow-files', false, 20971520)
