@@ -250,3 +250,6 @@ Statuswerte: **Ungeprüft** = noch kein Einzelabgleich; **Teilweise** = Umsetzun
 | 12.11 | Nachtests nach Sicherheitskorrekturen | Teilweise | Einzelne Fixes wurden historisch mit fokussierten Contracts/Negativsuiten nachgeprüft; ein durchgängiger Finding→Fix→Retest→Freigabe-Nachweis für alle offenen SAST/DAST/Pentest-Befunde ist noch nicht vorhanden. |
 | 12.12 | Dokumentierter Security-Abschlussbericht | Offen | Dieses Register und der Releaseplan dokumentieren Zwischenstand und NO-GO, aber kein finaler Bericht mit Release-Commit, Evidence-Links, Rest-Risikoakzeptanz, Pentest-Nachtest und namentlicher Freigabe kann vor Abschluss erstellt werden. |
 
+
+
+**Backup-Status 2026-12-08:** Der Production-Session-Pooler-Zugang wurde mit Host `aws-1-eu-central-1.pooler.supabase.com` erfolgreich geprüft. Auf `D:` liegt eine partielle PostgreSQL-Sicherung mit fünf SQL-Dateien; das vorhandene Prüfsummen-Skript besteht für alle fünf. Der Nutzer bestätigte vollständige BitLocker-Verschlüsselung und aktiven Schutz. `D:` ist exFAT, daher sind keine NTFS-ACLs verfügbar. Der private Bucket `closeflow-files` enthält zwei Objekte (64 Byte); deren Inhalte fehlen noch in der Sicherung. Kein Production-Schema oder Auth-Faktor wurde geändert.
