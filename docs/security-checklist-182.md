@@ -9,16 +9,46 @@ Ich würde CloseFlow an folgenden Standards ausrichten:
 - OWASP Top 10 – typische Risiken von Webanwendungen.
 - NIST Cybersecurity Framework 2.0 – Erkennen, Schützen, Überwachen, Reagieren und Wiederherstellen.
 - DSGVO – Datenschutz und Verarbeitung personenbezogener Daten.
-Wichtig: Eine Checkliste allein bedeutet noch keine Zertifizierung oder garantierte Sicherheit. Die Maßnahmen müssen implementiert, getestet und dokumentiert werden.
+Wichtig: Eine Checkliste allein bedeutet noch keine Zertifizierung oder garantierte Sicherheit. Die Maßnahmen müssen implementiert, getestet und dokumentiert werden. Diese 182 Kontrollen sind CloseFlows projektbezogener Arbeitskatalog, aber kein offizieller Standard und kein Nachweis einer Zertifizierung. Das Register unten hält Umsetzung, Belege, offene Betreiberentscheidungen und begründete Nichtanwendbarkeit fest. Eine formale Ein-zu-eins-Zuordnung zu ASVS-, ISO-27001- oder BSI-Anforderungen ist noch offen.
+
+## Projektprofil und Scope (CloseFlow, Stand 2026-12-08)
+
+CloseFlow ist ein mandantenfähiges B2B-SaaS-CRM für Vertriebsteams. Der Repository- und Releaseplan weisen folgende Architektur und Schutzflächen aus:
+
+| Bereich | Projektspezifischer Scope |
+|---|---|
+| Anwendung | Next.js 16 / React; Login, Onboarding, Workspaces und Rollen, Leads/Kunden, Pipeline, Aktivitäten, Aufgaben, Kalender, Automationen, Exporte, Dateien, Administration und KI-Funktionen |
+| Daten und Mandanten | Supabase Auth und PostgreSQL mit Workspace-RLS; CRM-Kontakt- und Geschäftsdaten, Notizen/Aktivitäten, Kalenderdaten, Nutzungs-/Abrechnungsmetadaten und private Workspace-Dateien |
+| Hosting und Lieferung | Vercel Production/Preview, GitHub-Repository und Actions; CI, CodeQL, Snyk, Build- und Deployment-Prüfungen |
+| Integrationen | Google OAuth/Gmail/Kalender, Stripe-Abrechnung/Webhooks, Resend-E-Mail, Azure OpenAI sowie Supabase Storage |
+| Privilegierte Identitäten | Workspace-Owner/Admin, sales_manager und Platform Admin; TOTP/Recovery, serverseitige Route-Prüfungen und Datenbank/RLS-Grenzen gehören gemeinsam zum Scope |
+
+Laut Betreiberangabe enthält die aktuelle Datenbank noch keine Kundendaten. Das schließt die Sicherung von Produktionsidentitäten, Geheimnissen und Konfigurationen nicht aus. Vercel und Supabase sind verwaltete Plattformen; Server-Hardening, Ports, Netzwerksegmentierung, Container- und IAM-Kontrollen werden deshalb an der tatsächlich verfügbaren Provider-Konfiguration und geteilten Verantwortlichkeit bewertet. Lokales Docker ist Test-/Entwicklungsinfrastruktur, kein Produktionscontainer. Nicht unterstützte oder nicht genutzte Kontrollen dürfen nur mit konkreter Begründung als **N/A** eingestuft werden.
+
+Die Kategorien unten behalten die 182 stabilen Kontrollpunkte. Das [security-control-register.md](./security-control-register.md) enthält den projektspezifischen Status und die Evidenz; der [security-release-plan.md](./security-release-plan.md) enthält Abhängigkeiten und Release-Gates. Es werden keine Controls nur aufgrund vorhandenen Codes als erfüllt gezählt.
+
+## Projektbezogene Einordnung der Kontrollgruppen
+
+| Gruppe | CloseFlow-spezifische Prüffläche |
+|---|---|
+| 1 Identität | Owner/Admin-/Sales-Manager-MFA, Platform-Admin-Allowlist, Recovery, Sitzungs-AAL und Provider-Konten |
+| 2 Datenbank | Supabase-Postgres-Migrationen, RLS-/RPC-Grants, Mandantentrennung, Auth- und Storage-Sicherung |
+| 3 Anwendung | Next.js-Login/API, CSP/CSRF, Upload und Download privater CRM-Dateien, Secrets und Fehlerausgaben |
+| 4 API | Workspace-/Objekt-Autorisierung, 76+ Route Handler, Stripe-Webhooks, Google OAuth/Callbacks, Größenlimits und Replay-/Idempotenzschutz |
+| 5 Hosting | Vercel-/Supabase-Konfiguration, geschützte Previews, Produktions-/Testtrennung und Provider-Nachweise statt eigener VM-Härtung |
+| 6 Lieferkette | GitHub-Branchregeln, CI/CodeQL, Snyk, SBOM, reproduzierbarer Build, Preview-/Production-Freigaben und Rollback |
+| 7 Monitoring | Supabase Auth-/DB-/Edge-Logs, Vercel-Runtime-Logs, Redaction, Alarme, Aufbewahrung und begrenzte Provider-Retention |
+| 8 Wiederherstellung | PostgreSQL, Auth-Metadaten und private Storage-Objekte; isolierter Gesamtrestore, RPO/RTO und getrennte Medien |
+| 9 Datenschutz | CRM-/Kontakt-/Kalender-/KI-Daten, Datenflüsse und Auftragsverarbeiter; Rechtsgrundlagen, Verantwortliche und Kundendokumente müssen Betreiberseitig festgelegt werden |
+| 10–11 Governance/Incidents | Heute Solo-/Vorgründungsbetrieb; Verantwortliche, Vertretung, Verträge, Reaktionskontakte und Übungen werden vor Kundenbetrieb echte Freigabepunkte |
+| 12 Qualität | Lokale/CI-Verträge, RLS-/Rollen-/Auth-Negativtests, Upload-/Restore-Tests, DAST, Schwachstellenbehandlung und unabhängiger Pentest |
+
+
 
 ## 1. Vollständige Sicherheits-Checkliste
 Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder Webanwendung gedacht. Sie umfasst technische, organisatorische und operative Sicherheitsmaßnahmen.
 
-CloseFlow Security-Tracker
-
-0/182 erledigt
-
-Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
+**Aktueller Kontrollstand (2026-12-08):** 1 erfüllt, 156 teilweise, 24 offen und 1 N/A von 182. Maßgeblich ist das [Security-Kontrollregister](./security-control-register.md); diese Werte werden dort gepflegt. „Teilweise“ zählt nicht als erfüllt.
 
 1. Identität und Zugriffsschutz
 
@@ -333,64 +363,14 @@ Neben der allgemeinen Checkliste sind diese Punkte von der konkreten Architektur
 - Deployment: Können ungeprüfte Änderungen in Produktion gelangen?
 - Datenverlust: Kann CloseFlow nach einem vollständigen Ausfall wiederhergestellt werden?
 
-## 5. Damit ich CloseFlow wirklich vollständig absichern kann
-Eine wichtige Einschränkung: Ich weiß noch nicht, welche konkrete Software und Infrastruktur hinter CloseFlow steckt. Die obige Liste ist daher ein umfassender Soll-Katalog, noch kein bestätigtes Security-Audit.
+## 5. Noch offene projektbezogene Betreiberentscheidungen
 
-Was genau ist CloseFlow?
+Der Technologie- und Produkt-Scope ist bekannt. Für die endgültige Abnahme fehlen keine weiteren Stack-Angaben, sondern konkrete Betriebs- und Unternehmensentscheidungen:
 
-1. Art des Projekts
+- **Zielkunden und Datenklassen:** Länder, Kundentypen, besonders schutzbedürftige Daten und zulässige CRM-/KI-Inhalte verbindlich festlegen. Zahlungsdaten sollen über Stripe verarbeitet werden; CloseFlow sollte keine Kartenprüfdaten speichern.
+- **Verantwortlichkeit und Rechtsgrundlagen:** Verantwortliche Stelle, Datenschutzkontakt, Zweck/Rechtsgrundlage je Verarbeitung, Datenschutzhinweise, AVV-/Subprocessor-Inventar und internationale Transfers vor Kundenbetrieb belegen.
+- **Betriebsziele:** RPO/RTO, Backup- und PITR-Budget, Support-/Incident-Kontakte, Retention, Löschfristen und Wiederherstellungsverantwortung mit realistischen Werten festlegen und üben.
+- **Produktionszugang:** Eine sichere, hCaptcha-zugelassene HTTPS-Umgebung für MFA-Enrollment und Staging-Live-Tests bereitstellen. Die Preview darf nicht ungeprüft Zugriff auf Produktionsdaten oder Production-Secrets erhalten.
+- **Unternehmensreife:** Entscheiden, ob formale ISO-27001-Zertifizierung tatsächlich angestrebt wird. Die technische Orientierung an ISO/BSI/NIST ersetzt weder ein ISMS noch eine Zertifizierung. Unabhängiger Pentest, Verträge, Verantwortliche und Restrisiko-Freigaben benötigen vor einem kommerziellen Release einen benannten Owner.
 
-Eigene SaaS-/Webanwendung
-
-CRM- oder Sales-Plattform
-
-Automatisierungsplattform
-
-KI-basierte Plattform
-
-Andere Software
-
-2. Technologie-Stack
-
-Next.js / React
-
-Supabase
-
-Firebase
-
-Node.js / Express
-
-Python / Django / FastAPI
-
-Noch nicht festgelegt
-
-Andere Technologie
-
-3. Hosting
-
-Vercel
-
-AWS
-
-Google Cloud
-
-Azure
-
-Hetzner
-
-Noch nicht festgelegt
-
-Andere Infrastruktur
-
-4. Sicherheitsziel
-
-Maximale technische Sicherheit
-
-Enterprise-ready und ISO-27001-Vorbereitung
-
-DSGVO und Enterprise-Sicherheit
-
-Alles zusammen
-
-CloseFlow-Sicherheitsarchitektur erstellen
-Mein Ziel wäre eine nachvollziehbare Security-Architektur mit konkreten Implementierungsmaßnahmen, Testfällen, Konfigurationen und Abnahmekriterien – nicht nur eine Sammlung allgemeiner Sicherheitstipps.
+Die Checkliste ist somit auf CloseFlows Architektur und Produktflächen angewandt, aber noch kein vollständiger Standard-Crosswalk oder Release-Nachweis. Nicht genutzte Provider-/Infrastrukturkontrollen bleiben bis zu dokumentierter Bewertung offen oder begründet N/A; sie werden nicht pauschal als erledigt behandelt.
