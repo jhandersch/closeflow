@@ -1,5 +1,13 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.01 – Production-RLS/AAL-Live-Test — 2026-12-08
+
+- Drei Production-Tests liefen in expliziten PostgreSQL-Transaktionen mit `BEGIN READ ONLY` und `ROLLBACK`; es gab keine Inserts/Updates/DDL und keine CRM-Inhalte wurden gelesen. Identitäts- und AAL-Claims waren nur transaktionslokal simuliert.
+- Der echte Workspace-Owner sah bei simuliertem AAL1 und AAL2 identische aggregierte Sichtbarkeit: 1 Workspace, 14 Aktivitäten, 6 Leads, 0 Kunden. Eine synthetische, nicht zum Workspace gehörende Identität sah 0 Workspaces, Mitglieder, Aktivitäten, Leads und Kunden. Das belegt die getestete Mitgliedschaftsgrenze, nicht MFA-Erzwingung.
+- Befund 01.01: Der Production-Schema-/RLS-Pfad unterscheidet AAL1 und AAL2 nicht; der Owner kann direkt auf DB-Ebene mit AAL1 CRM-Zeilen lesen. Die neue AAL2-Migration ist nicht angewandt. Supabase-Nachprüfung danach: `ACTIVE_HEALTHY`, 51 angewandte Migrationen bis `20261121170000`, 1 Auth-Benutzer, 0 verifizierte TOTP-Faktoren; 21 lokale Migrationen stehen aus.
+- Production-Login auf [www.closeflowapp.de/login](https://www.closeflowapp.de/login) liefert 503 im Wartungsmodus. Kein Deployment, keine Migration, keine Auth-Faktoränderung und keine dauerhafte Datenänderung vorgenommen.
+
+
 ## Projektbezogene Einordnung der 182 Sicherheitskontrollen — 2026-12-08
 
 - Die Checkliste wurde mit dem belegten CloseFlow-Scope ergänzt: Next.js/React-CRM mit Multi-Tenant-Workspaces, Supabase Auth/PostgreSQL/RLS/Storage, Vercel/GitHub Actions sowie Stripe, Google OAuth/Gmail/Kalender, Resend und Azure OpenAI. Die Kontrollen und IDs bleiben unverändert; die Einordnung beschreibt je Gruppe die konkrete Produkt-/Provider-Prüffläche.
