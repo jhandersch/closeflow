@@ -1,5 +1,11 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Projektbezogene Einordnung der 182 Sicherheitskontrollen — 2026-12-08
+
+- Die Checkliste wurde mit dem belegten CloseFlow-Scope ergänzt: Next.js/React-CRM mit Multi-Tenant-Workspaces, Supabase Auth/PostgreSQL/RLS/Storage, Vercel/GitHub Actions sowie Stripe, Google OAuth/Gmail/Kalender, Resend und Azure OpenAI. Die Kontrollen und IDs bleiben unverändert; die Einordnung beschreibt je Gruppe die konkrete Produkt-/Provider-Prüffläche.
+- Der veraltete Platzhalter „Stack unbekannt“ und der Zähler 0/182 wurden ersetzt. Das Register weist 1 erfüllt, 156 teilweise, 24 offen und 1 N/A aus. Der Katalog ist kein offizieller Standard/Crosswalk und behauptet keine Zertifizierung; ASVS-/ISO-/BSI-Einzelzuordnung bleibt offen.
+- Release-/Provider- und Datenschutzentscheidungen bleiben echte offene Kontrollen; Managed-Hosting-Themen werden am tatsächlichen Vercel-/Supabase-Angebot und der geteilten Verantwortlichkeit bewertet.
+
 ## Kontrolle 01.01 – MFA für privilegierte Konten — 2026-12-06
 
 - `sales_manager` ist verbindlich als privilegierte Workspace-Rolle eingestuft. API-Status, zentraler Route-Guard und die neue RLS-Migration `20261206100000_require_aal2_for_sales_managers.sql` erzwingen MFA beziehungsweise aktive AAL2-Sitzung.
