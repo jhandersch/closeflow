@@ -1,5 +1,14 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.01 – MFA-Migrationspfad in Production transaktional getestet — 2026-12-08
+
+- Abhängigkeiten wurden in Reihenfolge innerhalb der DB-Transaktion angewandt: `20261130180000_gate_platform_admin_rls_with_aal2.sql`, `20261202100000_require_active_session_for_privileged_access.sql`, `20261206100000_require_aal2_for_sales_managers.sql`. `lock_timeout=3s`, `statement_timeout=45s`; keine Migrationseinträge wurden geschrieben.
+- Simulierter Owner-AAL1-Claim mit einer bestehenden aktiven Owner-Session: `has_active_aal2_session=false`; 0 sichtbare Mitglieder/Workspaces/Aktivitäten/Leads/Kunden; synthetischer Activity-INSERT wurde durch RLS verweigert.
+- Simulierter AAL2-Claim auf eine aktive Owner-Session als Datenbank-Positivkontrolle: Gate true, 1 Workspace, 14 Aktivitäten und 6 Leads sichtbar; ein synthetischer INSERT war innerhalb der Transaktion erlaubt (sichtbar als 15. Aktivität).
+- Der AAL2-Claim war nicht von Supabase ausgestellt und belegt keine echte TOTP-Anmeldung. Der Test prüft die RLS-/Session-Logik, nicht den Auth-Provider oder App-Login.
+- Beide Transaktionen endeten mit `ROLLBACK`. Nachprüfung: 51 Production-Migrationen bis `20261121170000`; `platform_admins`-Tabelle und Session-Helper weiterhin nicht vorhanden; Aktivitäten 14, MFA-Probezeilen 0, verifizierte TOTP-Faktoren 0. Production-Schema und dauerhafte Daten blieben unverändert.
+
+
 ## Kontrolle 01.01 – Production-RLS/AAL-Live-Test — 2026-12-08
 
 - Drei Production-Tests liefen in expliziten PostgreSQL-Transaktionen mit `BEGIN READ ONLY` und `ROLLBACK`; es gab keine Inserts/Updates/DDL und keine CRM-Inhalte wurden gelesen. Identitäts- und AAL-Claims waren nur transaktionslokal simuliert.
