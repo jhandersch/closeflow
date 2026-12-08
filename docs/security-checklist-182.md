@@ -344,13 +344,9 @@ NIST CSF 2.0
 
 Ganzheitliches Cybersecurity-Management
 
-OWASP ASVS 5.0.0 ist die aktuelle stabile Version und eine besonders geeignete Grundlage für die technische Sicherheitsprüfung. 
+OWASP ASVS 5.0.0 ist laut offizieller OWASP-Seite die aktuelle stabile Version und eignet sich als technische Prüfbasis für Webanwendungen: [OWASP ASVS Downloads](https://asvs.owasp.org/downloads/).
 
-OWASP Application Security Verification Standard+1
-
-Die BSI-Standards 200-1 bis 200-4 bieten ergänzend eine Grundlage für ISMS, Risikomanagement und Notfallmanagement. 
-
-IT-Grundschutz-Standards+1
+BSI 200-1 bis 200-3 behandeln ISMS, IT-Grundschutz-Methodik und Risikoanalyse; BSI 200-4 ergänzt Business Continuity Management. Die jeweiligen Anforderungen müssen auf CloseFlows Geltungsbereich abgebildet werden: [BSI-Standard 200-4](https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/BSI_Standards/standard_200_4.pdf?__blob=publicationFile&v=8).
 
 ## 4. Was ich für CloseFlow zusätzlich prüfen würde
 Neben der allgemeinen Checkliste sind diese Punkte von der konkreten Architektur abhängig:
