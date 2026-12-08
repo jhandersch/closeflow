@@ -7,6 +7,7 @@
 - Simulierter AAL2-Claim auf eine aktive Owner-Session als Datenbank-Positivkontrolle: Gate true, 1 Workspace, 14 Aktivitäten und 6 Leads sichtbar; ein synthetischer INSERT war innerhalb der Transaktion erlaubt (sichtbar als 15. Aktivität).
 - Der AAL2-Claim war nicht von Supabase ausgestellt und belegt keine echte TOTP-Anmeldung. Der Test prüft die RLS-/Session-Logik, nicht den Auth-Provider oder App-Login.
 - Beide Transaktionen endeten mit `ROLLBACK`. Nachprüfung: 51 Production-Migrationen bis `20261121170000`; `platform_admins`-Tabelle und Session-Helper weiterhin nicht vorhanden; Aktivitäten 14, MFA-Probezeilen 0, verifizierte TOTP-Faktoren 0. Production-Schema und dauerhafte Daten blieben unverändert.
+- Ergänzende Live-Rollenabdeckung im selben Migrationstest: Der einzige Workspace-Mitgliedseintrag wurde innerhalb der Transaktion temporär von owner auf sales_manager gesetzt (die Tabelle hat keine Trigger). Simulierter AAL1 sah 0 Mitglieder/Workspaces/Aktivitäten/Leads/Kunden und der Insert wurde verweigert. Simulierter AAL2-Claim auf aktiver Owner-Session sah 1 Workspace/14 Aktivitäten/6 Leads und der Insert wurde akzeptiert. Danach ROLLBACK; Nachprüfung bestätigte 1 owner, 0 sales_manager, 14 Aktivitäten, 0 Testzeilen, 0 verifizierte TOTP-Faktoren und 51 Migrationen bis 20261121170000. Dies ist ein RLS-/Session-Logiktest, kein echtes Sales-Manager-Konto oder Provider-TOTP-Login.
 
 
 ## Kontrolle 01.01 – Production-RLS/AAL-Live-Test — 2026-12-08
