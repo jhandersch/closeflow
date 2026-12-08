@@ -52,7 +52,7 @@ Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder 
 
 1. Identität und Zugriffsschutz
 
-0/16
+16 Kontrollpunkte
 
 Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten
 Passkeys oder FIDO2 für Administratoren
@@ -73,7 +73,7 @@ Sofortige Sperrung ausgeschiedener Benutzer
 
 2. Datenbanksicherheit
 
-0/16
+16 Kontrollpunkte
 
 Verschlüsselung ruhender Daten (Encryption at Rest)
 TLS für sämtliche Datenbankverbindungen
@@ -94,7 +94,7 @@ Definierte Aufbewahrungs- und Löschfristen
 
 3. Anwendungssicherheit
 
-0/19
+19 Kontrollpunkte
 
 OWASP ASVS 5.0.0 als technische Prüfbasis
 Schutz vor Cross-Site-Scripting (XSS)
@@ -118,7 +118,7 @@ Keine Geheimnisse im Frontend oder Client-Bundle
 
 4. API-Sicherheit
 
-0/16
+16 Kontrollpunkte
 
 Authentifizierung für sämtliche geschützten Endpunkte
 Autorisierung pro Endpunkt und Objekt
@@ -139,7 +139,7 @@ Keine ausführlichen internen Fehlermeldungen in API-Responses
 
 5. Infrastruktur und Hosting
 
-0/19
+19 Kontrollpunkte
 
 Produktions-, Staging- und Entwicklungsumgebung trennen
 Netzwerksegmentierung
@@ -163,7 +163,7 @@ Infrastructure as Code (IaC) mit Sicherheitsprüfungen
 
 6. DevSecOps und Software-Lieferkette
 
-0/18
+18 Kontrollpunkte
 
 Geschützte Git-Repositories
 MFA für Repository-Administratoren
@@ -186,7 +186,7 @@ Regelmäßige Überprüfung von Drittanbieterpaketen
 
 7. Monitoring und Erkennung
 
-0/14
+14 Kontrollpunkte
 
 Zentralisiertes Logging
 Manipulationsgeschützte Audit-Logs
@@ -205,7 +205,7 @@ Definierte Aufbewahrungsfristen für Logs
 
 8. Backup und Wiederherstellung
 
-0/11
+11 Kontrollpunkte
 
 Automatisierte tägliche oder häufigere Backups nach RPO
 Verschlüsselte Backups
@@ -221,7 +221,7 @@ Geografisch getrennte Sicherungen, wenn erforderlich
 
 9. Datenschutz und DSGVO
 
-0/15
+15 Kontrollpunkte
 
 Verzeichnis der Verarbeitungstätigkeiten
 Rechtsgrundlage für jede Verarbeitung
@@ -241,7 +241,7 @@ Trennung von Produktdaten und unnötigen Analysedaten
 
 10. Organisation und Governance
 
-0/15
+15 Kontrollpunkte
 
 Verantwortliche Person für Informationssicherheit benennen
 Asset-Inventar pflegen
@@ -261,7 +261,7 @@ ISMS nach ISO 27001 aufbauen, falls angestrebt
 
 11. Incident Response
 
-0/11
+11 Kontrollpunkte
 
 Dokumentierter Incident-Response-Plan
 Klare Eskalationswege
@@ -277,7 +277,7 @@ Kontaktliste für relevante Dienstleister und Experten
 
 12. Qualitätssicherung und Penetrationstests
 
-0/12
+12 Kontrollpunkte
 
 Security-Anforderungen vor jedem Release prüfen
 Automatisierte Security-Tests in CI/CD
@@ -292,9 +292,7 @@ Behebung kritischer und hoher Schwachstellen vor Go-live
 Nachtests nach Sicherheitskorrekturen
 Dokumentierter Security-Abschlussbericht
 
-0 % abgehakt
-
-Zurücksetzen
+Erfüllungsstände werden ausschließlich im Security-Kontrollregister gepflegt.
 
 ## 2. Besonders kritische Maßnahmen – Priorität P0
 Diese Punkte sollten vor einem produktiven Launch zwingend überprüft und getestet werden:
