@@ -1,5 +1,13 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.01 – hCaptcha-Live-Challenge und lokaler MFA-Retest — 2026-12-09
+
+- Die hCaptcha-Sitekey-Konfiguration zeigt Domain-Allowlisting aktiviert und `mfa-test.closeflowapp.de` zusammen mit `www.closeflowapp.de` in der Hostliste. Der lokale Login unter `http://mfa-test.closeflowapp.de:3000/login` lud das Widget für diesen Host. Der Nutzer löste die Challenge manuell; danach waren beide hCaptcha-/reCAPTCHA-Antwortfelder befüllt (Länge 2683). Der Tokeninhalt wurde nicht gelesen, gespeichert oder protokolliert. Es wurden keine Zugangsdaten eingegeben und kein Login abgeschickt.
+- `node --test-isolation=none tests/hcaptcha-auth-contract.test.mjs`: 3/3 bestanden. Die Suite prüft CAPTCHA-Pflicht und Übergabe an Passwort-, Signup-, Reset- und Magic-Link-Auth, Nutzung des öffentlichen Sitekeys und CSP-Hosts sowie Signup-Routing.
+- `tests/local-privileged-mfa-routes.mjs` wurde erneut mit `CLOSEFLOW_LOCAL_DB=1` und erzwungenem Ziel `127.0.0.1:35421` ausgeführt. Vor dem Start bestätigte die Test-Guard die isolierte Loopback-Supabase; Auth-Health lieferte 200. Alle fünf Routenfälle bestanden: Sales-Manager-AAL1 muss MFA einschreiben, AAL2 kann Recovery-Codes erzeugen, Faktorreset entwertet die alte privilegierte Sitzung, konkurrierende Recovery-Versuche verbrauchen einen Code nur einmal und ein Replay wird abgewiesen. Das Skript bereinigte Testnutzer und zugehörige Daten in `finally`; Ausgabe `ALL PASS`.
+- Der separate Aufruf von `/api/health` auf Port 3000 lief in den HTTP-Timeout. Die MFA-Routensuite erreichte dieselbe lokale App und bestand vollständig; ein grüner Health-Check wird hier daher nicht behauptet. Der erste Lauf ohne `CLOSEFLOW_LOCAL_DB=1` wurde vom eingebauten Loopback-Schutz vor jedem Zugriff gestoppt. `.env.local` wurde nicht geändert; für den Test wurde die Supabase-URL nur im Prozess auf Port 35421 überschrieben, da die Datei noch auf den defekten alten Gateway-Port 54321 zeigt.
+- Production wurde nicht verändert. Supabase-Live-Captcha-Tokenprüfung, Owner-TOTP-Einschreibung und Production-Migrations-/AAL1/AAL2-Abnahme bleiben für den Abschluss von Kontrolle 01.01 offen.
+
 ## Kontrolle 01.01 – hCaptcha-DNS und lokaler MFA-Testhostname — 2026-12-09
 
 - Öffentliche DNS-Auflösung ist bestätigt: `mfa-test.closeflowapp.de` → CNAME `www.closeflowapp.de` → A `216.198.79.1`. Die hCaptcha-Dashboardfreigabe wurde vom Nutzer gesetzt. Die aktive Windows-Hosts-Datei enthält nun `127.0.0.1 mfa-test.closeflowapp.de`.
