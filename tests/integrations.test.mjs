@@ -27,6 +27,34 @@ test("OAuth state is bound to the user and expires", () => {
   assert.equal(verifyOAuthState("garbage", "user-1", key, now), false);
 });
 
+test("OAuth state uses a dedicated HMAC key when configured and falls back for existing setups", () => {
+  const previousEncryptionKey = process.env.INTEGRATIONS_ENCRYPTION_KEY;
+  const previousStateKey = process.env.INTEGRATIONS_STATE_HMAC_KEY;
+  const encryptionKey = randomBytes(32).toString("base64");
+  const stateKey = randomBytes(32).toString("base64");
+  const now = Date.now();
+
+  try {
+    process.env.INTEGRATIONS_ENCRYPTION_KEY = encryptionKey;
+    process.env.INTEGRATIONS_STATE_HMAC_KEY = stateKey;
+    const stateWithDedicatedKey = signOAuthState("user-1", undefined, now);
+    assert.equal(verifyOAuthState(stateWithDedicatedKey, "user-1", undefined, now + 1000), true);
+    assert.equal(verifyOAuthState(stateWithDedicatedKey, "user-1", encryptionKey, now + 1000), false);
+    assert.deepEqual(decryptJson(encryptJson({ token: "still encrypted with the integration key" }, encryptionKey), encryptionKey), {
+      token: "still encrypted with the integration key",
+    });
+
+    delete process.env.INTEGRATIONS_STATE_HMAC_KEY;
+    const legacyState = signOAuthState("user-1", undefined, now);
+    assert.equal(verifyOAuthState(legacyState, "user-1", undefined, now + 1000), true);
+  } finally {
+    if (previousEncryptionKey === undefined) delete process.env.INTEGRATIONS_ENCRYPTION_KEY;
+    else process.env.INTEGRATIONS_ENCRYPTION_KEY = previousEncryptionKey;
+    if (previousStateKey === undefined) delete process.env.INTEGRATIONS_STATE_HMAC_KEY;
+    else process.env.INTEGRATIONS_STATE_HMAC_KEY = previousStateKey;
+  }
+});
+
 test("Google auth URL requests offline access with Gmail and Calendar scopes", () => {
   const url = new URL(
     buildGoogleAuthUrl({ clientId: "id", clientSecret: "s", redirectUri: "https://app.test/cb" }, "state-1"),

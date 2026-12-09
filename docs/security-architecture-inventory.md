@@ -222,7 +222,7 @@ Keine Werte oder Auszüge werden hier gespeichert.
 | `STRIPE_WEBHOOK_SECRET` | Signaturprüfung eingehender Stripe-Webhooks | serverseitige Vercel-Env |
 | `RESEND_API_KEY` | E-Mail-API | serverseitige Vercel-Env |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth-Code-/Refresh-Token-Austausch | serverseitige Vercel-Env |
-| `INTEGRATIONS_ENCRYPTION_KEY` | AES-256-GCM für gespeicherte Google Credentials; zugleich OAuth-State-HMAC-Key | serverseitige Vercel-/lokale Secret-Env; kein im Code dokumentierter Rotation-/Key-Versionierungsprozess |
+| `INTEGRATIONS_ENCRYPTION_KEY` | AES-256-GCM für gespeicherte Google Credentials; Legacy-Fallback für OAuth-State-HMAC, wenn `INTEGRATIONS_STATE_HMAC_KEY` fehlt | serverseitige Vercel-/lokale Secret-Env; Code unterstützt einen separaten 32-Byte-State-Key, der in Production noch nicht provisioniert ist; kein Key-ID-/Re-Encryption-Rotationsverfahren |
 | `CRON_SECRET` | Bearer-Authentisierung der drei Cron-Routen | serverseitige Vercel-Env; dokumentierte Mindestlänge 32 Zeichen, Wert/Länge nicht unabhängig geprüft |
 | `MAINTENANCE_BYPASS_SECRET` | Bypass des Wartungsmodus | serverseitige Vercel-Env |
 | `STRIPE_PRO_PRICE_ID`, `STRIPE_BUSINESS_PRICE_ID` | Stripe-Preismapping | Vercel-Konfiguration; IDs sind keine Zugangsschlüssel, aber Deployment-Konfiguration |
