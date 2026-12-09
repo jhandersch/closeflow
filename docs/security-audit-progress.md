@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 02.02 – TLS für Datenbankverbindungen — 2026-12-09
+
+- [`database-transport-security-evidence.md`](./database-transport-security-evidence.md) dokumentiert die aktuelle Supabase-Abgrenzung: HTTP-APIs akzeptieren ausschließlich HTTPS mit TLS 1.2/1.3; direkte Postgres-/Pooler-Verbindungen haben ein separates Enforcement. Live-Dashboard `Database Settings → SSL Configuration` zeigte Production-Enforcement **aus**.
+- Ein explizit bestätigter Dashboard-Aktivierungsversuch schlug fehl: Supabase meldete „SSL enforcement was not updated successfully“, und der Toggle blieb aus. Keine Production-Änderung ist belegt. Deshalb wurde nicht behauptet, die Policy sei aktiv.
+- Read-only SQL zeigte `ssl=on` und TLS für die MCP-Verbindung; das beweist nur SSL-Verfügbarkeit/diese Sitzung. Session-Inventar zeigte drei PostgREST-Sitzungen und die Prüfsitzung mit TLS, aber einen providerinternen `postgres_exporter`-Socket ohne SSL. Der Scope dieses internen Pfades ist nicht geklärt. Repository-Suche fand keinen direkten App-Postgres-Client oder `DATABASE_URL`-Pfad.
+- Supabase-Dokumentation: [SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement), [TLS für APIs](https://supabase.com/docs/guides/security/tls). Vor Abschluss müssen der Fehler über eine unterstützte CLI/Management-API/Providerklärung gelöst, direkte Backup-/Admin-Clients inventarisiert und TLS inklusive Verbindungsablehnung ohne Credentials verifiziert werden. Status 02.02 bleibt **Teilweise**.
+
 ## Kontrolle 02.01 – Verschlüsselung ruhender Daten — 2026-12-09
 
 - [`encryption-at-rest-evidence.md`](./encryption-at-rest-evidence.md) dokumentiert einen read-only Liveabgleich: Supabase-Projekt `closeflow` ist `ACTIVE_HEALTHY` in `eu-central-1`; Organisation `jhandersch` läuft auf Free. Supabase dokumentiert AES-256 für ruhende Kundendaten sowie Datenbank-Backups und Storage; die Data-Residency-FAQ nennt projektbezogene Schlüssel in FIPS-140-2-konformen HSMs ([Security](https://supabase.com/security), [Data Residency FAQ](https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq), [Storage](https://supabase.com/docs/guides/storage)).

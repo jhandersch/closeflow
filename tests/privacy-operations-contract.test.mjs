@@ -112,6 +112,19 @@ test('encryption evidence distinguishes managed AES-256 from free-plan and opera
   assert.match(row, /Free/);
 });
 
+test('database transport evidence does not claim SSL enforcement after a failed provider update', async () => {
+  const evidence = await read('docs/database-transport-security-evidence.md');
+  const register = await read('docs/security-control-register.md');
+  const row = register.split('\n').find((line) => line.startsWith('| 02.02 |'));
+
+  assert.match(evidence, /Enforce SSL on incoming connections: off/);
+  assert.match(evidence, /SSL enforcement was not updated successfully/);
+  assert.match(evidence, /Control 02\.02 remains \*\*Partial\*\*/);
+  assert.ok(row, 'register must include 02.02');
+  assert.match(row, /\| Teilweise \|/);
+  assert.match(row, /postgres_exporter/);
+});
+
 test('incident plan covers severity, targeted containment, evidence and communication', async () => {
   const plan = await read('docs/incident-plan.md');
   const exercise = await read('docs/incident-exercise-template.md');
