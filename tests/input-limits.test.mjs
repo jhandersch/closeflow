@@ -33,7 +33,20 @@ test("enforces limits for chunked API writes and rejects invalid declared sizes"
     body: new Uint8Array(1024 * 1024 + 1),
   });
   assert.equal(await hasOversizedApiBody(withinLimit), false);
+  assert.equal(withinLimit.bodyUsed, false, "the proxy size check must preserve the downstream request body");
   assert.equal(await hasOversizedApiBody(oversized), true);
+  assert.equal(oversized.bodyUsed, false, "an oversized body rejected by the proxy must remain unconsumed on the original request");
+});
+
+test("keeps an in-limit JSON body available for the downstream route handler", async () => {
+  const request = new Request("https://example.test/api/leads", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Bounded body" }),
+  });
+
+  assert.equal(await hasOversizedApiBody(request), false);
+  assert.deepEqual(await request.json(), { name: "Bounded body" });
 });
 
 test("assigns explicit body limits to every larger-payload API route", async () => {

@@ -25,7 +25,9 @@ export async function readRequestBodyWithinLimit(
       if (done) break;
       totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
-        await reader.cancel();
+        // A cloned request body uses a tee. Awaiting cancellation of one branch
+        // can wait for the other branch to close, which may be held by Proxy.
+        void reader.cancel().catch(() => {});
         return null;
       }
       chunks.push(value);
@@ -74,5 +76,7 @@ export const isLimitedApiWrite = (method: string, pathname: string): boolean => 
 };
 
 export async function hasOversizedApiBody(request: Request, maxBytes: number = DEFAULT_MAX_BODY_BYTES): Promise<boolean> {
-  return (await readRequestBodyWithinLimit(request, maxBytes)) === null;
+  // Proxy inspects the body before forwarding the request to its Route Handler.
+  // Consume a clone so the original stream remains readable by the downstream handler.
+  return (await readRequestBodyWithinLimit(request.clone(), maxBytes)) === null;
 }
