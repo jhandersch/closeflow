@@ -1,5 +1,13 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrollen 01.09/01.10 – E-Mail-Bestätigung und Recovery-Link-Laufzeit — 2026-12-09
+
+- Supabase Production → Authentication → Sign In / Providers zeigt `Confirm email` aktiviert. Laut Dashboard müssen neue Nutzer ihre E-Mail-Adresse vor dem ersten Sign-in bestätigen. Es wurde kein Providerwert geändert.
+- Im Email-Provider ist `Email OTP expiration` auf `3600` Sekunden (1 Stunde) gesetzt; die Dashboardbeschreibung lautet „Duration before an email OTP / link expires“. Supabase empfiehlt in der [Production Checklist](https://supabase.com/docs/guides/deployment/going-into-prod) höchstens 3600 Sekunden für OTPs. Die Dokumentation beschreibt Magic Links als einmalig verwendbar und weist auf Einmalverwendung von Reset-Links hin. Diese Providerangabe ist Konfigurationsnachweis, kein Test der tatsächlichen Recovery-Mail oder einer abgelaufenen/erneut verwendeten Recovery-URL.
+- Lokale Contracts: `node --test-isolation=none --test tests/invite-email-confirmation.test.mjs tests/auth-session-security.test.mjs` bestand 5/5. Abgedeckt sind bestätigte E-Mail als Voraussetzung für Workspace-Einladungsannahme, Invite-Verbrauch nach Erfolg sowie globales Sign-out nach Passwort-Recovery/-Änderung. Das verifiziert weder Supabase-Production-E-Mail-Versand noch Ablauf/Einmalverbrauch des Provider-Tokens.
+- 01.09 bleibt **Teilweise**: der Production-Schalter und der lokale Invite-Guard sind belegt; echter Signup-/Bestätigungsversand, ungültige/unbestätigte Anmeldung und Live-Abnahme fehlen.
+- 01.10 bleibt **Teilweise**: 3600 Sekunden sind als Providerwert belegt und die lokale Recovery schließt mit globalem Sign-out ab. Ein isolierter lokaler Auth-Stack/Mailpit-Test mit synthetischem Nutzer für Recovery-Mail, erfolgreiche erste Nutzung, Replay-Ablehnung und Ablauf nach Zeit ist noch erforderlich. Keine Production-Auth-Anfrage, kein Testkonto und keine E-Mail wurden erzeugt.
+
 ## Kontrolle 01.02 – Passkey-Anbieterfähigkeit und Rolloutgrenze — 2026-12-09
 
 - Das Supabase-Production-Projekt `closeflow` zeigt unter Authentication → Passkeys den Schalter „Enable Passkey authentication“ auf **aus**; „Save changes“ ist deaktiviert. Die Prüfung war lesend. Kein Providerwert wurde geändert und keine Passkey-Anmeldung wurde ermöglicht.
