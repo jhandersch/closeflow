@@ -21,6 +21,13 @@
 - `node --test-isolation=none --test tests/rate-limit-fail-closed.test.mjs tests/critical-rate-limit-coverage.test.mjs tests/rate-limit-detection-contract.test.mjs`: 4/4 bestanden. Die Contracts decken fail-closed beim Ausfall des gemeinsamen App-Limiters, serverseitige Grenzen für kritische Mutationen und datensparsame Anomalieereignisse ab.
 - Die Werte belegen die Providerkonfiguration, aber kein Rate-Limit-Laufzeitverhalten unter tatsächlichem Überschreiten. Es wurde kein Production-Auth-Endpunkt geflutet; das würde den Nutzer und die gemeinsame Egress-IP beeinträchtigen können. CAPTCHA-Serverprüfung und reale Schwellen-/Sperrwirkung bleiben offen; Punkt 01.05 bleibt **Teilweise**.
 
+## Kontrollen 01.06/01.07 – Production Session-Regeln und lokaler Timeout-Test — 2026-12-09
+
+- Supabase Authentication → Sessions wurde lesend geprüft. Access Tokens laufen nach 3.600 s ab; Erkennung kompromittierter Refresh-Tokens ist an; Refresh-Reuse-Fenster beträgt 10 s. „Enforce single session per user“ ist aus. Zeitbox für Sessions und serverseitiger Inaktivitätstimeout stehen auf `0`/`never` und sind laut Dashboard nur im Pro-Tarif verfügbar. Keine Production-Option wurde geändert.
+- Die App hat einen 30-Minuten-Client-Inaktivitätstimeout, der die lokale Dashboard-Sitzung beendet; das ersetzt keinen serverseitigen Provider-Timeout. Providerseitige sofortige Ungültigkeit aller bereits ausgestellten Access Tokens nach Global Sign-out ist nicht live bestätigt.
+- `node --test-isolation=none --test tests/session-timeout.test.mjs tests/auth-session-security.test.mjs tests/active-session-mfa.contract.test.mjs`: 9/9 bestanden, einschließlich des 30-Minuten-Inaktivitätscontracts und globalem Sign-out nach Passwortänderung/-Recovery. Keine Production-Sitzung wurde beendet oder geändert.
+- 01.06 und 01.07 bleiben **Teilweise**: wesentliche Token-/Refresh-Einstellungen sind belegt, aber Single-Session-/serverseitige Inaktivitätsgrenzen fehlen tarifbedingt; live Token-Revocation und tatsächlicher Browser-Timeout müssen noch abgenommen werden.
+
 ## Kontrolle 01.01 – hCaptcha-Live-Challenge und lokaler MFA-Retest — 2026-12-09
 
 - Die hCaptcha-Sitekey-Konfiguration zeigt Domain-Allowlisting aktiviert und `mfa-test.closeflowapp.de` zusammen mit `www.closeflowapp.de` in der Hostliste. Der lokale Login unter `http://mfa-test.closeflowapp.de:3000/login` lud das Widget für diesen Host. Der Nutzer löste die Challenge manuell; danach waren beide hCaptcha-/reCAPTCHA-Antwortfelder befüllt (Länge 2683). Der Tokeninhalt wurde nicht gelesen, gespeichert oder protokolliert. Es wurden keine Zugangsdaten eingegeben und kein Login abgeschickt.
