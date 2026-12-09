@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.02 – Passkey-Anbieterfähigkeit und Rolloutgrenze — 2026-12-09
+
+- Das Supabase-Production-Projekt `closeflow` zeigt unter Authentication → Passkeys den Schalter „Enable Passkey authentication“ auf **aus**; „Save changes“ ist deaktiviert. Die Prüfung war lesend. Kein Providerwert wurde geändert und keine Passkey-Anmeldung wurde ermöglicht.
+- Im Repository ist weiterhin kein WebAuthn-/Passkey-Flow vorhanden. Die installierte `@supabase/supabase-js`-Version ist `2.112.4` und liegt damit über der in der aktuellen Supabase-Anleitung genannten Mindestversion `2.105.0`.
+- Supabase dokumentiert Passkeys derzeit als **experimentell**. Die Anbieterfunktion unterstützt Registration und discoverable sign-in, erfordert aber explizite Client-Opt-in-Konfiguration sowie feste RP-Angaben. Wechsel des RP-ID macht bereits registrierte Passkeys unbrauchbar. Produktionsziel für eine spätere Implementierung wäre voraussichtlich RP-ID `closeflowapp.de` und kanonischer Origin `https://www.closeflowapp.de`; lokal muss separat mit einem isolierten Auth-Stack und RP-ID `localhost` getestet werden, weil WebAuthn HTTP nur auf Loopback erlaubt.
+- Kontrolle 01.02 bleibt **Offen**: Kein Passkey-Flow ist implementiert oder mit einem echten Authenticator getestet, die Production-Option ist deaktiviert und die experimentelle Anbieterfunktion braucht vor Freigabe eine explizite Produkt-/Risikoentscheidung. Nächste technische Schritte nach dieser Freigabe: getrennte lokale Auth-Konfiguration, privilegiert begrenzte Registrierung, Login- und MFA-AAL-Negativtests, Rollback-/Recovery-Test und erst danach der dauerhaft festgelegte Production-RP-ID-Rollout.
+
 ## Kontrolle 01.01 – hCaptcha-Live-Challenge und lokaler MFA-Retest — 2026-12-09
 
 - Die hCaptcha-Sitekey-Konfiguration zeigt Domain-Allowlisting aktiviert und `mfa-test.closeflowapp.de` zusammen mit `www.closeflowapp.de` in der Hostliste. Der lokale Login unter `http://mfa-test.closeflowapp.de:3000/login` lud das Widget für diesen Host. Der Nutzer löste die Challenge manuell; danach waren beide hCaptcha-/reCAPTCHA-Antwortfelder befüllt (Länge 2683). Der Tokeninhalt wurde nicht gelesen, gespeichert oder protokolliert. Es wurden keine Zugangsdaten eingegeben und kein Login abgeschickt.
