@@ -15,6 +15,12 @@
 - `node --test-isolation=none --test tests/auth-session-security.test.mjs tests/active-session-mfa.contract.test.mjs`: 8/8 bestanden, einschließlich globalem Sign-out nach Passwort-Recovery und Einstellungen-Änderung. Der Standard-Runner scheiterte in dieser Windows-Umgebung zunächst mit `spawn EPERM`; derselbe Lauf mit prozessisolation deaktiviert bestand. Das sind Code-Contracts und kein Provider-Live-Nachweis.
 - Es wurden keine Kennwörter, Hashes oder Nutzerinhalte ausgelesen; die Browserprüfungen waren read-only. Der Production-Auth-Zustand wurde nicht verändert.
 
+## Kontrolle 01.05 – Production Auth-Rate-Limits — 2026-12-09
+
+- Supabase Authentication → Rate Limits wurde lesend geprüft. Production konfiguriert 30 E-Mail-Versände/Stunde, 30 Token-/OTP-/Magic-Link-Verifikationen je 5 Minuten (360/Stunde), 30 Sign-up-/Sign-in-Anfragen je 5 Minuten (360/Stunde), 150 Token-Refreshes je 5 Minuten (1.800/Stunde) sowie 60 Sekunden Mindestabstand pro Nutzer für E-Mail-Versand, sofern Custom SMTP genutzt wird. Das IP-Forwarding-Feature ist aus. Kein Wert wurde geändert.
+- `node --test-isolation=none --test tests/rate-limit-fail-closed.test.mjs tests/critical-rate-limit-coverage.test.mjs tests/rate-limit-detection-contract.test.mjs`: 4/4 bestanden. Die Contracts decken fail-closed beim Ausfall des gemeinsamen App-Limiters, serverseitige Grenzen für kritische Mutationen und datensparsame Anomalieereignisse ab.
+- Die Werte belegen die Providerkonfiguration, aber kein Rate-Limit-Laufzeitverhalten unter tatsächlichem Überschreiten. Es wurde kein Production-Auth-Endpunkt geflutet; das würde den Nutzer und die gemeinsame Egress-IP beeinträchtigen können. CAPTCHA-Serverprüfung und reale Schwellen-/Sperrwirkung bleiben offen; Punkt 01.05 bleibt **Teilweise**.
+
 ## Kontrolle 01.01 – hCaptcha-Live-Challenge und lokaler MFA-Retest — 2026-12-09
 
 - Die hCaptcha-Sitekey-Konfiguration zeigt Domain-Allowlisting aktiviert und `mfa-test.closeflowapp.de` zusammen mit `www.closeflowapp.de` in der Hostliste. Der lokale Login unter `http://mfa-test.closeflowapp.de:3000/login` lud das Widget für diesen Host. Der Nutzer löste die Challenge manuell; danach waren beide hCaptcha-/reCAPTCHA-Antwortfelder befüllt (Länge 2683). Der Tokeninhalt wurde nicht gelesen, gespeichert oder protokolliert. Es wurden keine Zugangsdaten eingegeben und kein Login abgeschickt.
