@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.11 – RBAC- und API-Autorisierungsabdeckung — 2026-12-09
+
+- `node --test-isolation=none --test tests/role-audit-coverage.test.mjs tests/admin-audit-coverage.test.mjs tests/api-auth-surface-contract.test.mjs`: 6/6 bestanden. Der API-Oberflächenscanner entdeckt exportierte HTTP-Handler und verlangt pro Methode einen Authentifizierungs- oder expliziten Public-Guard-Marker. Admin-Lesewege verlangen AAL2 und verweigern Daten bei fehlgeschlagenem Auditpersistieren; Workspace-/Mitgliederänderungen schreiben Auditereignisse.
+- `node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/workspace-auth.test.mjs`: 2/2 bestanden. Alle sechs gespeicherten Rollen (`owner`, `admin`, `sales_manager`, `sales_rep`, `member`, `viewer`) werden aufgelöst; `sales_manager` wird vom allgemeinen owner/admin-Helfer korrekt mit 403 abgewiesen.
+- Diese Tests sind Code-Contracts und Mock-Unit-Tests. Der Scanner beweist weder, dass jede Route die richtige fachliche Rolle nutzt, noch dass alle DB-/RLS-Objekte dieselbe Grenze erzwingen. `tests/local-permissions-matrix.mjs` enthält zwar eine lokale HTTP-/RLS-Matrix; in diesem Durchlauf ließ sich der separate lokale Auth-Stack auf `127.0.0.1:35421` nicht erreichen. Docker meldete Auth/Kong/DB als unhealthy; Mailpit auf `127.0.0.1:35424` antwortete ebenfalls nicht. Es wurde deshalb keine neue DB-/HTTP-Matrix gestartet und kein Testkonto angelegt.
+- 01.11 bleibt **Teilweise**. Nächster Abschlussnachweis ist ein frischer vollständiger lokaler Durchlauf der HTTP-/RLS-Rollenmatrix mit allen CRUD-Methoden, sensitiven Tabellen/RPCs und Cross-Tenant-Negativfällen; danach sind Produktionsschema und API-Implementierung gegen dieselbe Matrix abzugleichen.
+
 ## Kontrollen 01.09/01.10 – E-Mail-Bestätigung und Recovery-Link-Laufzeit — 2026-12-09
 
 - Supabase Production → Authentication → Sign In / Providers zeigt `Confirm email` aktiviert. Laut Dashboard müssen neue Nutzer ihre E-Mail-Adresse vor dem ersten Sign-in bestätigen. Es wurde kein Providerwert geändert.
