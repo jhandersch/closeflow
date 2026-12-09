@@ -110,6 +110,7 @@ jobs:
           npm run test:privacy-operations-contract
           npm run test:api-versioning-contract
           npm run test:security-release-gate-contract
+          npm run test:database-account-separation-contract
           npm run test:calendar-workspace-security-contract
           npm run test:general-api-read-security-contract
           npm run test:remaining-ai-input-security-contract
