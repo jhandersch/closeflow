@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.12 – Least Privilege / privilegierte Schlüsselpfade — 2026-12-09
+
+- Quellinventar in `src`: `SUPABASE_SERVICE_ROLE_KEY` wird nicht als `NEXT_PUBLIC_*` konfiguriert. Ein zentraler Server-Helper liegt in `src/lib/supabase/admin.ts`; weitere direkte Verwendungen gibt es in Auth-Callback, Kontolöschung, Feedback-HMAC/-Annahme, Stripe-Webhook, Onboarding, Health-Check, Platform-Admin-Endpunkten, Sicherheits-/Cron-Events, Rate-Limit, Audit- und Integrationsspeicherpfaden. Das Repository hat dadurch einen klaren Server-Only-Schlüssel, aber noch keine Aufteilung in engere funktionsspezifische DB-Rollen/-Keys; `service_role` kann RLS umgehen.
+- `npm run test:admin-client-env`: 2/2 bestanden. Der Admin-Client wird ohne Supabase-URL oder Service-Role-Key nicht konstruiert; E-Mail-Versand schlägt ohne Resend-Credential geschlossen fehl.
+- `npm run test:supabase-function-grant-contract`: 11/11 bestanden. Geprüft werden u. a. anon-/public-Grant-Entzüge für RLS-Helper, entfernte Legacy-RPCs, eingeschränkte Audit-Log-Grants, AAL2 bei privilegiertem Invite und Schreibrollen bei Import-Locks. Beide npm-Testscripte verwenden jetzt `--test-isolation=none`, da der Windows-Runner beim Standard-Subprozesslauf reproduzierbar mit `spawn EPERM` scheitert.
+- Keine Production-Umgebungswerte, Schlüssel oder Daten wurden gelesen oder geändert. 01.12 bleibt **Teilweise**: Die Quellinventur und DB-Grant-Contracts belegen weder individuelle Supabase-/Vercel-/GitHub-IAM-Minimalrechte noch Schlüsselrotation, Buildartefakt-/Deployment-Secrets-Review oder ein minimiertes Service-Role-Rechtemodell. Die betroffenen Anwendungswege und Providerrollen müssen vollständig zugeordnet und per negativem Zielsystemtest abgenommen werden.
+
 ## Kontrolle 01.11 – RBAC- und API-Autorisierungsabdeckung — 2026-12-09
 
 - `node --test-isolation=none --test tests/role-audit-coverage.test.mjs tests/admin-audit-coverage.test.mjs tests/api-auth-surface-contract.test.mjs`: 6/6 bestanden. Der API-Oberflächenscanner entdeckt exportierte HTTP-Handler und verlangt pro Methode einen Authentifizierungs- oder expliziten Public-Guard-Marker. Admin-Lesewege verlangen AAL2 und verweigern Daten bei fehlgeschlagenem Auditpersistieren; Workspace-/Mitgliederänderungen schreiben Auditereignisse.
