@@ -68,6 +68,7 @@
     "test:api-versioning-contract": "node --test-isolation=none --test tests/api-versioning-contract.test.mjs",
     "test:security-release-gate-contract": "node --test-isolation=none --test tests/security-release-gate-contract.test.mjs",
     "test:database-account-separation-contract": "node --test tests/database-account-separation-contract.test.mjs",
+    "test:database-network-exposure-contract": "node --test tests/database-network-exposure-contract.test.mjs",
     "test:calendar-workspace-security-contract": "node --test tests/calendar-workspace-security-contract.test.mjs",
     "test:general-api-read-security-contract": "node --test tests/general-api-read-security-contract.test.mjs",
     "test:remaining-ai-input-security-contract": "node --test tests/remaining-ai-input-security-contract.test.mjs",
