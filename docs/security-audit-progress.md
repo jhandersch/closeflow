@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 02.03 – strikte Datenbankberechtigungen — 2026-12-09
+
+- Der aktuelle read-only Supabase-Migrationsabgleich listet **51** Production-Einträge bis `20261121170000`; `supabase/migrations` enthält **72** SQL-Dateien, davon **21** nach dem Live-Stand. Die aktuelle Supabase-Sicherheitsprüfung meldet weiterhin **23** für `authenticated` ausführbare `SECURITY DEFINER`-Funktionen, **9** RLS-aktivierte Tabellen ohne Policy und deaktivierten Leaked-Password-Schutz. Diese Findings erfordern Funktions-/Datenklassifikationsprüfung und sind nicht ohne Aufrufer- und RLS-Abgleich pauschal zu beheben.
+- Ein frischer lokaler Negativtest wurde nicht gestartet: Das Loopback-Auth-Health (`127.0.0.1:54321`) und der lokale App-Health (`127.0.0.1:3000`) timeouten, `docker ps` erhält `permission denied` an `dockerDesktopLinuxEngine`, und `LOCAL_SUPABASE_URL`, Service-Key, Public-Key sowie `BASE_URL` sind in der Testumgebung nicht gesetzt. `tests/local-permissions-matrix.mjs` schützt Produktionsziele mit einer Loopback-only-Guard; daher wurde keine Datenbank/Route ohne verifizierte lokale Zielwerte getestet.
+- Die vorher dokumentierten lokalen Migration-/RLS-/SQL-Suites bleiben historische lokale Nachweise, nicht frisch reproduziert und nicht Production-Abnahme. Kein SQL wurde ausgeführt, keine Migration angewandt und keine Daten verändert.
+- 02.03 bleibt **Teilweise**. Nächster Abschlussweg: Supabase-lokale Engine/Anwendung wiederherstellen, alle 72 Migrationen auf einer isolierten Datenbank chronologisch prüfen, die sichere aktuelle Rollen-/RLS-Matrix frisch laufen lassen und jede der 21 Migrationen mit einem geordneten Production-Change-/Backup-Plan bewerten. Production-Schema nicht ändern, bevor die fehlende sichere Sicherung und die fachliche Freigabe geklärt sind.
+
 ## Kontrolle 02.02 – TLS für Datenbankverbindungen — 2026-12-09
 
 - [`database-transport-security-evidence.md`](./database-transport-security-evidence.md) dokumentiert die aktuelle Supabase-Abgrenzung: HTTP-APIs akzeptieren ausschließlich HTTPS mit TLS 1.2/1.3; direkte Postgres-/Pooler-Verbindungen haben ein separates Enforcement. Live-Dashboard `Database Settings → SSL Configuration` zeigte Production-Enforcement **aus**.

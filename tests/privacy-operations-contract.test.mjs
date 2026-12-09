@@ -125,6 +125,20 @@ test('database transport evidence does not claim SSL enforcement after a failed 
   assert.match(row, /postgres_exporter/);
 });
 
+test('database permission register stays partial while production findings and the fresh local retest are open', async () => {
+  const progress = await read('docs/security-audit-progress.md');
+  const register = await read('docs/security-control-register.md');
+  const row = register.split('\n').find((line) => line.startsWith('| 02.03 |'));
+
+  assert.match(progress, /51 Production-Migrationen/);
+  assert.match(progress, /21.*ausstehend/);
+  assert.match(progress, /23.*SECURITY DEFINER/);
+  assert.match(progress, /9.*RLS-aktivierte Tabellen/);
+  assert.match(progress, /Kein SQL wurde ausgeführt, keine Migration angewandt/);
+  assert.ok(row, 'register must include 02.03');
+  assert.match(row, /\| Teilweise \|/);
+});
+
 test('incident plan covers severity, targeted containment, evidence and communication', async () => {
   const plan = await read('docs/incident-plan.md');
   const exercise = await read('docs/incident-exercise-template.md');
