@@ -98,6 +98,20 @@ test('offboarding procedure defines prompt cross-provider revocation and preserv
   assert.match(row, /Offboarding-Drill/);
 });
 
+test('encryption evidence distinguishes managed AES-256 from free-plan and operator backup gaps', async () => {
+  const evidence = await read('docs/encryption-at-rest-evidence.md');
+  const register = await read('docs/security-control-register.md');
+  const row = register.split('\n').find((line) => line.startsWith('| 02.01 |'));
+
+  assert.match(evidence, /AES-256/);
+  assert.match(evidence, /Free projects do not receive automatic backups/);
+  assert.match(evidence, /D:\\?/);
+  assert.match(evidence, /Control 02\.01 remains \*\*Partial\*\*/);
+  assert.ok(row, 'register must include 02.01');
+  assert.match(row, /\| Teilweise \|/);
+  assert.match(row, /Free/);
+});
+
 test('incident plan covers severity, targeted containment, evidence and communication', async () => {
   const plan = await read('docs/incident-plan.md');
   const exercise = await read('docs/incident-exercise-template.md');
