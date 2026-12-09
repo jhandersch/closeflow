@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.15 – Berechtigungsreview-Verfahren — 2026-12-09
+
+- [`access-review-procedure.md`](./access-review-procedure.md) definiert Quartalsreviews innerhalb von 90 Tagen, ereignisbezogene Zusatzreviews, den Scope über Supabase/GitHub/Vercel/Google/Microsoft/Resend/Stripe sowie Human-, Service-, Notfall- und CI-Zugänge. Es enthält Prüfungsschritte, Umgang mit Findings und eine Vorlage für datensparsame Nachweise in einem eingeschränkten Evidence Store.
+- Die Frequenz ist eine projektbezogene Festlegung: NIST SP 800-53 Rev. 5 AC-2 verlangt eine organisationsdefinierte Reviewfrequenz, gibt aber keinen universellen Standardwert vor ([NIST AC-2](https://csrc.nist.gov/CSRC/media/Projects/risk-management/800-53%20Downloads/800-53r5/SP_800-53_v5_1-derived-OSCAL.pdf), [NIST RMF FAQ](https://csrc.nist.gov/Projects/risk-management/faqs)). Bis zur Unternehmensgründung ist der Projekt-Owner als verantwortlicher Reviewer benannt; eine spätere unabhängige Zweitprüfung wird vorgesehen, sobald ein zweiter Administrator vorhanden ist.
+- `npm run test:security-release-gate-contract` besteht 1/1 und bestätigt weiterhin **NO-GO**, solange Sicherheitskontrollen offen/teilweise bleiben. `git diff --check` ist sauber.
+- 01.15 bleibt **Teilweise**: Das Verfahren ist dokumentiert, aber der erste vollständige Review über alle tatsächlich genutzten Providerkonten, Rollen, OAuth-Verknüpfungen, PATs, Deploy-/Servicekonten und Findings wurde noch nicht durchgeführt. Der erste operative Review ist bis zur vollständigen Providerinventur/Unternehmensgründung offen.
+
 ## Kontrolle 01.14 – gemeinsame Admin-Konten / Provider-Account-Inventar — 2026-12-09
 
 - Supabase-Organisationsseite `jhandersch` → Team zeigt genau **1 Mitglied** mit Rolle **Owner**. Die Mitgliederansicht enthält einen MFA-Statusfilter; der aktuelle MFA-Status war im zugänglichen UI-Text nicht sichtbar und wird daher nicht als bestanden behauptet.

@@ -48,7 +48,7 @@ Alles, was bewusst auf später verschoben ist. Solange diese Punkte offen sind, 
 
 ## 6. Organisation
 - [ ] Rollen, Owner, Stellvertretung und Freigabegrenzen gemäß `security-governance-runbook.md` schriftlich benennen
-- [ ] Vierteljährliche Berechtigungs-/Risiko-/Providerreviews und jährliche Policy-/Awareness-Reviews terminieren; ersten Review protokollieren
+- [ ] Vierteljährliche Berechtigungs-/Risiko-/Providerreviews gemäß `access-review-procedure.md` terminieren und ersten vollständigen Review protokollieren; jährliche Policy-/Awareness-Reviews ebenfalls terminieren
 - [ ] Mitarbeiter-Onboarding/Offboarding, Vertraulichkeitsvereinbarung und Schulung vor Daten-/Kontozugriff verbindlich machen und Nachweise führen
 - [ ] Zeitlich begrenzten Ausnahmeprozess mit unabhängiger Genehmigung und Ablaufkontrolle freigeben
 - [ ] Optional: Zertifizierung (ISO 27001, SOC 2) erst bei Kundenbedarf
