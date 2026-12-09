@@ -43,7 +43,7 @@ test("unused legacy onboarding workspace RPC is removed from browser roles", asy
 
 test("audit log grants are append/read-only and anonymous access is revoked", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20261204232738_restrict_audit_log_table_privileges.sql", import.meta.url),
+    new URL("../supabase/migrations/20261209234806_restrict_audit_log_table_privileges.sql", import.meta.url),
     "utf8",
   );
 
