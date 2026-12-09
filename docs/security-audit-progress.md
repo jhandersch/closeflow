@@ -28,6 +28,12 @@
 - `node --test-isolation=none --test tests/session-timeout.test.mjs tests/auth-session-security.test.mjs tests/active-session-mfa.contract.test.mjs`: 9/9 bestanden, einschließlich des 30-Minuten-Inaktivitätscontracts und globalem Sign-out nach Passwortänderung/-Recovery. Keine Production-Sitzung wurde beendet oder geändert.
 - 01.06 und 01.07 bleiben **Teilweise**: wesentliche Token-/Refresh-Einstellungen sind belegt, aber Single-Session-/serverseitige Inaktivitätsgrenzen fehlen tarifbedingt; live Token-Revocation und tatsächlicher Browser-Timeout müssen noch abgenommen werden.
 
+## Kontrolle 01.08 – aktuelles Passwort bei Kontoeinstellungsänderung — 2026-12-09
+
+- Die Kontoeinstellungs-Passwortänderung verlangt jetzt ein aktuelles Passwort und sendet Supabase Auth `current_password` zusammen mit dem neuen Passwort. Nach Erfolg folgt weiterhin Global Sign-out und das Formular leert alle Passwörter. E-Mail-Recovery bleibt getrennt und verwendet kein altes Passwort, das der Nutzer gerade nicht kennt.
+- Die Contracts prüfen aktuelle-Passwort-Pflicht, globale Abmeldung nach normaler Passwortänderung sowie den Recovery-Ausnahmepfad: `node --test-isolation=none --test tests/auth-session-security.test.mjs tests/active-session-mfa.contract.test.mjs` bestand 9/9. `npx.cmd tsc --noEmit --pretty false` und `git diff --check` bestanden. Gezielt ESLint: 0 Fehler, 11 vorhandene Warnungen in der großen Settings-Datei (unused state/`any`/`img`).
+- Die Supabase-Schalter `Require current password when updating` und `Secure password change` bleiben in Production aus; an ihnen wurde nichts geändert. Die Production-Konfiguration erfordert vor Aktivierung noch den Recovery-Test mit genau diesem Providerwert und eine Prüfung des Nonce-Reauth-Pfads bei Sitzungen älter als 24 Stunden. Providerseitige sofortige Ungültigkeit ausgestellter Access Tokens ist ebenfalls nicht live bestätigt. 01.08 bleibt **Teilweise**.
+
 ## Kontrolle 01.01 – hCaptcha-Live-Challenge und lokaler MFA-Retest — 2026-12-09
 
 - Die hCaptcha-Sitekey-Konfiguration zeigt Domain-Allowlisting aktiviert und `mfa-test.closeflowapp.de` zusammen mit `www.closeflowapp.de` in der Hostliste. Der lokale Login unter `http://mfa-test.closeflowapp.de:3000/login` lud das Widget für diesen Host. Der Nutzer löste die Challenge manuell; danach waren beide hCaptcha-/reCAPTCHA-Antwortfelder befüllt (Länge 2683). Der Tokeninhalt wurde nicht gelesen, gespeichert oder protokolliert. Es wurden keine Zugangsdaten eingegeben und kein Login abgeschickt.

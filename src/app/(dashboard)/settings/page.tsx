@@ -148,6 +148,7 @@ export default function SettingsPage() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
 
 
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -444,6 +445,11 @@ export default function SettingsPage() {
   };
 
   const changePassword = async () => {
+    if (!currentPassword) {
+      toast.error(translateText("Enter your current password"));
+      return;
+    }
+
     if (newPassword.length < 8) {
       toast.error(translateText("Password must be at least 8 characters"));
       return;
@@ -458,6 +464,7 @@ export default function SettingsPage() {
 
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
+      current_password: currentPassword,
     });
 
     if (error) {
@@ -469,6 +476,7 @@ export default function SettingsPage() {
       toast.success(translateText("Password updated"));
       setNewPassword("");
       setConfirmPassword("");
+      setCurrentPassword("");
       router.push("/login");
     }
 
@@ -1226,11 +1234,22 @@ export default function SettingsPage() {
         <div className="mt-4 space-y-3">
           <input
             type="password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            placeholder={translateText("Current password")}
+            aria-label={translateText("Current password")}
+            autoComplete="current-password"
+            className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
+          />
+
+          <input
+            type="password"
             value={newPassword}
             onChange={(event) =>
               setNewPassword(event.target.value)
             }
             placeholder={translateText("New password")}
+            autoComplete="new-password"
             className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
           />
 
@@ -1241,6 +1260,7 @@ export default function SettingsPage() {
               setConfirmPassword(event.target.value)
             }
             placeholder={translateText("Confirm new password")}
+            autoComplete="new-password"
             className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
           />
         </div>
