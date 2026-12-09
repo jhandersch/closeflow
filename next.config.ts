@@ -4,7 +4,9 @@ import { getBuildId } from "./scripts/get-build-id.mjs";
 // A full script-src CSP needs per-request nonces for Next.js inline scripts;
 // until then clickjacking, sniffing and transport are covered here.
 const securityHeaders = [
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  ...(process.env.NODE_ENV === "production"
+    ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
+    : []),
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
@@ -30,6 +32,7 @@ const apiContentSecurityPolicy = [
 const nextConfig: NextConfig = {
   generateBuildId: async () => getBuildId(),
   poweredByHeader: false,
+  allowedDevOrigins: ["mfa-test.closeflowapp.de"],
   experimental: {
     agentUpgrade: "security",
   },

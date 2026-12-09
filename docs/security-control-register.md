@@ -4,6 +4,8 @@ Stand: 2026-12-08. Quelle: [`security-checklist-182.md`](./security-checklist-18
 
 Statuswerte: **Ungeprüft** = noch kein Einzelabgleich; **Teilweise** = Umsetzung oder Beleg lückenhaft; **Offen** = Anforderung fehlt; **Erfüllt** = geeigneter Nachweis dokumentiert; **N/A** = begründet und freigegeben. P0-/Release-Status ist in [`security-release-plan.md`](./security-release-plan.md) festgelegt.\n\n**Kontrollstand 2026-12-08:** 1 erfüllt, 156 teilweise, 24 offen und 1 N/A von 182 Kontrollen. Die Checkliste ist ein projektbezogener Arbeitskatalog, kein Zertifizierungsnachweis; eine vollständige ASVS-/ISO-/BSI-Anforderungszuordnung fehlt.
 
+**Kontrollstand 2026-12-08:** 1 erfüllt, 156 teilweise, 24 offen und 1 N/A von 182 Kontrollen. Die Checkliste ist ein projektbezogener Arbeitskatalog, kein Zertifizierungsnachweis; eine vollständige ASVS-/ISO-/BSI-Anforderungszuordnung fehlt.
+
 **Aktualisierung 01.01 (2026-12-07):** Lokale Wiederholung: MFA-Recovery 2/2, Session-/AAL2-Contracts 8/8, MFA-HTTP 5/5 und privilegierte DB-Matrix 21/21; der synthetische MFA-Testnutzerbestand danach 0. Production wurde nur aggregiert gelesen: 1 Auth-Benutzer, 0 verifizierte TOTP-Faktoren. Der Testport-Fix ist auf `codex/security-checklist-182` in Commit `9786f290` gepusht. Production bleibt unverändert; die Owner-Einschreibung und Live-AAL2-Abnahme fehlen.
 
 **Einschreibungsweg:** Der lokale Branch-Flow wurde mit dem Production-Publishable-Key (ohne Service-Role-/DB-/E-Mail-Schlüssel) geöffnet. Die Login-Seite zeigt hCaptcha, das `localhost` als ungültigen Host ablehnt. Es wurden keine Zugangsdaten eingegeben und kein Production-Faktor angelegt. Owner-Enrolment braucht eine hCaptcha-zugelassene HTTPS-Umgebung mit kompatiblem MFA-Flow.
