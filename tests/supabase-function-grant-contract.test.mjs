@@ -128,7 +128,7 @@ test("privileged workspace invite RPC requires AAL2 at the database boundary", a
 
 test("workspace import lock RPCs require write access, not membership alone", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20261203140000_require_write_role_for_workspace_import_locks.sql", import.meta.url),
+    new URL("../supabase/migrations/20261209224756_require_write_role_for_workspace_import_locks.sql", import.meta.url),
     "utf8",
   );
 
