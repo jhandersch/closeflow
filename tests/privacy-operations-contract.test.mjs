@@ -71,6 +71,33 @@ test('governance runbook defines recurring reviews and preserves real-world rele
   }
 });
 
+test('offboarding procedure defines prompt cross-provider revocation and preserves the drill gate', async () => {
+  const procedure = await read('docs/offboarding-procedure.md');
+  const register = await read('docs/security-control-register.md');
+
+  for (const phrase of [
+    'no later than 15 minutes',
+    'active sessions',
+    'refresh tokens',
+    'OAuth grants',
+    'GitHub',
+    'Supabase',
+    'Vercel',
+    'existing sessions',
+    '15-minute target',
+    'complete offboarding drill',
+  ]) {
+    assert.ok(procedure.toLowerCase().includes(phrase.toLowerCase()), `offboarding procedure must include ${phrase}`);
+  }
+  assert.match(procedure, /not proof of global Supabase Auth session invalidation/);
+  assert.match(procedure, /Control 01\.16 remains partial/);
+
+  const row = register.split('\n').find((line) => line.startsWith('| 01.16 |'));
+  assert.ok(row, 'register must include 01.16');
+  assert.match(row, /\| Teilweise \|/);
+  assert.match(row, /Offboarding-Drill/);
+});
+
 test('incident plan covers severity, targeted containment, evidence and communication', async () => {
   const plan = await read('docs/incident-plan.md');
   const exercise = await read('docs/incident-exercise-template.md');

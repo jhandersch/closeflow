@@ -1,5 +1,11 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.16 – sofortiger Offboarding-Zugriffsentzug — 2026-12-09
+
+- [`offboarding-procedure.md`](./offboarding-procedure.md) legt den project-spezifischen Zielwert fest: Involuntary-/Security-Offboarding wird zum Wirksamkeitszeitpunkt ausgeführt; sonst spätestens binnen 15 Minuten. Der Ablauf umfasst Primäridentität, bestehende Sessions/Refresh Tokens, App-Rollen/Workspaces, Provider, OAuth/PAT/SSH- und Deploy-Keys, Service-/CI-Geheimnisse, Firmengeräte sowie Verifikation und Incident-Eskalation. NIST PS-4 verlangt eine organisationsdefinierte Frist; die 15 Minuten sind unsere Projektvorgabe, kein NIST-Standardwert ([NIST SP 800-53 Rev. 5](https://csrc.nist.gov/CSRC/media/Projects/risk-management/800-53%20Downloads/800-53r5/SP_800-53_v5_1-derived-OSCAL.pdf)).
+- Quellcodeprüfung: `/api/workspaces/remove-member` entfernt nur den Workspace-Datensatz; daraus folgt keine providerweite Session- oder Tokenwiderrufung. `/api/profile/delete` ist Selbstlöschung, verlangt AAL2 und löscht anschließend den Auth-Benutzer; es ist kein administrativer Offboarding-Endpunkt. Daher wurde kein globaler Sessionwiderruf behauptet und keine Live-Zugangsdaten/Accounts verändert.
+- `npm run test:privacy-operations-contract` besteht 7/7; `npm run test:security-release-gate-contract` besteht 1/1 und bestätigt weiterhin **NO-GO**. `git diff --check` ist sauber. Das Release-Gate bleibt NO-GO, bis Providerinventur und ein kompletter Offboarding-Drill inklusive bestehender Sessions, neuer Anmeldungen, Tokens und Providerzugängen belegt sind. Status 01.16 bleibt **Teilweise**.
+
 ## Kontrolle 01.15 – Berechtigungsreview-Verfahren — 2026-12-09
 
 - [`access-review-procedure.md`](./access-review-procedure.md) definiert Quartalsreviews innerhalb von 90 Tagen, ereignisbezogene Zusatzreviews, den Scope über Supabase/GitHub/Vercel/Google/Microsoft/Resend/Stripe sowie Human-, Service-, Notfall- und CI-Zugänge. Es enthält Prüfungsschritte, Umgang mit Findings und eine Vorlage für datensparsame Nachweise in einem eingeschränkten Evidence Store.
