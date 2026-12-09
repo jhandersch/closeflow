@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.13 – Workspace-, Support- und Platform-Admin-Rollen — 2026-12-09
+
+- Workspace-Mitgliederrollen sind `owner`, `admin`, `sales_manager`, `sales_rep`, `member` und `viewer`. Platform-Admin-API-Pfade verwenden zusätzlich eine bestätigte, case-insensitive `CLOSEFLOW_ADMIN_EMAILS`-Allowlist; ihre Reads verlangen AAL2 und werden separat auditiert. `node --test-isolation=none --test tests/admin-audit-coverage.test.mjs` bestand 1/1; `node --experimental-strip-types --test-isolation=none --test tests/platform-admin-auth.test.mjs` bestand 1/1 für erlaubte bestätigte Adresse sowie Ablehnung unbestätigter/fremder Adressen.
+- Die Branch-Migration `20261130180000_gate_platform_admin_rls_with_aal2.sql` führt zusätzlich `public.platform_admins(user_id)` ein. Die Tabelle ist für `public`, `anon` und `authenticated` vollständig gesperrt; nur `service_role` kann lesen/eintragen/löschen. `public.is_platform_admin()` verwendet diese UUID-Tabelle für RLS. Die App-Allowlist und die DB-UUID-Tabelle sind damit zwei getrennte Autoritätsquellen, deren produktive Provisionierung und Synchronisierung noch nicht belegt sind. Die Migration ist laut letzter Production-Historie noch nicht ausgerollt.
+- Im Repository ist keine eigene Support-Rolle oder ein ausdrücklich auf Support-Aufgaben begrenzter Zugriffspfad nachgewiesen. Support-Texte in Recovery-Fehlermeldungen sind kein Berechtigungsmodell.
+- 01.13 bleibt **Teilweise**: Workspace-/Platform-Admin-Grenzen sind technisch getrennt, aber Support-/Kundenbetreuungsvollmachten, Soll-Rechtematrix, Admin-Provisionierung und konsistente App-/DB-Identität fehlen. Vor Freigabe müssen Rollenverantwortliche und konkrete Supportfälle festgelegt und mit Positiv-/Negativtests nachgewiesen werden; keine Production-Änderung wurde vorgenommen.
+
 ## Kontrolle 01.12 – Least Privilege / privilegierte Schlüsselpfade — 2026-12-09
 
 - Quellinventar in `src`: `SUPABASE_SERVICE_ROLE_KEY` wird nicht als `NEXT_PUBLIC_*` konfiguriert. Ein zentraler Server-Helper liegt in `src/lib/supabase/admin.ts`; weitere direkte Verwendungen gibt es in Auth-Callback, Kontolöschung, Feedback-HMAC/-Annahme, Stripe-Webhook, Onboarding, Health-Check, Platform-Admin-Endpunkten, Sicherheits-/Cron-Events, Rate-Limit, Audit- und Integrationsspeicherpfaden. Das Repository hat dadurch einen klaren Server-Only-Schlüssel, aber noch keine Aufteilung in engere funktionsspezifische DB-Rollen/-Keys; `service_role` kann RLS umgehen.
