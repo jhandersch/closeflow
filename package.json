@@ -70,6 +70,7 @@
     "test:database-account-separation-contract": "node --test tests/database-account-separation-contract.test.mjs",
     "test:database-network-exposure-contract": "node --test tests/database-network-exposure-contract.test.mjs",
     "test:database-private-network-contract": "node --test tests/database-private-network-contract.test.mjs",
+    "test:database-sql-injection-contract": "node --test tests/database-sql-injection-contract.test.mjs",
     "test:calendar-workspace-security-contract": "node --test tests/calendar-workspace-security-contract.test.mjs",
     "test:general-api-read-security-contract": "node --test tests/general-api-read-security-contract.test.mjs",
     "test:remaining-ai-input-security-contract": "node --test tests/remaining-ai-input-security-contract.test.mjs",
