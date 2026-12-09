@@ -1,5 +1,12 @@
 # Fortschritt: ChatGPT-Sicherheitsumsetzungshandbuch
 
+## Kontrolle 01.14 – gemeinsame Admin-Konten / Provider-Account-Inventar — 2026-12-09
+
+- Supabase-Organisationsseite `jhandersch` → Team zeigt genau **1 Mitglied** mit Rolle **Owner**. Die Mitgliederansicht enthält einen MFA-Statusfilter; der aktuelle MFA-Status war im zugänglichen UI-Text nicht sichtbar und wird daher nicht als bestanden behauptet.
+- Read-only Vercel-Teamabfrage zeigt genau **1 Teammitglied** mit Rolle **OWNER**. Das belegte GitHub-Konto hat keine Organisationsmitgliedschaften. Eine GitHub-CLI ist auf diesem Rechner nicht installiert; der verfügbare Connector kann eine individuelle Repository-Berechtigung abfragen, aber keine Kollaboratorenliste liefern.
+- Es fehlt weiterhin der Personen-/Notfallzugangsreview für GitHub-Repository-Kollaboratoren und die Konten-/Rollenlisten von Google/Microsoft/Azure, Resend und Stripe. Ein einzelner Provider-Owner belegt nicht, dass dessen Anmeldung nicht geteilt wird. Keine Namen oder E-Mail-Adressen wurden in die Auditnotiz übernommen; keine Zugangsdaten oder Berechtigungen wurden geändert.
+- 01.14 bleibt **Offen**: Vor Go-live sind je tatsächlich genutztem Anbieter individuelle Konten, Adminrollen, MFA und Notfallzugänge mit dem Betreiberinventar abzugleichen und zu bestätigen. Eine neue Admin-Identität oder Anbieterfreigabe wurde nicht angelegt.
+
 ## Kontrolle 01.13 – Workspace-, Support- und Platform-Admin-Rollen — 2026-12-09
 
 - Workspace-Mitgliederrollen sind `owner`, `admin`, `sales_manager`, `sales_rep`, `member` und `viewer`. Platform-Admin-API-Pfade verwenden zusätzlich eine bestätigte, case-insensitive `CLOSEFLOW_ADMIN_EMAILS`-Allowlist; ihre Reads verlangen AAL2 und werden separat auditiert. `node --test-isolation=none --test tests/admin-audit-coverage.test.mjs` bestand 1/1; `node --experimental-strip-types --test-isolation=none --test tests/platform-admin-auth.test.mjs` bestand 1/1 für erlaubte bestätigte Adresse sowie Ablehnung unbestätigter/fremder Adressen.
