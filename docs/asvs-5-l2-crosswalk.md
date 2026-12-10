@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V13 und V17 (215 IDs) einzeln bewertet: 52 begründet N/A, 150 Partial, 13 Open und 38 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V14 und V17 (224 IDs) einzeln bewertet: 52 begründet N/A, 158 Partial, 14 Open und 29 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -91,6 +91,10 @@ V12 umfasst 1 begründet N/A, 7 **Partial** und eine **Open**-Anforderung. Vier 
 ### V13 – Configuration: 13 Anforderungen geprüft
 
 Alle 13 V13-Level-1/Level-2-Anforderungen bleiben **Partial**. Repository-/CI-Prüfung bestätigt unter anderem ignorierte lokale Env-Dateien, ausschließlich inert verwendete CI-Build-Platzhalter, `poweredByHeader: false`, Production-HSTS und commitgebundene Buildprovenienz. Ein neuer Konfigurations-Contract besteht 2/2. Es fehlen insbesondere eine freigegebene Kommunikations-/Egressmatrix, vollständige Least-Privilege- und Secretzugriffsreviews sowie Live-Tests von `.git`-Metadaten, TRACE, Directory-Listings, Fehler-/Debug-Ausgaben und Monitoringendpunkten. Der lokale Next-Server lief nicht; die Production-Probes konnten wegen Proxy-/Schannel-Fehlern nicht durchgeführt werden. Einzelheiten und Nacharbeit stehen in [ASVS V13 Configuration](./asvs-v13-configuration-evidence.md).
+
+### V14 – Data Protection: 9 Anforderungen geprüft
+
+V14 enthält 8 **Partial** und eine **Open**-Anforderung. Datenschutz-/Datenflussentwurf, providerseitige Verschlüsselung, AES-256-GCM für Integrationstokens, getestete Audit-Retention, Logredaktion und API-`no-store`-Contracts wurden den neun IDs zugeordnet. V14.2.1 ist **Open**: der Auth-Callback liest kurzlebige Credentials (`code` und `token_hash`) aus Queryparametern. Daher wurde auch 182-Kontrolle 03.13 von Teilweise auf Offen gesetzt. Die lokale Browser-Speicherung ist auf Präferenzen, Workspace-UUID, Notification-IDs und Cookie-Hinweis beschränkt; Logout-/Browser-Clearing sowie alle Cache-/Provider-Logpfade sind nicht vollständig geprüft. Gezielte Datenschutz-, Redaktions-, Retention-, API-Cache- und Sessiontests bestanden 27/27. Vollständige Datenklassifizierung, Transfer-/Löschfreigaben, Callback-Logabnahme und Browser-/Production-Cachingtests bleiben offen. Details: [ASVS V14 Data Protection](./asvs-v14-data-protection-evidence.md).
 
 ## Bewertungsregeln
 

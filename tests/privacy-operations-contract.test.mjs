@@ -47,6 +47,24 @@ test('privacy checklist records only partial evidence where operations are still
   }
 });
 
+test('sensitive authentication callback query credentials remain an explicit open control', async () => {
+  const [callback, register, asvs] = await Promise.all([
+    read('src/app/auth/callback/route.ts'),
+    read('docs/security-control-register.md'),
+    read('docs/asvs-5-l2-requirements.csv'),
+  ]);
+  const control = register.split('\n').find((line) => line.startsWith('| 03.13 |'));
+  const requirement = asvs.split('\n').find((line) => line.includes('"V14.2.1"'));
+
+  assert.match(callback, /searchParams\.get\("code"\)/);
+  assert.match(callback, /searchParams\.get\("token_hash"\)/);
+  assert.ok(control, 'register must include 03.13');
+  assert.match(control, /\| Offen \|/);
+  assert.match(control, /asvs-v14-data-protection-evidence\.md/);
+  assert.ok(requirement, 'ASVS CSV must include V14.2.1');
+  assert.match(requirement, /"Open"/);
+});
+
 test('governance runbook defines recurring reviews and preserves real-world release gates', async () => {
   const runbook = await read('docs/security-governance-runbook.md');
   const register = await read('docs/security-control-register.md');

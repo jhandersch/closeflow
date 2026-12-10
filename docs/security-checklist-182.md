@@ -48,7 +48,7 @@ Die Kategorien unten behalten die 182 stabilen Kontrollpunkte. Das [security-con
 ## 1. Vollständige Sicherheits-Checkliste
 Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder Webanwendung gedacht. Sie umfasst technische, organisatorische und operative Sicherheitsmaßnahmen.
 
-**Aktueller Kontrollstand (2026-12-08):** 1 erfüllt, 156 teilweise, 24 offen und 1 N/A von 182. Maßgeblich ist das [Security-Kontrollregister](./security-control-register.md); diese Werte werden dort gepflegt. „Teilweise“ zählt nicht als erfüllt.
+**Aktueller Kontrollstand (2026-12-10):** 1 erfüllt, 154 teilweise, 26 offen und 1 N/A von 182. Kontrolle 03.13 wurde nach Fund kurzlebiger Auth-Credentials (`code` und `token_hash`) in Supabase-Callback-Queryparametern von teilweise auf offen gesetzt. Maßgeblich ist das [Security-Kontrollregister](./security-control-register.md); diese Werte werden dort gepflegt. „Teilweise“ zählt nicht als erfüllt.
 
 1. Identität und Zugriffsschutz
 

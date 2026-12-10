@@ -887,3 +887,12 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - Kein lokaler Next-Server lauschte auf Port 3000/3001. Production-Probes zu `.git`, TRACE, Directory-Listing, Debug-Fehlern und Monitoringausgaben waren wegen Proxy-/Schannel-Problemen nicht möglich; keine Laufzeitfreigabe wird behauptet.
 - Offen bleiben vollständige Kommunikations-/Egressmatrix, Least-Privilege-Review für alle Backend-/Provider-/Operatoridentitäten, Secret-Leser-/MFA-Review und Rotationsübungen sowie Live-Edge-Probes jeder öffentlichen Domain.
 - Details: [ASVS V13 Configuration](./asvs-v13-configuration-evidence.md). Quelle: [OWASP ASVS 5.0.0 V13](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json).
+
+## ASVS V14 – Data Protection einzeln bewertet — 2026-12-10
+
+- Alle 9 V14-Level-1/Level-2-Anforderungen sind bewertet: 8 Partial und 1 Open. ASVS-Gesamtstand: 224/253 (52 N/A, 158 Partial, 14 Open, 29 Unreviewed) bzw. 88,5 % Bewertungsabdeckung; das ist keine Compliance- oder Erfüllungsquote.
+- V14.2.1 ist Open: `src/app/auth/callback/route.ts` liest kurzlebige Supabase-Auth-Credentials `code` und `token_hash` aus Queryparametern. Kontrolle 03.13 im 182-Punkte-Register wurde deswegen von Teilweise auf Offen geändert. Es gab in dieser Einheit keine OAuth-Flow- oder Providerkonfigurationsänderung.
+- Gezielte Tests bestanden: Datenschutz-/Governance-Contract 11/11, Logredaktion 4/4, Audit-Retention 6/6, API no-store/Auth-Surface 3/3 und Auth-/Session-Sicherheit 4/4 (28/28). Der neue Contract hält den Query-Credential-Befund V14.2.1/03.13 explizit offen. Repository-Review fand lokale Browserdaten für Theme/Sprache, Workspace-UUID, Notification-IDs und Cookie-Hinweis; keine CRM-Inhalte in diesen Writes.
+- 182-Kontrollstand nach der Statuskorrektur 03.13: 1 erfüllt, 154 teilweise, 26 offen, 1 N/A. Die Gesamtzähler sind aus den 182 Statuszellen des Registers berechnet.
+- Fehlend: freigegebene Datenklassen-/Verarbeitungstabelle und Providertransfers/-löschung, Callback-Query- und Providerlog-Risikoentscheidung, vollständige Cache-/Browser-Speicher-/Logout-Clearing- und Production-Header-Probes sowie End-to-End-Export/Lösch-/Restore-Nachweis.
+- Detailmatrix: [ASVS V14 Data Protection](./asvs-v14-data-protection-evidence.md). Quelle: [OWASP ASVS 5.0.0 V14](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json).
