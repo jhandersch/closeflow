@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1 (27 IDs) und V17 (7 IDs) einzeln auf Scope geprüft: 21 sind begründet N/A, 13 teilweise geprüft, 219 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -39,6 +39,10 @@ Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält 
 Am 2026-12-10 wurde der Produktcode, die Supabase-/Vercel-/Next-Konfiguration sowie `package.json` und `package-lock.json` nach WebRTC-APIs, TURN/STUN-/SDP-Konfiguration und WebRTC-/Medien-/Signalisierungsbibliotheken durchsucht. Es gibt im CloseFlow-Produkt keine Echtzeit-Audio-/Video-, TURN- oder WebRTC-Signalisierungsfunktion. Ein Treffer `rtcpeerconnection.js` in der historischen Datei `struktur.txt` ist lediglich ein Dateiname in einer Browser-Kompatibilitätsdatenbank unter dem aufgelisteten Abhängigkeitsbaum; er ist keine Laufzeitintegration. Die maschinenlesbare OWASP-Liste ordnet V17.1.1, V17.2.1–V17.2.4 und V17.3.1–V17.3.2 Level 2 zu; die weiteren V17-Punkte sind Level 3 und außerhalb des Ziels.
 
 Damit sind die sieben V17-Level-2-Anforderungen für den aktuellen CloseFlow-Produktumfang als **N/A** bewertet. Die CSV hält Scope-Grund und Prüfnachweis je ID fest. Bei Einführung von Audio/Video, TURN oder WebRTC-Signalisierung muss diese Entscheidung aufgehoben und V17 neu geprüft werden. Der Rest des Level-2-Inventars umfasst 246 anzuwendende Anforderungen.
+
+### V1 – Encoding and Sanitization: 27 Anforderungen geprüft
+
+Der Einzelabgleich einschließlich der Scope-Begründungen, Querverweise und Testresultate steht in [`asvs-v1-encoding-evidence.md`](./asvs-v1-encoding-evidence.md). 14 Anforderungen sind für den aktuellen Produktumfang begründet N/A. 13 bleiben **Partial**: insbesondere fehlen vollständige Sink-Abgleiche für Ausgabe-/URL-Encoding, SSRF, sämtliche Eingabe-/Numerikpfade sowie ein Audit des XLSX-Deserializers und der Ressourcenfreigabe. Ein gefundener doppelter Decode des Kundensegments wurde entfernt und mit einer Regression gesichert; das schließt den allgemeinen Canonicalization-Abgleich noch nicht ab.
 
 ## Bewertungsregeln
 
