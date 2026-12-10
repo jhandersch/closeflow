@@ -36,7 +36,7 @@ export function buildCsp({ nonce, isDev = false, supabaseUrl }: CspOptions) {
     `connect-src ${connect.join(" ")}`,
     "frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
   ];

@@ -83,6 +83,7 @@ test("API responses use a non-executable CSP instead of the partial page baselin
   for (const directive of [
     "default-src 'none'",
     "connect-src 'none'",
+    "base-uri 'none'",
     "form-action 'none'",
     "frame-ancestors 'none'",
     "script-src 'none'",

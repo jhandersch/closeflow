@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1, V2 und V17 (45 IDs) einzeln bewertet: 21 begründet N/A, 24 Partial und 208 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1, V2, V3 und V17 (64 IDs) einzeln bewertet: 22 begründet N/A, 42 Partial und 189 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -47,6 +47,10 @@ Der Einzelabgleich einschließlich der Scope-Begründungen, Querverweise und Tes
 ### V2 – Validation and Business Logic: 11 Anforderungen geprüft
 
 Alle 11 Anforderungen sind anwendbar und **Partial**. Vorhandene Body-/Feldvalidierung, Quoten, Rate-Limits, Kapazitätsregeln, RPC-Transaktionen und Idempotenz sind unter [`asvs-v2-validation-businesslogic-evidence.md`](./asvs-v2-validation-businesslogic-evidence.md) mit Projektkontrollen und Tests verknüpft. Es fehlen eine freigegebene, vollständige Feld-/Kombinations-/Geschäftsregelkatalogisierung, Negativtests je Route und ein aktueller lokaler Datenbank-Concurrency-Retest.
+
+### V3 – Web Frontend Security: 19 Anforderungen geprüft
+
+18 Anforderungen bleiben **Partial**; V3.5.5 ist mangels `postMessage`-Produktkanal begründet N/A. CSP, HTTP-Header, CSRF, sichere Redirects und Supabase-Sessioncookies wurden mit Code und verfügbaren Contracts abgeglichen. Die Seiten-CSP wurde bei `base-uri` auf `'none'` gehärtet. Browser-/HTTP- und Production-CDN-/Cookie-Header-Abnahmen sowie eine Entscheidung zur HttpOnly-Abweichung der clientseitigen Supabase-SSR-Architektur fehlen. Einzelbefunde und Quellen: [`asvs-v3-web-frontend-evidence.md`](./asvs-v3-web-frontend-evidence.md).
 
 ## Bewertungsregeln
 
