@@ -24,6 +24,8 @@ Ziel ist die schrittweise Umsetzung und belegte Abnahme der 182 Kontrollen. Die 
 
 **Release bleibt NO-GO**, solange ein P0-Blocker nicht mit datiertem Nachweis geschlossen und von der zuständigen Person abgenommen ist. Das schließt die derzeit dokumentierten Datenschutz-/Vertragslücken, Produktions-/Providerbelege, Restore- und Monitoring-Nachweise, unabhängige Sicherheitsprüfung sowie formelle Freigabe ein. Ein Code-Review oder erfolgreicher Build ersetzt diese Freigaben nicht.
 
+**ASVS-Level-2-Releasebefund (2026-12-10):** V4.1.2 ist offen. Die Production-Domain leitet auch `http://www.closeflowapp.de/api/health` mit HTTP 308 zu HTTPS um. Nach dem ASVS-Kontrollziel müssen nicht browsergestützte Service-Endpunkte unverschlüsselte Aufrufe am Eintrittspunkt ablehnen, statt sie transparent weiterzuleiten. Vor GO ist eine erste Edge-/Ingress-Lösung erforderlich, die den unverschlüsselten API-Aufruf verwirft, sowie ein Negativtest ohne Redirect und ein erneuter Probe aller nicht browsergestützten Endpunkte. Vercels derzeitige HTTP-zu-HTTPS-Automatik tut das nicht; keine Hostingänderung oder neue Proxy-Integration ist bisher umgesetzt. Siehe [`asvs-v4-api-webservice-evidence.md`](./asvs-v4-api-webservice-evidence.md).
+
 ## 3. Vollständiger Umsetzungsplan bis Release
 
 Phasen laufen in der Reihenfolge der Abhängigkeiten. Jedes Arbeitspaket erhält einen Nachweis in [`security-audit-progress.md`](./security-audit-progress.md), der [`release-acceptance-matrix.md`](./release-acceptance-matrix.md) oder einem verlinkten Betriebs-/Anbieterartefakt. Bereits vorhandene Implementierungen werden nicht erneut gebaut; sie werden gegen konkrete Kontrollziele abgeglichen und korrekt eingestuft.
