@@ -45,5 +45,8 @@ export function buildCsp({ nonce, isDev = false, supabaseUrl }: CspOptions) {
 }
 
 export function generateNonce() {
-  return btoa(crypto.randomUUID());
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
 }

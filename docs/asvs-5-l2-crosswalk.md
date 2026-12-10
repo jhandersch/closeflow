@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V10 und V17 (179 IDs) einzeln bewertet: 50 begründet N/A, 117 Partial, 12 Open und 74 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V11 und V17 (193 IDs) einzeln bewertet: 51 begründet N/A, 130 Partial, 12 Open und 60 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -79,6 +79,10 @@ Alle sieben V9-Anforderungen bleiben **Partial**. CloseFlow verlässt sich für 
 ### V10 – OAuth und OIDC: 29 Anforderungen geprüft
 
 V10 enthält 12 **Partial**-Anforderungen und 17 **N/A**. CloseFlow nutzt Supabase Auth als Vermittler für Google-/Azure-OIDC-Anmeldung und betreibt zusätzlich Google Gmail-/Calendar-OAuth als Client. Beim zweiten Flow wurde die 64-Bit-Transaktionszufälligkeit auf 128 Bit erhöht; eine E-Mail aus einem ungeprüften ID-Token wurde durch eine verifizierte UserInfo-Antwort ersetzt. Die Google-Integrationscontracts bestehen 8/8. Provider-Metadaten, Browser-PKCE-/Callback-Negativtests, Scope-/Audience-/Issuer-Abnahme und ein isolierter Testkonto-Flow bleiben offen. V10.4, V10.6 und V10.7 sind mit begründeter Produktgrenze N/A: CloseFlow hostet keinen Authorization Server/OpenID Provider und verwaltet keine Drittanbieter-Grants. Details: [ASVS V10 OAuth und OIDC](./asvs-v10-oauth-oidc-evidence.md).
+
+### V11 – Kryptografie: 14 Anforderungen geprüft
+
+V11 enthält 13 **Partial** und ein **N/A**. Das neue [kryptografische Inventar](./cryptographic-inventory.md) erfasst Algorithmus-, Schlüssel- und Providerklassen. AES-256-GCM/HMAC-SHA-256/SHA-256 werden direkt verwendet; Production zeigt ECC-P-256 plus frühere HS256-Verifikation. Zwei Entropieabweichungen wurden geschlossen: Workspace-Einladungen erzeugen 256 CSPRNG-Bits; CSP-Nonces 128 CSPRNG-Bits. Regressionen, TypeScript und ESLint prüfen die Änderungen. Rotation, Wiederherstellung, Schlüsselzugriffsreview, vollständige Provider-Kryptografie und bcrypt-/Argon2id-Entscheidung bleiben offen. V11.4.4 ist N/A, da keine kryptografischen Schlüssel aus Benutzerpasswörtern abgeleitet werden. Details: [ASVS V11 Kryptografie](./asvs-v11-cryptography-evidence.md).
 
 ## Bewertungsregeln
 

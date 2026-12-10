@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { sendWorkspaceInviteEmail } from "@/lib/email";
@@ -86,7 +87,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const token = crypto.randomUUID();
+  const token = randomBytes(32).toString("base64url");
 
   const limited = await checkRateLimit(`workspace:invite:${user.id}`, {
     limit: 20,

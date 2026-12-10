@@ -33,5 +33,9 @@ test("ignores an invalid Supabase URL and nonces are unique", () => {
   const csp = buildCsp({ nonce: "n", supabaseUrl: "not a url" });
   assert.ok(csp.includes("connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com"));
   assert.ok(!csp.includes("https://not a url"));
-  assert.notEqual(generateNonce(), generateNonce());
+  const first = generateNonce();
+  const second = generateNonce();
+  assert.notEqual(first, second);
+  assert.equal(Buffer.from(first, "base64").byteLength, 16, "CSP nonce has 128 CSPRNG bits");
+  assert.equal(Buffer.from(second, "base64").byteLength, 16, "CSP nonce has 128 CSPRNG bits");
 });
