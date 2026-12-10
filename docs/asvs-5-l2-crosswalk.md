@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V12 und V17 (202 IDs) einzeln bewertet: 52 begründet N/A, 137 Partial, 13 Open und 51 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V13 und V17 (215 IDs) einzeln bewertet: 52 begründet N/A, 150 Partial, 13 Open und 38 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -87,6 +87,10 @@ V11 enthält 13 **Partial** und ein **N/A**. Das neue [kryptografische Inventar]
 ### V12 – Secure Communication: 9 Anforderungen geprüft
 
 V12 umfasst 1 begründet N/A, 7 **Partial** und eine **Open**-Anforderung. Vier direkte PostgreSQL-Testskripte verlangen jetzt Zertifikatsprüfung; ein Contracttest verhindert die Rückkehr zu `rejectUnauthorized: false` und besteht 2/2. Supabase dokumentiert HTTPS-APIs mit TLS 1.2/1.3, doch das Production-SSL-Enforcement bleibt aus. V12.2.1 ist **Open**, weil der bereits beobachtete HTTP-Aufruf des Production-API-Endpunkts mit 308 zu HTTPS umgeleitet wird statt am ersten Edge abgelehnt zu werden. Ein erneuter Live-Probe war wegen des nicht erreichbaren lokalen Proxy-Endpunkts `127.0.0.1:9` nicht möglich. Cipher-Suites, öffentliche Hostname-/Zertifikatsabdeckung, Provider-interne und Operator-/Backup-Pfade bleiben unbelegt. Details und Nacharbeiten: [ASVS V12 Secure Communication](./asvs-v12-secure-communication-evidence.md) und [Datenbank-TLS-Nachweis](./database-transport-security-evidence.md).
+
+### V13 – Configuration: 13 Anforderungen geprüft
+
+Alle 13 V13-Level-1/Level-2-Anforderungen bleiben **Partial**. Repository-/CI-Prüfung bestätigt unter anderem ignorierte lokale Env-Dateien, ausschließlich inert verwendete CI-Build-Platzhalter, `poweredByHeader: false`, Production-HSTS und commitgebundene Buildprovenienz. Ein neuer Konfigurations-Contract besteht 2/2. Es fehlen insbesondere eine freigegebene Kommunikations-/Egressmatrix, vollständige Least-Privilege- und Secretzugriffsreviews sowie Live-Tests von `.git`-Metadaten, TRACE, Directory-Listings, Fehler-/Debug-Ausgaben und Monitoringendpunkten. Der lokale Next-Server lief nicht; die Production-Probes konnten wegen Proxy-/Schannel-Fehlern nicht durchgeführt werden. Einzelheiten und Nacharbeit stehen in [ASVS V13 Configuration](./asvs-v13-configuration-evidence.md).
 
 ## Bewertungsregeln
 
