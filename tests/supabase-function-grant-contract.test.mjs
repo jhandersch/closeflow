@@ -15,7 +15,7 @@ test("organization RLS helper functions are not executable by anonymous clients"
 
 test("legacy organization RPCs are removed from the authenticated API surface", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20261130100000_disable_legacy_organization_api.sql", import.meta.url),
+    new URL("../supabase/migrations/20261210233427_disable_legacy_organization_api.sql", import.meta.url),
     "utf8",
   );
 
@@ -31,7 +31,7 @@ test("legacy organization RPCs are removed from the authenticated API surface", 
 
 test("unused legacy onboarding workspace RPC is removed from browser roles", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20261203130000_revoke_legacy_onboarding_workspace_rpc.sql", import.meta.url),
+    new URL("../supabase/migrations/20261210234025_revoke_legacy_onboarding_workspace_rpc.sql", import.meta.url),
     "utf8",
   );
 
@@ -101,7 +101,7 @@ test("workspace RLS and application functions are not executable by anonymous cl
 
 test("timestamp trigger pins its function search path to trusted schemas", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20261203120000_harden_update_timestamp_search_path.sql", import.meta.url),
+    new URL("../supabase/migrations/20261210234107_harden_update_timestamp_search_path.sql", import.meta.url),
     "utf8",
   );
 
@@ -142,7 +142,7 @@ test("workspace import lock RPCs require write access, not membership alone", as
 
 test("unused task-only lead RPCs are removed from browser roles", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20261203150000_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
+    new URL("../supabase/migrations/20261210234033_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
     "utf8",
   );
 

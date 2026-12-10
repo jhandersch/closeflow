@@ -82,7 +82,7 @@ try {
     on conflict (id) do update set file_size_limit = 20971520
   `);
   await client.query(await readFile(
-    new URL("../supabase/migrations/20261203150000_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
+    new URL("../supabase/migrations/20261210234033_revoke_unused_task_only_lead_rpcs.sql", import.meta.url),
     "utf8",
   ));
   await client.query(await readFile(
