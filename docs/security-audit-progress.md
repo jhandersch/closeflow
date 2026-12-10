@@ -838,3 +838,12 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - Auth-Session-Contracts bestätigen ausgewählte globale Sign-out-Aufrufe bei Passwortänderung/-Recovery; aktive AAL2 und MFA-Recovery-Widerruf waren im 17/17-Lauf mit enthalten. Keine Provider-E2E-Prüfung, keine Tokenrevocation- oder Administrator-Sitzungsübersicht nachgewiesen.
 - Open: V7.3.1 serverseitiger Inaktivitätstimeout, V7.3.2 absolute Sitzungshöchstlaufzeit, V7.4.1 Ablehnung alter Access Tokens nach Terminierung, V7.4.5 Administrator-Revocation und V7.5.2 Nutzerübersicht/-widerruf aktiver Sitzungen. V7.4.2 (Deaktivierung/Löschung) ist Partial bis sofortiger Providerwiderruf live geprüft ist.
 - Detailmatrix: [ASVS V7 Session Management Evidenz](./asvs-v7-session-management-evidence.md).
+
+
+## ASVS V8 – Authorization einzeln bewertet — 2026-12-10
+
+- Alle sieben V8-Level-1/Level-2-Anforderungen sind in CSV und Evidenzdatei bewertet: 7 Partial. Gesamtinventar: 143/253 geprüft; 33 N/A, 98 Partial, 12 Open, 110 Unreviewed.
+- Production-Katalog: RLS auf allen 20 Tabellen mit `workspace_id`; ausgewählte Negativtests belegen fremde Lead-Sicht-/Schreibsperren, Nichtmitglied-Ausschluss sowie Viewer-Verweigerung und Owner-Erfolg an den Import-Lock-RPCs. Synthetische Transaktionen wurden zurückgerollt; Folgeabfrage ergab keine Testfixtures.
+- Gezielte aktuelle Contracts bestanden: API-Auth-Surface 3/3, Workspace-Rollen 2/2, allgemeine API-Read-Sicherheit 1/1 sowie DB-Function-Grants 11/11. Der aktuelle lokale vollständige RLS-Retest konnte wegen eines nicht verfügbaren/ungesunden Docker-Supabase-Stacks keine Assertions erreichen. Historische lokale Läufe bestanden 106/106 RLS-Matrix- und 71/71 Leak-Checks; sie ersetzen den aktuellen Retest nicht.
+- Offen bleiben Vollabdeckung der Tabellen/RPCs/Storage-/API-Objekte, rollen- und feldbezogene Read/Write-Matrix, Service-Role-/SECURITY DEFINER-Review sowie aktuelle lokale und Production-Wiederholung. Keine weiteren Production-Änderungen in diesem Prüfschritt.
+- Detailmatrix: [ASVS V8 Authorization Evidenz](./asvs-v8-authorization-evidence.md).

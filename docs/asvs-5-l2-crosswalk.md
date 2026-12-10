@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V7 und V17 (136 IDs) einzeln bewertet: 33 begründet N/A, 91 Partial, 12 Open und 117 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V8 und V17 (143 IDs) einzeln bewertet: 33 begründet N/A, 98 Partial, 12 Open und 110 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -67,6 +67,10 @@ V6 hat 3 begründet N/A, 27 **Partial** und 5 **Open**. Production-E-Mail-OTP wu
 ### V7 – Session Management: 18 Anforderungen geprüft
 
 Alle 18 Punkte sind anwendbar; 12 bleiben **Partial**, sechs sind **Open**. Besonders kritisch: Der 30-Minuten-Timeout existiert nur clientseitig, der providerseitige Inaktivitätstimeout und die absolute Sitzungszeitbox sind deaktiviert. Alte Access Tokens wurden nach Logout/Deaktivierung nicht live auf sofortige Ablehnung geprüft. Sitzungsübersicht/-widerruf für Nutzer sowie Administrator-Revocation sind nicht nachgewiesen. Einzelmatrix: [ASVS V7 Session Management](./asvs-v7-session-management-evidence.md).
+
+### V8 – Authorization: 7 Anforderungen geprüft
+
+Alle sieben V8-Anforderungen bleiben **Partial**. Production-Nachweise bestätigen ausgewählte RLS-/Tenant-Grenzen für Tabellen und RPCs; Vollabdeckung über Tabellen, APIs, Felder, Storage und Service-Role-Pfade fehlt. Die frische lokale RLS-Matrix konnte wegen des nicht funktionsfähigen Docker-Supabase-Stacks nicht gestartet werden. Einzelmatrix: [ASVS V8 Authorization](./asvs-v8-authorization-evidence.md).
 
 ## Bewertungsregeln
 

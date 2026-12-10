@@ -32,6 +32,9 @@ Ziel ist die schrittweise Umsetzung und belegte Abnahme der 182 Kontrollen. Die 
 
 **ASVS-Level-2-Sitzungsbefund (2026-12-10):** Alle 18 V7-Anforderungen wurden einzeln bewertet: 13 Partial, 5 Open. Production hat 3.600-s-Access-Tokens mit Refresh-Rotation, aber keine absolute Sitzungszeitbox und keinen providerseitigen Inaktivitätstimeout. Der vorhandene 30-Minuten-Timeout ist nur clientseitig. Vor GO braucht es server-/datenbankseitig durchgesetzte Inaktivität und absolute Sitzungslimits, Widerrufstests für alte Tokens, eine Nutzer-Sitzungsübersicht und Administrator-Revocation. Details: [V7-Evidenz](./asvs-v7-session-management-evidence.md).
 
+
+**ASVS-Level-2-Autorisierungsbefund (2026-12-10):** Alle sieben V8-Anforderungen sind Partial. Production hat RLS auf 20/20 workspace-scoped Tabellen und ausgewählte Cross-Tenant-/Rollen-Negativtests bestanden. Die aktuelle vollständige Tabellen-, RPC-, Storage-, Rollen-, Feld- und API-Matrix fehlt; der lokale Supabase-Stack ist derzeit nicht testfähig. Vor GO sind aktuelle vollständige lokale und Production-Negativtests sowie der Least-Privilege-Abgleich aller Service-Role-/SECURITY DEFINER-Pfade erforderlich. Details: [V8-Evidenz](./asvs-v8-authorization-evidence.md).
+
 ## 3. Vollständiger Umsetzungsplan bis Release
 
 Phasen laufen in der Reihenfolge der Abhängigkeiten. Jedes Arbeitspaket erhält einen Nachweis in [`security-audit-progress.md`](./security-audit-progress.md), der [`release-acceptance-matrix.md`](./release-acceptance-matrix.md) oder einem verlinkten Betriebs-/Anbieterartefakt. Bereits vorhandene Implementierungen werden nicht erneut gebaut; sie werden gegen konkrete Kontrollziele abgeglichen und korrekt eingestuft.
