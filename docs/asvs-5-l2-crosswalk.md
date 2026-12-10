@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V6 und V17 (118 IDs) einzeln bewertet: 33 begründet N/A, 78 Partial, sieben Open und 135 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V7 und V17 (136 IDs) einzeln bewertet: 33 begründet N/A, 91 Partial, 12 Open und 117 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -63,6 +63,10 @@ Zwei Anforderungen sind begründet N/A (keine Archive/Kompressionsverarbeitung u
 ### V6 – Authentication: 35 Anforderungen geprüft
 
 V6 hat 3 begründet N/A, 27 **Partial** und 5 **Open**. Production-E-Mail-OTP wurde von 3.600 auf 600 Sekunden verkürzt; die Passwort-Mindestlänge wurde auf 8 gesetzt, ist im Dashboard jedoch maskiert und noch nicht per Auth-API rückgelesen. Recovery-Codes verwenden nun 128 CSPRNG-Bits. Offen bleiben insbesondere Top-3000-/kontextspezifische und geleakte Passwörter sowie verpflichtende MFA für alle Nutzer. Die Einzelbewertungen und Prüfgrenzen stehen in [asvs-v6-authentication-evidence.md](./asvs-v6-authentication-evidence.md).
+
+### V7 – Session Management: 18 Anforderungen geprüft
+
+Alle 18 Punkte sind anwendbar; 12 bleiben **Partial**, sechs sind **Open**. Besonders kritisch: Der 30-Minuten-Timeout existiert nur clientseitig, der providerseitige Inaktivitätstimeout und die absolute Sitzungszeitbox sind deaktiviert. Alte Access Tokens wurden nach Logout/Deaktivierung nicht live auf sofortige Ablehnung geprüft. Sitzungsübersicht/-widerruf für Nutzer sowie Administrator-Revocation sind nicht nachgewiesen. Einzelmatrix: [ASVS V7 Session Management](./asvs-v7-session-management-evidence.md).
 
 ## Bewertungsregeln
 

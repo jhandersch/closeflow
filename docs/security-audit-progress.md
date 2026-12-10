@@ -828,3 +828,13 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - Gezielte Password-Policy-, MFA-Recovery/Replay-, Session/AAL2-, hCaptcha-Auth- und Inaktivitätstimeout-Contracts bestanden 17/17. TypeScript, gezieltes ESLint und `git diff --check` bestanden. Das sind Contracts und keine Provider-/Browser-E2E-Abnahme.
 - Fünf offene ASVS-Punkte: projektspezifische Passwortbegriffe und Top-3000-/Leak-Passwortschutz (V6.1.2, V6.2.4, V6.2.11, V6.2.12) sowie verpflichtende MFA für alle Nutzer (V6.3.3). Supabase Provider-Readback/Negativtests, Rate-Limit-/CAPTCHA-Servertests und OAuth-/Recovery-Integrität sind zusätzliche Partial-Nachweise und Release-Restpunkte. Keine Anmeldungen, CAPTCHA-Vorgänge oder Tests gegen echte Nutzer wurden ausgelöst.
 - Detailmatrix und Prüflimits: [ASVS V6 Authentication Evidenz](./asvs-v6-authentication-evidence.md).
+
+
+## ASVS V7 – Session Management einzeln bewertet — 2026-12-10
+
+- Alle 18 V7-Level-1/Level-2-Anforderungen sind nun in CSV und Evidenzdatei bewertet: 13 Partial, 5 Open. Gesamtinventar: 136/253 geprüft; 33 N/A, 91 Partial, 12 Open und 117 Unreviewed.
+- Production Auth laut dokumentiertem Dashboard-Readback: JWT-/Access-Token 3.600 s, Refresh-Rotation an, Wiederverwendungsfenster 10 s, Refresh-Reuse-Erkennung an, Single-Session-Begrenzung aus. Absolute Session-Zeitbox und Inaktivitätstimeout sind `0`/`never`. Keine neuen Dashboardänderungen vorgenommen.
+- Code hat 30-Minuten-Inaktivitäts-Timeout in `AuthGuard.tsx`, lokal sign-out nach Idle und serverseitige `getUser`-Prüfung in zentralen Supabase-Helfern/Middleware. Client-Timer allein verhindert keine direkten API-/PostgREST-Aufrufe mit noch gültigen Tokens.
+- Auth-Session-Contracts bestätigen ausgewählte globale Sign-out-Aufrufe bei Passwortänderung/-Recovery; aktive AAL2 und MFA-Recovery-Widerruf waren im 17/17-Lauf mit enthalten. Keine Provider-E2E-Prüfung, keine Tokenrevocation- oder Administrator-Sitzungsübersicht nachgewiesen.
+- Open: V7.3.1 serverseitiger Inaktivitätstimeout, V7.3.2 absolute Sitzungshöchstlaufzeit, V7.4.1 Ablehnung alter Access Tokens nach Terminierung, V7.4.5 Administrator-Revocation und V7.5.2 Nutzerübersicht/-widerruf aktiver Sitzungen. V7.4.2 (Deaktivierung/Löschung) ist Partial bis sofortiger Providerwiderruf live geprüft ist.
+- Detailmatrix: [ASVS V7 Session Management Evidenz](./asvs-v7-session-management-evidence.md).
