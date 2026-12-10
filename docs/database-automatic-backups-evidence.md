@@ -15,11 +15,13 @@ Quellen: [Supabase Database Backups](https://supabase.com/docs/guides/platform/b
 
 ## Vorhandenes Offline-Backup
 
+- Der zuletzt dokumentierte manuelle Lauf ist vom 2026-12-08 auf `D:\CloseFlow-Backups\backup-partial-20261208-002401`. Das damalige Protokoll erfasst fünf SQL-Dateien mit gültigen Manifestprüfsummen und ein separates ZIP-Archiv der zwei privaten Storage-Objekte (64 Byte), ebenfalls CRC-/SHA-256-geprüft. `D:` ist exFAT, somit ohne NTFS-ACLs; der BitLocker-Status war damals laut Nutzer vollständig verschlüsselt/geschützt. Dieser Lauf ist ausdrücklich als **partiell** bezeichnet und kein regelmäßiger/automatischer Backupnachweis.
+- Bei der erneuten Prüfung am 2026-12-09 war `D:` durch BitLocker gesperrt. Das Medium und die Dateien konnten nicht erneut geprüft werden; der 2026-12-08-Befund bleibt daher ein historischer, dokumentierter Nachweis, kein aktueller Live-Check.
 - Das angeschlossene Laufwerk F: enthielt unter `F:\CloseFlow-Backups` genau den Ordner `backup-20261025-213910`.
 - Am 2026-12-09 wurde `scripts/verify-supabase-backup.ps1` gegen diesen Ordner ausgeführt. Ergebnis: Prüfsumme OK für `public.sql`, `auth-data.sql`, `storage-metadata.sql`, `migrations-ledger.sql` und `public-privileges.sql` (5/5).
 - Das bestätigt nur, dass die fünf Dateien mit dem lokalen SHA-256-Manifest übereinstimmen. Es bestätigt weder Aktualität noch Herkunft/Authentizität, Erreichbarkeit der getrennten Kopie, sichere Lagerung oder erfolgreiche Wiederherstellung.
 - Die Verifikation der tatsächlichen BitLocker-Verschlüsselung und des Schutzstatus dieses Volumes konnte am 2026-12-09 wegen einer hängenden Windows-BitLocker-Abfrage nicht abgeschlossen werden. Das Repo-Skript fordert diesen Status vor künftigen Sicherungen an; der heutige Status dieses vorhandenen Mediums bleibt unbestätigt.
-- Das Datum 2026-10-25 ist älter als der dokumentierte wöchentliche Rhythmus. Eine tägliche oder automatisch erzeugte Sicherung ist damit nicht belegt.
+- Der letzte dokumentierte Stand vom 2026-12-08 ist ein manueller Einzel- und Teilsnapshot; der ältere Stand auf F: ist vom 2026-10-25. Keiner dieser Einzelnachweise belegt tägliche oder automatisch erzeugte Sicherungen.
 
 ## Bewertung
 
