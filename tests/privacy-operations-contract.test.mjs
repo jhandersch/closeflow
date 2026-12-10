@@ -48,10 +48,11 @@ test('privacy checklist records only partial evidence where operations are still
 });
 
 test('sensitive authentication callback query credentials remain an explicit open control', async () => {
-  const [callback, register, asvs] = await Promise.all([
+  const [callback, register, asvs, nextConfig] = await Promise.all([
     read('src/app/auth/callback/route.ts'),
     read('docs/security-control-register.md'),
     read('docs/asvs-5-l2-requirements.csv'),
+    read('next.config.ts'),
   ]);
   const control = register.split('\n').find((line) => line.startsWith('| 03.13 |'));
   const requirement = asvs.split('\n').find((line) => line.includes('"V14.2.1"'));
@@ -61,6 +62,7 @@ test('sensitive authentication callback query credentials remain an explicit ope
   assert.match(callback, /response\.headers\.set\("Cache-Control", "no-store"\)/);
   assert.match(callback, /response\.headers\.set\("Referrer-Policy", "no-referrer"\)/);
   assert.equal((callback.match(/NextResponse\.redirect\(/g) || []).length, 1, 'every callback redirect must use the hardened redirect helper');
+  assert.match(nextConfig, /source: "\/auth\/callback"[\s\S]*?key: "Referrer-Policy", value: "no-referrer"/);
   assert.ok(control, 'register must include 03.13');
   assert.match(control, /\| Offen \|/);
   assert.match(control, /asvs-v14-data-protection-evidence\.md/);

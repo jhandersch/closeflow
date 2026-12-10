@@ -40,6 +40,13 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        source: "/auth/callback",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      {
         source: "/api/:path*",
         headers: [
           { key: "Content-Security-Policy", value: apiContentSecurityPolicy },
