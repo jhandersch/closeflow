@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V15 und V17 (237 IDs) einzeln bewertet: 52 begründet N/A, 171 Partial, 14 Open und 16 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind alle 253 IDs einzeln bewertet: 52 begründet N/A, 185 Partial, 16 Open und keine mehr ungeprüft. 100 % bezeichnet nur die Bewertungsabdeckung, nicht Erfüllung oder Compliance.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -99,6 +99,10 @@ V14 enthält 8 **Partial** und eine **Open**-Anforderung. Datenschutz-/Datenflus
 ### V15 – Secure Coding and Architecture: 13 Anforderungen geprüft
 
 Alle 13 V15-Level-1/Level-2-Anforderungen bleiben **Partial**. Dokumentierte Updatefristen, Dependabot/Snyk/npm-Audit, SBOM, reproduzierbarer Build, Request-/Abuse-Limits, striktes TypeScript sowie zahlreiche Write-/Redirect-Contracts liefern Teilbelege. Der gezielte Lauf bestand 40/40, `tsc --noEmit` war erfolgreich. Noch fehlen u. a. komplette Feld-/Antwortmatrizen über sämtliche Routen, alle Outbound-Redirect-Sinks, aktuelle Dependency-Finding-Altersprüfung, Produktionsartefakt-Review, HPP-/Prototype-Pollution-Tests und eine aktuelle Vertrauenskette für Proxy-IP. Details: [ASVS V15 Secure Coding and Architecture](./asvs-v15-secure-coding-architecture-evidence.md).
+
+### V16 – Security Logging and Error Handling: 16 Anforderungen geprüft
+
+V16 enthält 14 **Partial** und 2 **Open**. Die Open-Befunde betreffen die fehlende vollständige Protokollierung fehlgeschlagener Autorisierungen (V16.3.2) und den nicht eingerichteten, unabhängigen Log-Analyse-Sink (V16.4.3). Ein konkreter Quellcodebefund wurde behoben: `redactLogText` kodiert jetzt Zeilenumbrüche und weitere Steuerzeichen sichtbar als `\uXXXX`, damit Log-Injection über mehrzeilige Eingaben keine Logeinträge fälscht. Die gezielten V16-Verträge bestanden 34/34; TypeScript, gezieltes ESLint und `git diff --check` waren erfolgreich. Production wurde nicht geändert. Fehlend bleiben unter anderem das vollständige Sink-/Zeitquelleninventar, Provider-/Retention-/Zugriffsnachweise, Rollout und Live-Verifikation der Security Events, Alarmzustellung und umfassende Failure-Injection. Details: [ASVS V16 Logging and Error Handling](./asvs-v16-logging-error-handling-evidence.md). Quelle: [OWASP ASVS 5.0.0 V16](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json).
 
 ## Bewertungsregeln
 

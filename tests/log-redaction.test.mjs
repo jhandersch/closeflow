@@ -22,6 +22,13 @@ test("error paths omit external URLs, query strings, and fragments", () => {
   assert.equal(sanitizeErrorPath("//external.invalid/path"), "");
 });
 
+test("untrusted control characters cannot split or forge runtime log records", () => {
+  const sanitized = redactLogText("user input\r\nERROR forged\u2028next\tfield\u0000");
+
+  assert.equal(sanitized, "user input\\u000d\\u000aERROR forged\\u2028next\\u0009field\\u0000");
+  assert.equal(/[\r\n\u2028\u2029]/.test(sanitized), false);
+});
+
 test("details retain only bounded flat non-sensitive metadata", () => {
   const sanitized = sanitizeLogDetails({
     error: "token=hidden user jane@example.invalid",

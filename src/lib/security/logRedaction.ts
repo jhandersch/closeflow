@@ -34,6 +34,9 @@ export function redactLogText(value: unknown, maxLength = 2000): string {
     .replace(SENSITIVE_ASSIGNMENT, `$1$2${REDACTED}`)
     .replace(SENSITIVE_QUERY_PARAMETER, `$1${REDACTED}`)
     .replace(EMAIL, "[REDACTED_EMAIL]")
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (character) =>
+      `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    )
     .slice(0, Math.max(0, maxLength));
 }
 
