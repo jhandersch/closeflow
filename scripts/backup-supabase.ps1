@@ -16,6 +16,7 @@ $ErrorActionPreference = 'Stop'
 if ($OutDir -match '\s') { throw 'OutDir darf keine Leerzeichen enthalten.' }
 if (-not (Test-Path -LiteralPath $OutDir)) { throw "Zielordner nicht gefunden: $OutDir" }
 . (Join-Path $PSScriptRoot 'backup-storage-protection.ps1')
+Assert-BackupFilesystemSupportsAcl -Path $OutDir
 Assert-BackupVolumeEncrypted -Path $OutDir
 docker info --format '{{.ServerVersion}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Docker laeuft nicht.' }

@@ -1,10 +1,10 @@
 # Backup und Restore (Supabase, manuell)
 
-Stand: 2026-12-05. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-Backups. Dieses Verfahren ist daher die einzige Sicherung.
+Stand: 2026-12-10. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-Backups. Dieses Verfahren ist daher die einzige Sicherung.
 
 ## Backup erstellen
 
-Voraussetzungen: Docker Desktop läuft, Ziel ist ein lokales, vollständig mit BitLocker verschlüsseltes Laufwerk mit aktivem Schutz (BitLocker To Go) und ACL-fähigem Dateisystem, Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“. Das Skript prüft Volume-Verschlüsselung und Schutzstatus vor dem Anlegen des Backup-Ordners. Der neue Backupordner erhält anschließend eine unabhängige ACL nur für den aktuellen Nutzer, SYSTEM und lokale Administratoren; bei nicht unterstützten ACLs bricht das Skript ab.
+Voraussetzungen: Docker Desktop läuft, Ziel ist ein lokales, vollständig mit BitLocker verschlüsseltes NTFS- oder ReFS-Laufwerk mit aktivem Schutz (BitLocker To Go), Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“. Das Skript prüft Dateisystem, Volume-Verschlüsselung und Schutzstatus vor jeder Schreibaktion. exFAT und FAT32 werden abgelehnt, weil sie die benötigte Windows-ACL nicht unterstützen. Der neue Backupordner erhält anschließend eine unabhängige ACL nur für den aktuellen Nutzer, SYSTEM und lokale Administratoren; jeder ACL-Fehler bricht den Lauf ab.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>"

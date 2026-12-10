@@ -1,4 +1,21 @@
 #requires -Version 5.1
+function Assert-BackupFilesystemSupportsAcl {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $resolvedPath = (Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path
+    $volumeRoot = [System.IO.Path]::GetPathRoot($resolvedPath)
+    if (-not $volumeRoot -or $volumeRoot.StartsWith('\\')) {
+        throw 'Backup-Ziel muss auf einem lokalen Laufwerk mit ACL-Unterstuetzung liegen.'
+    }
+
+    $drive = [System.IO.DriveInfo]::new($volumeRoot)
+    if (-not $drive.IsReady) { throw 'Backup-Ziellaufwerk ist nicht bereit.' }
+    if ($drive.DriveFormat -notin @('NTFS', 'ReFS')) {
+        throw "Backup-Ziel-Dateisystem '$($drive.DriveFormat)' unterstuetzt keine erforderlichen Windows-ACLs. NTFS oder ReFS verwenden; es wurden keine Backupdaten geschrieben."
+    }
+}
+
 function Assert-BackupVolumeEncrypted {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Path)

@@ -17,9 +17,17 @@ test("backup and restore scripts keep destructive operations guarded", async () 
   assert.match(backup, /Remove-Item Env:PGPASSWORD/);
   assert.match(backup, /SHA256SUMS\.txt/);
   assert.match(backup, /Storage enthaelt/);
+  assert.match(backup, /Assert-BackupFilesystemSupportsAcl/);
+  assert.ok(backup.indexOf("Assert-BackupFilesystemSupportsAcl") < backup.indexOf("Assert-BackupVolumeEncrypted"));
+  assert.ok(backup.indexOf("Assert-BackupVolumeEncrypted") < backup.indexOf("docker info"));
+  assert.ok(backup.indexOf("docker info") < backup.indexOf("New-Item -ItemType Directory -Path \$runDir"));
   assert.match(backup, /Assert-BackupVolumeEncrypted/);
   assert.match(backup, /Protect-BackupDirectoryAcl/);
   assert.match(protection, /Get-BitLockerVolume/);
+  assert.match(protection, /Assert-BackupFilesystemSupportsAcl/);
+  assert.match(protection, /DriveInfo/);
+  assert.match(protection, /DriveFormat -notin @\('NTFS', 'ReFS'\)/);
+  assert.match(protection, /es wurden keine Backupdaten geschrieben/);
   assert.match(protection, /VolumeStatus -ne 'FullyEncrypted'/);
   assert.match(protection, /ProtectionStatus -ne 'On'/);
   assert.match(accessPolicy, /SetAccessRuleProtection\(\$true, \$false\)/);
