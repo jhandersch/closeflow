@@ -1,6 +1,6 @@
 # Nachweis: automatische Datenbanksicherungen
 
-Stand: 2026-12-09
+Stand: 2026-12-10
 Kontrolle: 02.13 – Automatische Datenbank-Backups
 
 ## Verifizierter Projektzustand
@@ -8,10 +8,10 @@ Kontrolle: 02.13 – Automatische Datenbank-Backups
 - Supabase Management-Auskunft: Projekt `closeflow`, Referenz `itqzelpofshmzeajvmma`, Status `ACTIVE_HEALTHY`, Region `eu-central-1`, PostgreSQL `17.6.1.121`.
 - Die zugeordnete Organisation `jhandersch` meldet `free` / `tier_free`.
 - Supabase dokumentiert automatische tägliche Datenbank-Backups für Pro-, Team- und Enterprise-Projekte. Für Free empfiehlt der Anbieter regelmäßige `supabase db dump`-Exporte und Off-site-Kopien.
-- PITR ist laut aktueller Dokumentation ein kostenpflichtiges Add-on für Pro/Team/Enterprise; mindestens Small Compute ist erforderlich. Das Add-on ist für das vorliegende Free-Projekt nicht als aktiv belegt.
+- Read-only Management-API-Prüfung am 2026-12-10 bestätigt Organisation `jhandersch` weiterhin mit `free` / `tier_free`; das Projekt ist `ACTIVE_HEALTHY`. PITR ist laut aktueller Dokumentation ein kostenpflichtiges Add-on für Pro/Team/Enterprise und auf allen Compute-Größen verfügbar. Ein Small-Compute-Minimum aus einer älteren Dokumentationsfassung gilt nicht mehr. Die 7-Tage-Variante kostet laut aktueller Preistabelle ungefähr 100 USD/Monat; PITR wird stundenweise berechnet und ist ausdrücklich nicht im Spend Cap enthalten. Das Add-on ist für das vorliegende Free-Projekt nicht verfügbar/aktiviert.
 - Datenbank-Backups enthalten keine Storage-Objektbytes, sondern nur deren Datenbankmetadaten. Eine vollständige Sicherung muss Storage-Inhalte zusätzlich exportieren/sichern.
 
-Quellen: [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups), [PITR-Kosten und Nutzung](https://supabase.com/docs/guides/platform/manage-your-usage/point-in-time-recovery).
+Quellen, am 2026-12-10 geprüft: [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups), [PITR-Kosten und Nutzung](https://supabase.com/docs/guides/platform/manage-your-usage/point-in-time-recovery). Beide Seiten bestätigen aktuell PITR auf allen Compute-Größen; die Preisseite weist zudem aus, dass PITR nicht durch das Spend Cap begrenzt wird.
 
 ## Vorhandenes Offline-Backup
 
@@ -26,6 +26,8 @@ Quellen: [Supabase Database Backups](https://supabase.com/docs/guides/platform/b
 ## Bewertung
 
 **Status: Offen.** Die Sicherheitsanforderung verlangt eine tägliche oder häufigere automatische Sicherung mit definiertem und belegtem RPO. Der aktuelle Free-Tarif erfüllt das durch Provider-Backups nicht. Das vorhandene manuelle Backup bietet keinen belegten automatischen RPO und kann ohne neuen Restore-Test keine Wiederherstellbarkeit des aktuellen Produktionsstands beweisen.
+
+Repository-Prüfung 2026-12-10 fand keinen geplanten Exportjob in GitHub Actions; CI enthält nur den statischen Backup-/Restore-Safety-Contract. Das vorhandene `backup-supabase.ps1` bleibt ein manuell zu startender Bedienerlauf. Ein Betriebssystem-Task wurde nicht geprüft. Der isolierte Container-Restore-Test wurde erneut angefordert, konnte aber wegen fehlendem Docker-Engine-Named-Pipe `dockerDesktopLinuxEngine` nicht starten; es wurde keine Restore-Änderung durchgeführt.
 
 Keine Tarifänderung oder kostenpflichtige PITR-Aktivierung wurde vorgenommen. Ein Tarif-/Kostenentscheid ist erforderlich, bevor diese Abhilfe produktiv aktiviert werden kann.
 
