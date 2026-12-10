@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1, V2, V3, V4, V5 und V17 (83 IDs) einzeln bewertet: 30 begründet N/A, 51 Partial, zwei Open und 170 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V6 und V17 (118 IDs) einzeln bewertet: 33 begründet N/A, 78 Partial, sieben Open und 135 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -59,6 +59,10 @@ V4.1.2 ist **Open**: der Production-Edge antwortet auf `http://www.closeflowapp.
 ### V5 – File Handling: 9 Anforderungen geprüft
 
 Zwei Anforderungen sind begründet N/A (keine Archive/Kompressionsverarbeitung und kein öffentlicher Uploadspeicher), sechs bleiben **Partial**, V5.4.3 ist mangels Antivirus-/Malware-Scan **Open**. Production bestätigt den privaten Bucket mit 4-MiB-Dateigrenze; Signaturprüfung, Größen- und Requestgrenzen, Dateipfadregeln sowie Attachment-/Cache-Schutz sind im Code und in Contracts abgedeckt. Direkte Storage-Schreibzugriffe bleiben bis zum kompatiblen Server-Routen-Deploy und der restrictive RLS-Migration möglich. Die neue Storage-Boundary-Suite ist ein Contracttest, noch kein echter RLS-Negativtest. Details, exakte Ergebnisse und Rollout-/Live-Test-Reihenfolge: [`asvs-v5-file-handling-evidence.md`](./asvs-v5-file-handling-evidence.md).
+
+### V6 – Authentication: 35 Anforderungen geprüft
+
+V6 hat 3 begründet N/A, 27 **Partial** und 5 **Open**. Production-E-Mail-OTP wurde von 3.600 auf 600 Sekunden verkürzt; die Passwort-Mindestlänge wurde auf 8 gesetzt, ist im Dashboard jedoch maskiert und noch nicht per Auth-API rückgelesen. Recovery-Codes verwenden nun 128 CSPRNG-Bits. Offen bleiben insbesondere Top-3000-/kontextspezifische und geleakte Passwörter sowie verpflichtende MFA für alle Nutzer. Die Einzelbewertungen und Prüfgrenzen stehen in [asvs-v6-authentication-evidence.md](./asvs-v6-authentication-evidence.md).
 
 ## Bewertungsregeln
 

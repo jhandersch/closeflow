@@ -6,8 +6,8 @@ import { safeLog } from "@/lib/security/safeLog";
 const normalizeCode = (value: string) => value.replace(/[^A-Z0-9]/gi, "").toUpperCase();
 const hashCode = (userId: string, code: string) => createHash("sha256").update(`${userId}:${normalizeCode(code)}`).digest("hex");
 const generateCode = () => {
-    const raw = randomBytes(5).toString("hex").toUpperCase().slice(0, 10);
-    return `${raw.slice(0, 5)}-${raw.slice(5, 10)}`;
+    const raw = randomBytes(16).toString("hex").toUpperCase();
+    return raw.match(/.{1,4}/g)?.join("-") ?? raw;
 };
 export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
