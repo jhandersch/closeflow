@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1 (27 IDs) und V17 (7 IDs) einzeln auf Scope geprüft: 21 sind begründet N/A, 13 teilweise geprüft, 219 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1, V2 und V17 (45 IDs) einzeln bewertet: 21 begründet N/A, 24 Partial und 208 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -43,6 +43,10 @@ Damit sind die sieben V17-Level-2-Anforderungen für den aktuellen CloseFlow-Pro
 ### V1 – Encoding and Sanitization: 27 Anforderungen geprüft
 
 Der Einzelabgleich einschließlich der Scope-Begründungen, Querverweise und Testresultate steht in [`asvs-v1-encoding-evidence.md`](./asvs-v1-encoding-evidence.md). 14 Anforderungen sind für den aktuellen Produktumfang begründet N/A. 13 bleiben **Partial**: insbesondere fehlen vollständige Sink-Abgleiche für Ausgabe-/URL-Encoding, SSRF, sämtliche Eingabe-/Numerikpfade sowie ein Audit des XLSX-Deserializers und der Ressourcenfreigabe. Ein gefundener doppelter Decode des Kundensegments wurde entfernt und mit einer Regression gesichert; das schließt den allgemeinen Canonicalization-Abgleich noch nicht ab.
+
+### V2 – Validation and Business Logic: 11 Anforderungen geprüft
+
+Alle 11 Anforderungen sind anwendbar und **Partial**. Vorhandene Body-/Feldvalidierung, Quoten, Rate-Limits, Kapazitätsregeln, RPC-Transaktionen und Idempotenz sind unter [`asvs-v2-validation-businesslogic-evidence.md`](./asvs-v2-validation-businesslogic-evidence.md) mit Projektkontrollen und Tests verknüpft. Es fehlen eine freigegebene, vollständige Feld-/Kombinations-/Geschäftsregelkatalogisierung, Negativtests je Route und ein aktueller lokaler Datenbank-Concurrency-Retest.
 
 ## Bewertungsregeln
 
