@@ -896,3 +896,10 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - 182-Kontrollstand nach der Statuskorrektur 03.13: 1 erfüllt, 154 teilweise, 26 offen, 1 N/A. Die Gesamtzähler sind aus den 182 Statuszellen des Registers berechnet.
 - Fehlend: freigegebene Datenklassen-/Verarbeitungstabelle und Providertransfers/-löschung, Callback-Query- und Providerlog-Risikoentscheidung, vollständige Cache-/Browser-Speicher-/Logout-Clearing- und Production-Header-Probes sowie End-to-End-Export/Lösch-/Restore-Nachweis.
 - Detailmatrix: [ASVS V14 Data Protection](./asvs-v14-data-protection-evidence.md). Quelle: [OWASP ASVS 5.0.0 V14](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json).
+
+## ASVS V15 – Secure Coding and Architecture einzeln bewertet — 2026-12-10
+
+- Alle 13 V15-Level-1/Level-2-Anforderungen sind einzeln bewertet und bleiben Partial. ASVS-Gesamtstand: 237/253 (52 N/A, 171 Partial, 14 Open, 16 Unreviewed) bzw. 93,7 % Bewertungsabdeckung; das ist keine Compliance- oder Erfüllungsquote.
+- Dokumentations-/CI-Evidenz umfasst Severity-Updatefristen, wöchentliche Dependabot-Prüfung, Snyk, `npm audit`, CycloneDX-SBOMs, reproduzierbaren Source-Build, Request-/Ressourcenlimits, serverseitige Feldvalidierung und sichere Redirects. Gezielte Suite: 40/40 bestanden; TypeScript `tsc --noEmit` erfolgreich.
+- Offene Vollständigkeit: Endpoint-weite Response-/Write-Feld-Allowlisten, Dependency-Finding-Alters-/Ausnahmeabgleich, alle ausgehenden Redirect-Sinks, Load-/Concurrency-Abdeckung, Produktionsartefakt-Inventar, HPP-/Prototype-Pollution-Matrix, exakte Vercel-Proxy-/IP-Kette und vollständige Type-/Comparator-Abnahme.
+- Details: [ASVS V15 Secure Coding and Architecture](./asvs-v15-secure-coding-architecture-evidence.md). Quelle: [OWASP ASVS 5.0.0 V15](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json).
