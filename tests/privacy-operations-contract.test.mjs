@@ -58,6 +58,9 @@ test('sensitive authentication callback query credentials remain an explicit ope
 
   assert.match(callback, /searchParams\.get\("code"\)/);
   assert.match(callback, /searchParams\.get\("token_hash"\)/);
+  assert.match(callback, /response\.headers\.set\("Cache-Control", "no-store"\)/);
+  assert.match(callback, /response\.headers\.set\("Referrer-Policy", "no-referrer"\)/);
+  assert.equal((callback.match(/NextResponse\.redirect\(/g) || []).length, 1, 'every callback redirect must use the hardened redirect helper');
   assert.ok(control, 'register must include 03.13');
   assert.match(control, /\| Offen \|/);
   assert.match(control, /asvs-v14-data-protection-evidence\.md/);
