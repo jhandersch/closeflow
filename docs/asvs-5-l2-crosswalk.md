@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V8 und V17 (143 IDs) einzeln bewertet: 33 begründet N/A, 98 Partial, 12 Open und 110 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V9 und V17 (150 IDs) einzeln bewertet: 33 begründet N/A, 105 Partial, 12 Open und 103 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -71,6 +71,10 @@ Alle 18 Punkte sind anwendbar; 12 bleiben **Partial**, sechs sind **Open**. Beso
 ### V8 – Authorization: 7 Anforderungen geprüft
 
 Alle sieben V8-Anforderungen bleiben **Partial**. Production-Nachweise bestätigen ausgewählte RLS-/Tenant-Grenzen für Tabellen und RPCs; Vollabdeckung über Tabellen, APIs, Felder, Storage und Service-Role-Pfade fehlt. Die frische lokale RLS-Matrix konnte wegen des nicht funktionsfähigen Docker-Supabase-Stacks nicht gestartet werden. Einzelmatrix: [ASVS V8 Authorization](./asvs-v8-authorization-evidence.md).
+
+### V9 – Self-contained Tokens: 7 Anforderungen geprüft
+
+Alle sieben V9-Anforderungen bleiben **Partial**. CloseFlow verlässt sich für Identität und JWT-Validierung auf Supabase Auth; der lokale AAL-Claim allein kann ohne aktive, serverseitig geprüfte AAL2-Session keine erhöhte Assurance geben. Production zeigt einen aktuellen ECC-P-256-Signaturschlüssel und einen früheren HS256-Schlüssel, der noch für nicht abgelaufene Tokens akzeptiert wird. `aud`-/Tokenzweck-Trennungen sowie manipulierte/abgelaufene Token wurden nicht live negativ getestet. Details: [ASVS V9 Self-contained Tokens](./asvs-v9-self-contained-tokens-evidence.md).
 
 ## Bewertungsregeln
 

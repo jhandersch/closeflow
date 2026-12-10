@@ -847,3 +847,13 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - Gezielte aktuelle Contracts bestanden: API-Auth-Surface 3/3, Workspace-Rollen 2/2, allgemeine API-Read-Sicherheit 1/1 sowie DB-Function-Grants 11/11. Der aktuelle lokale vollständige RLS-Retest konnte wegen eines nicht verfügbaren/ungesunden Docker-Supabase-Stacks keine Assertions erreichen. Historische lokale Läufe bestanden 106/106 RLS-Matrix- und 71/71 Leak-Checks; sie ersetzen den aktuellen Retest nicht.
 - Offen bleiben Vollabdeckung der Tabellen/RPCs/Storage-/API-Objekte, rollen- und feldbezogene Read/Write-Matrix, Service-Role-/SECURITY DEFINER-Review sowie aktuelle lokale und Production-Wiederholung. Keine weiteren Production-Änderungen in diesem Prüfschritt.
 - Detailmatrix: [ASVS V8 Authorization Evidenz](./asvs-v8-authorization-evidence.md).
+
+
+## ASVS V9 – Self-contained Tokens einzeln bewertet — 2026-12-10
+
+- Alle sieben V9-Level-1/Level-2-Anforderungen sind nun in CSV und Evidenzdatei bewertet: 7 Partial. Gesamtinventar: 150/253 geprüft; 33 N/A, 105 Partial, 12 Open, 103 Unreviewed.
+- Production Supabase Dashboard → Settings → JWT Keys: aktueller Schlüsseltyp ECC (P-256); unter „Previously used keys“ steht HS256 (Shared Secret), das noch nicht abgelaufene Tokens verifiziert. Es wurden nur Typen gelesen; keine Schlüsselwerte, Signaturen oder Token wurden geöffnet oder kopiert. Kein Providerwert wurde geändert.
+- Supabase Auth ist der Token-Verifikationsdienst: Route Factory nutzt `supabase.auth.getUser()` und reicht Bearer-Tokens nur an den Provider durch; Middleware ruft ebenfalls `getUser()`. Der AAL-Helfer liest das Payload zur `aal`-Ermittlung, erteilt AAL2 aber nur nach erfolgreicher Datenbankprüfung `has_active_aal2_session`; Fehler werden zu AAL1.
+- Neue Token-Verifikations-Contracts bestanden 3/3; API-Auth-Surface-Contracts bestanden 3/3; `git diff --check` bestanden. Keine echte Production-Tokenprobe und keine Auth-Änderung.
+- Offene Nachweise: manipulierter/unsignierter/falscher Issuer- oder `kid`-Token, abgelaufenes `exp`/zukünftiges `nbf`, falsches `aud`, ID-/Access-/Refresh-Verwechslung und Ende des HS256-Übergangs nach Ablauf alter Tokens. Provider-Rotation wird nicht ohne Staging-/Ablaufplan vorgenommen.
+- Detailmatrix: [ASVS V9 Self-contained Tokens Evidenz](./asvs-v9-self-contained-tokens-evidence.md). Quellen: [Supabase JWT Signing Keys](https://supabase.com/docs/guides/auth/signing-keys), [Supabase `getClaims()`-Verifikation](https://supabase.com/docs/reference/javascript/auth-getclaims).

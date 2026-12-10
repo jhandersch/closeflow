@@ -35,6 +35,9 @@ Ziel ist die schrittweise Umsetzung und belegte Abnahme der 182 Kontrollen. Die 
 
 **ASVS-Level-2-Autorisierungsbefund (2026-12-10):** Alle sieben V8-Anforderungen sind Partial. Production hat RLS auf 20/20 workspace-scoped Tabellen und ausgewählte Cross-Tenant-/Rollen-Negativtests bestanden. Die aktuelle vollständige Tabellen-, RPC-, Storage-, Rollen-, Feld- und API-Matrix fehlt; der lokale Supabase-Stack ist derzeit nicht testfähig. Vor GO sind aktuelle vollständige lokale und Production-Negativtests sowie der Least-Privilege-Abgleich aller Service-Role-/SECURITY DEFINER-Pfade erforderlich. Details: [V8-Evidenz](./asvs-v8-authorization-evidence.md).
 
+
+**ASVS-Level-2-Tokenbefund (2026-12-10):** Alle sieben V9-Anforderungen bleiben Partial. Supabase bestätigt serverseitige JWT-Prüfung; Production zeigt aktuellen ECC-P-256- und früheren HS256-Signaturschlüssel. Vor GO sind Rotation/Alt-Key-Ablauf, falsche Signatur/Issuer/`kid`/Audience, Ablauf, Tokenart und Postgres-/Storage-Akzeptanz in negativen Tests abzunehmen. Details: [V9-Evidenz](./asvs-v9-self-contained-tokens-evidence.md).
+
 ## 3. Vollständiger Umsetzungsplan bis Release
 
 Phasen laufen in der Reihenfolge der Abhängigkeiten. Jedes Arbeitspaket erhält einen Nachweis in [`security-audit-progress.md`](./security-audit-progress.md), der [`release-acceptance-matrix.md`](./release-acceptance-matrix.md) oder einem verlinkten Betriebs-/Anbieterartefakt. Bereits vorhandene Implementierungen werden nicht erneut gebaut; sie werden gegen konkrete Kontrollziele abgeglichen und korrekt eingestuft.

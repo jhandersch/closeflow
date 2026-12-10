@@ -58,6 +58,7 @@ jobs:
           npm run test:ai-routes
           npm run test:maintenance
           npm run test:auth-password-policy
+          npm run test:token-verification
           npm run test:input-limits
           npm run test:workspace-file-policy
           npm run test:file-storage-boundary-contract
