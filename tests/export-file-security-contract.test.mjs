@@ -28,6 +28,9 @@ test("exports and file operations have abuse controls", async () => {
   assert.match(sources[2], /"Content-Disposition": `attachment;/);
   assert.match(sources[2], /"X-Content-Type-Options": "nosniff"/);
   assert.match(sources[2], /isSupportedWorkspaceFile\(file\.name, fileBytes\)/);
+  assert.match(sources[2], /requireMfaForWorkspaceRole\(request, supabase, workspaceId, user\.id\)/);
+  assert.match(sources[2], /adminSupabase\.storage\.from\(BUCKET\)\.upload\(path, file/);
+  assert.match(sources[2], /adminSupabase\.storage\.from\(BUCKET\)\.remove\(\[path\]\)/);
   assert.match(sources[2], /status: 415/);
   assert.match(sources[3], /accept="\.pdf,\.png,\.jpg,\.jpeg,\.txt"/);
   assert.match(sources[3], /isSupportedWorkspaceFile\(file\.name/);

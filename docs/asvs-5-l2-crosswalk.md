@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1, V2, V3, V4 und V17 (74 IDs) einzeln bewertet: 28 begründet N/A, 45 Partial, eine Open und 179 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1, V2, V3, V4, V5 und V17 (83 IDs) einzeln bewertet: 30 begründet N/A, 51 Partial, zwei Open und 170 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -55,6 +55,10 @@ Alle 11 Anforderungen sind anwendbar und **Partial**. Vorhandene Body-/Feldvalid
 ### V4 – API and Web Service: 10 Anforderungen geprüft
 
 V4.1.2 ist **Open**: der Production-Edge antwortet auf `http://www.closeflowapp.de/api/health` mit einem 308 zu HTTPS, also auch bei einem API-/Monitoring-Endpunkt. Ein erster Edge muss solche Service-Requests ablehnen, ohne sie transparent umzuleiten; eine solche Lösung ist nicht konfiguriert. V4.1.1, V4.1.3 und V4.2.1 bleiben **Partial**. V4.3.1–V4.3.2 und V4.4.1–V4.4.4 sind mangels GraphQL-/WebSocket-Produktfläche und nach Production-Schemaabgleich begründet N/A. Der Befund, die 14/14 Contracts und Live-Probes stehen in [`asvs-v4-api-webservice-evidence.md`](./asvs-v4-api-webservice-evidence.md). Er blockiert ein ASVS-Level-2-GO bis zur Behebung oder formellen Abweichungsentscheidung.
+
+### V5 – File Handling: 9 Anforderungen geprüft
+
+Zwei Anforderungen sind begründet N/A (keine Archive/Kompressionsverarbeitung und kein öffentlicher Uploadspeicher), sechs bleiben **Partial**, V5.4.3 ist mangels Antivirus-/Malware-Scan **Open**. Production bestätigt den privaten Bucket mit 4-MiB-Dateigrenze; Signaturprüfung, Größen- und Requestgrenzen, Dateipfadregeln sowie Attachment-/Cache-Schutz sind im Code und in Contracts abgedeckt. Direkte Storage-Schreibzugriffe bleiben bis zum kompatiblen Server-Routen-Deploy und der restrictive RLS-Migration möglich. Die neue Storage-Boundary-Suite ist ein Contracttest, noch kein echter RLS-Negativtest. Details, exakte Ergebnisse und Rollout-/Live-Test-Reihenfolge: [`asvs-v5-file-handling-evidence.md`](./asvs-v5-file-handling-evidence.md).
 
 ## Bewertungsregeln
 

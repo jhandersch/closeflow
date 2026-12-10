@@ -59,6 +59,7 @@ jobs:
           npm run test:maintenance
           npm run test:input-limits
           npm run test:workspace-file-policy
+          npm run test:file-storage-boundary-contract
           npm run test:public-crawler-policy
           npm run test:profile-avatar
           npm run test:alerting

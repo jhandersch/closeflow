@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getRouteUser } from "@/lib/supabase/route";
+import { getRouteUser, requireMfaForWorkspaceRole } from "@/lib/supabase/route";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { isUuid } from "@/lib/requestValidation";
 import {
@@ -152,6 +153,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not resolve workspace." }, { status: 500 });
   }
   if (!workspaceId) return NextResponse.json({ error: "Workspace access required." }, { status: 403 });
+  const writeAuthz = await requireMfaForWorkspaceRole(request, supabase, workspaceId, user.id);
+  if (!writeAuthz.ok) return NextResponse.json({ error: writeAuthz.message }, { status: writeAuthz.status });
   try {
     if (await isReadOnlyWorkspaceMember(supabase, user.id, workspaceId)) {
       return NextResponse.json({ error: "Viewers have read-only access to this workspace." }, { status: 403 });
@@ -171,7 +174,13 @@ export async function POST(request: Request) {
   }
 
   const path = `${workspaceId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;
-  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, {
+  let adminSupabase: ReturnType<typeof createAdminClient>;
+  try {
+    adminSupabase = createAdminClient();
+  } catch {
+    return NextResponse.json({ error: "File storage is unavailable." }, { status: 503 });
+  }
+  const { error: uploadError } = await adminSupabase.storage.from(BUCKET).upload(path, file, {
     // The browser-provided MIME type is untrusted. Files are always downloaded as attachments.
     contentType: "application/octet-stream",
     cacheControl: "0",
@@ -208,6 +217,8 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Could not resolve workspace." }, { status: 500 });
   }
   if (!workspaceId) return NextResponse.json({ error: "Workspace access required." }, { status: 403 });
+  const writeAuthz = await requireMfaForWorkspaceRole(request, supabase, workspaceId, user.id);
+  if (!writeAuthz.ok) return NextResponse.json({ error: writeAuthz.message }, { status: writeAuthz.status });
   try {
     if (await isReadOnlyWorkspaceMember(supabase, user.id, workspaceId)) {
       return NextResponse.json({ error: "Viewers have read-only access to this workspace." }, { status: 403 });
@@ -219,7 +230,13 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "File not found." }, { status: 404 });
   }
 
-  const { error: deleteError } = await supabase.storage.from(BUCKET).remove([path]);
+  let adminSupabase: ReturnType<typeof createAdminClient>;
+  try {
+    adminSupabase = createAdminClient();
+  } catch {
+    return NextResponse.json({ error: "File storage is unavailable." }, { status: 503 });
+  }
+  const { error: deleteError } = await adminSupabase.storage.from(BUCKET).remove([path]);
   if (deleteError) return NextResponse.json({ error: "File deletion failed." }, { status: 500 });
   return NextResponse.json({ deleted: true });
 }
