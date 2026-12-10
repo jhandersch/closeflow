@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -24,5 +24,18 @@ test('database network exposure remains an explicit open release control while a
     'Network Restrictions',
   ]) {
     assert.ok(evidence.includes(evidenceItem), `evidence must include ${evidenceItem}`);
+  }
+});
+
+test('database test clients never disable TLS certificate validation', async () => {
+  const entries = await readdir(join(root, 'tests'), { withFileTypes: true });
+  const scripts = entries.filter((entry) => entry.isFile() && /\.(?:mjs|js|ts)$/.test(entry.name));
+  for (const script of scripts) {
+    const source = await readFile(join(root, 'tests', script.name), 'utf8');
+    assert.doesNotMatch(
+      source,
+      /rejectUnauthorized\s*:\s*false/i,
+      `${script.name} must not accept an untrusted database certificate`,
+    );
   }
 });
