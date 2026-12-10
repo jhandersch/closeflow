@@ -1,10 +1,10 @@
 # CloseFlow Sicherheitskontrollregister – 182 Einzelkontrollen
 
-Stand: 2026-12-09. Quelle: [`security-checklist-182.md`](./security-checklist-182.md). Dieses Register vergibt stabile IDs und trennt „ungeprüft“ von „erfüllt“. Eine Kontrolle wird erst nach passendem Implementierungs- und Test-/Betriebsnachweis abgeschlossen.
+Stand: 2026-12-10. Quelle: [`security-checklist-182.md`](./security-checklist-182.md). Dieses Register vergibt stabile IDs und trennt „ungeprüft“ von „erfüllt“. Eine Kontrolle wird erst nach passendem Implementierungs- und Test-/Betriebsnachweis abgeschlossen.
 
-Statuswerte: **Ungeprüft** = noch kein Einzelabgleich; **Teilweise** = Umsetzung oder Beleg lückenhaft; **Offen** = Anforderung fehlt; **Erfüllt** = geeigneter Nachweis dokumentiert; **N/A** = begründet und freigegeben. P0-/Release-Status ist in [`security-release-plan.md`](./security-release-plan.md) festgelegt.\n\n**Kontrollstand 2026-12-08:** 1 erfüllt, 156 teilweise, 24 offen und 1 N/A von 182 Kontrollen. Die Checkliste ist ein projektbezogener Arbeitskatalog, kein Zertifizierungsnachweis; eine vollständige ASVS-/ISO-/BSI-Anforderungszuordnung fehlt.
+Statuswerte: **Ungeprüft** = noch kein Einzelabgleich; **Teilweise** = Umsetzung oder Beleg lückenhaft; **Offen** = Anforderung fehlt; **Erfüllt** = geeigneter Nachweis dokumentiert; **N/A** = begründet und freigegeben. P0-/Release-Status ist in [`security-release-plan.md`](./security-release-plan.md) festgelegt.
 
-**Kontrollstand 2026-12-08:** 1 erfüllt, 156 teilweise, 24 offen und 1 N/A von 182 Kontrollen. Die Checkliste ist ein projektbezogener Arbeitskatalog, kein Zertifizierungsnachweis; eine vollständige ASVS-/ISO-/BSI-Anforderungszuordnung fehlt.
+**Kontrollstand 2026-12-10:** 1 erfüllt, 155 teilweise, 25 offen und 1 N/A von 182 Kontrollen. Die Checkliste bleibt ein projektbezogener Arbeitskatalog und kein Zertifizierungsnachweis. Ein versionsgebundenes Inventar der 253 kumulativen ASVS-5.0.0-Level-1/Level-2-Anforderungen ist angelegt; vollständige Zuordnung, Einzelfallbewertung und Prüfnachweise sind noch offen.
 
 **Aktualisierung 01.01 (2026-12-07):** Lokale Wiederholung: MFA-Recovery 2/2, Session-/AAL2-Contracts 8/8, MFA-HTTP 5/5 und privilegierte DB-Matrix 21/21; der synthetische MFA-Testnutzerbestand danach 0. Production wurde nur aggregiert gelesen: 1 Auth-Benutzer, 0 verifizierte TOTP-Faktoren. Der Testport-Fix ist auf `codex/security-checklist-182` in Commit `9786f290` gepusht. Production bleibt unverändert; die Owner-Einschreibung und Live-AAL2-Abnahme fehlen.
 
@@ -56,7 +56,7 @@ Statuswerte: **Ungeprüft** = noch kein Einzelabgleich; **Teilweise** = Umsetzun
 
 | ID | Kontrollziel (Original) | Status | Nachweis / nächste Aktion |
 |---|---|---|---|
-| 03.01 | OWASP ASVS 5.0.0 als technische Prüfbasis | Teilweise | ASVS Level 2 ist als Ziel genannt; systematischer ASVS-5.0.0-Requirements-Crosswalk mit Abnahmenachweisen fehlt. |
+| 03.01 | OWASP ASVS 5.0.0 als technische Prüfbasis | Teilweise | Offizielles ASVS-5.0.0-Inventar enthält 253 kumulative Level-1/Level-2-Anforderungen (Level 2 umfasst Level 1). Sieben WebRTC-Anforderungen sind nach Code-, Konfigurations- und Dependency-Abgleich begründet N/A; die übrigen 246 Anforderungen sind noch systematisch CloseFlow-Kontrollen, Tests und Evidenz zuzuordnen. Details: [`asvs-5-l2-crosswalk.md`](./asvs-5-l2-crosswalk.md) und [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv). |
 | 03.02 | Schutz vor Cross-Site-Scripting (XSS) | Teilweise | React-Standardescaping, nonce-CSP und Output-/Fehlerverträge vorhanden; Sanitizing von HTML-/Markdown-/E-Mail-Ausgaben und Browser-Red-Team nicht vollständig belegt. |
 | 03.03 | Schutz vor Cross-Site-Request-Forgery (CSRF) | Teilweise | Proxy blockiert Cross-Site-API-Schreibzugriffe; CSRF-Contracts sind in CI verdrahtet. Live-Tests mit produktiven Cookie-/Origin-/Proxyvarianten fehlen. |
 | 03.04 | Schutz vor Server-Side Request Forgery (SSRF) | Teilweise | Externe Ziele sind überwiegend fest/konfiguriert und Avatar-URL-Abruf wurde entfernt; vollständiger URL-/Fetch-Sink-Abgleich und Live-Netzwerkbeleg offen. |

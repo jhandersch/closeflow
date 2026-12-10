@@ -1,0 +1,57 @@
+# OWASP ASVS 5.0.0 – Level-2-Abgleich
+
+Stand: 2026-12-10
+CloseFlow-Ziel: ASVS Level 2
+
+## Verbindliche Prüfbasis
+
+Quelle ist ausschließlich der offizielle OWASP-Release-Tag [`v5.0.0_release`](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0), nicht der veränderliche `master`-Branch. Für eine eindeutige Referenz wird jede Anforderung als `v5.0.0-<ID>` geführt. Die OWASP-Projektseite beschreibt Level 2 kumulativ: Es umfasst alle Anforderungen mit Mindestlevel 1 oder 2. Level-3-only-Anforderungen sind in diesem Projektziel nicht enthalten. Die ASVS-Inhalte stehen unter CC BY-SA 4.0; das lokale Inventar enthält nur IDs/Metadaten und keine kopierten Anforderungstexte.
+
+Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/en/0x03-What-is-the-ASVS.md). Quelle der maschinenlesbaren Prüfpunkte: [`OWASP_Application_Security_Verification_Standard_5.0.0_en.json`](https://github.com/OWASP/ASVS/blob/v5.0.0_release/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.json).
+
+## Vollständigkeitsinventar
+
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde.
+
+| Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
+|---|---|---:|---:|---:|
+| V1 | Encoding and Sanitization | 8 | 19 | 27 |
+| V2 | Validation and Business Logic | 4 | 7 | 11 |
+| V3 | Web Frontend Security | 8 | 11 | 19 |
+| V4 | API and Web Service | 2 | 8 | 10 |
+| V5 | File Handling | 4 | 5 | 9 |
+| V6 | Authentication | 13 | 22 | 35 |
+| V7 | Session Management | 6 | 12 | 18 |
+| V8 | Authorization | 4 | 3 | 7 |
+| V9 | Self-contained Tokens | 4 | 3 | 7 |
+| V10 | OAuth and OIDC | 5 | 24 | 29 |
+| V11 | Cryptography | 3 | 11 | 14 |
+| V12 | Secure Communication | 3 | 6 | 9 |
+| V13 | Configuration | 1 | 12 | 13 |
+| V14 | Data Protection | 2 | 7 | 9 |
+| V15 | Secure Coding and Architecture | 3 | 10 | 13 |
+| V16 | Security Logging and Error Handling | 0 | 16 | 16 |
+| V17 | WebRTC | 0 | 7 | 7 |
+| **Gesamt** |  | **70** | **183** | **253** |
+
+### V17 – WebRTC: N/A
+
+Am 2026-12-10 wurde der Produktcode, die Supabase-/Vercel-/Next-Konfiguration sowie `package.json` und `package-lock.json` nach WebRTC-APIs, TURN/STUN-/SDP-Konfiguration und WebRTC-/Medien-/Signalisierungsbibliotheken durchsucht. Es gibt im CloseFlow-Produkt keine Echtzeit-Audio-/Video-, TURN- oder WebRTC-Signalisierungsfunktion. Ein Treffer `rtcpeerconnection.js` in der historischen Datei `struktur.txt` ist lediglich ein Dateiname in einer Browser-Kompatibilitätsdatenbank unter dem aufgelisteten Abhängigkeitsbaum; er ist keine Laufzeitintegration. Die maschinenlesbare OWASP-Liste ordnet V17.1.1, V17.2.1–V17.2.4 und V17.3.1–V17.3.2 Level 2 zu; die weiteren V17-Punkte sind Level 3 und außerhalb des Ziels.
+
+Damit sind die sieben V17-Level-2-Anforderungen für den aktuellen CloseFlow-Produktumfang als **N/A** bewertet. Die CSV hält Scope-Grund und Prüfnachweis je ID fest. Bei Einführung von Audio/Video, TURN oder WebRTC-Signalisierung muss diese Entscheidung aufgehoben und V17 neu geprüft werden. Der Rest des Level-2-Inventars umfasst 246 anzuwendende Anforderungen.
+
+## Bewertungsregeln
+
+- `Unreviewed` bleibt der Anfangsstatus für jede ASVS-ID. Eine benachbarte Projektkontrolle gilt nicht automatisch als Nachweis.
+- Jede Anforderung benötigt eine explizite Zuordnung zu einer oder mehreren CloseFlow-Kontrollen, konkrete Code-/Konfigurations-/Provider-Evidenz, einen ausführbaren Test oder begründete Verifikation sowie ein Ergebnis.
+- Bei `N/A` muss das betreffende Produktmerkmal im Systemumfang fehlen; Architektur-/Dependency-Beleg und Begründung werden in der CSV notiert. Anforderungen, die Produktfunktionen treffen, dürfen nicht durch pauschale Kapitel-N/A ausgeblendet werden.
+- `Met` darf erst gesetzt werden, wenn Implementierung und angemessener Test-/Betriebsnachweis für den konkreten Release-Stand vorliegen. Lücken bleiben als `Partial`, `Open` oder `N/A` mit Grund sichtbar.
+- Der Crosswalk ist kein OWASP-Zertifikat und beansprucht keine unabhängige ASVS-Zertifizierung.
+
+## Abnahmeweg
+
+1. Anforderungen kapitelweise prüfen und passenden Projektkontrollen zuordnen.
+2. Für jede ID Scope und Belegstatus bestimmen; Mehrfachzuordnungen und unbelegte Claims markieren.
+3. Code-/Konfigurationsprüfung durch Missbrauchs-/Negativtests, Integrationstests oder Plattformnachweise ergänzen.
+4. Offene Abweichungen in das 182-Kontrollenregister und Release-Gates zurückführen.
+5. Zähler/IDs gegen die angeheftete offizielle Quelle validieren und den ausgefüllten Crosswalk vor Go-live unabhängig prüfen lassen.
