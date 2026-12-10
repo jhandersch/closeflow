@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 
 import { decryptJson, encryptJson, signOAuthState, verifyOAuthState } from "../src/lib/integrations/crypto.ts";
-import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, listGoogleCalendarEvents, mapGoogleEvent, sendGmail } from "../src/lib/integrations/google.ts";
+import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, exchangeGoogleCode, listGoogleCalendarEvents, mapGoogleEvent, sendGmail } from "../src/lib/integrations/google.ts";
 const key = randomBytes(32).toString("base64");
 
 test("encryption round-trips and rejects tampering or wrong keys", () => {
@@ -20,6 +20,7 @@ test("encryption round-trips and rejects tampering or wrong keys", () => {
 test("OAuth state is bound to the user and expires", () => {
   const now = Date.now();
   const state = signOAuthState("user-1", key, now);
+  assert.equal(Buffer.from(state, "base64url").toString("utf8").split(".")[2].length, 32, "OAuth state contains a 128-bit random transaction value");
   assert.equal(verifyOAuthState(state, "user-1", key, now + 1000), true);
   assert.equal(verifyOAuthState(state, "user-2", key, now + 1000), false);
   assert.equal(verifyOAuthState(state, "user-1", key, now + 11 * 60 * 1000), false);
@@ -63,6 +64,35 @@ test("Google auth URL requests offline access with Gmail and Calendar scopes", (
   assert.equal(url.searchParams.get("state"), "state-1");
   assert.match(url.searchParams.get("scope"), /gmail\.send/);
   assert.match(url.searchParams.get("scope"), /calendar\.events/);
+});
+
+test("Google connection email comes from verified userinfo, never decoded from an ID token", async () => {
+  const calls = [];
+  const config = { clientId: "client", clientSecret: "secret", redirectUri: "https://app.test/callback" };
+  const credentials = await exchangeGoogleCode(
+    config,
+    "authorization-code",
+    async (url, init) => {
+      calls.push({ url, init });
+      if (url === "https://oauth2.googleapis.com/token") {
+        return { ok: true, status: 200, json: async () => ({ access_token: "access", refresh_token: "refresh", id_token: "eyJhbGciOiJub25lIn0.eyJlbWFpbCI6ImZha2VAZXhhbXBsZS5jb20ifQ." }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ email: "verified@example.com", email_verified: true }) };
+    },
+  );
+  assert.equal(credentials.email, "verified@example.com");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, "https://openidconnect.googleapis.com/v1/userinfo");
+  assert.equal(calls[1].init.headers.Authorization, "Bearer access");
+
+  const unverified = await exchangeGoogleCode(
+    config,
+    "authorization-code",
+    async (url) => url === "https://oauth2.googleapis.com/token"
+      ? { ok: true, status: 200, json: async () => ({ access_token: "access", refresh_token: "refresh", id_token: "eyJhbGciOiJub25lIn0.eyJlbWFpbCI6ImZha2VAZXhhbXBsZS5jb20ifQ." }) }
+      : { ok: true, status: 200, json: async () => ({ email: "unverified@example.com", email_verified: false }) },
+  );
+  assert.equal(unverified.email, null);
 });
 
 test("raw emails encode subject/body and block header injection", () => {

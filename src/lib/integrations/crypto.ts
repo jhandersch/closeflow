@@ -38,7 +38,7 @@ export function decryptJson<T>(payload: string, secret?: string): T {
 const STATE_TTL_MS = 10 * 60 * 1000;
 
 export function signOAuthState(userId: string, secret?: string, now = Date.now()) {
-  const payload = `${userId}.${now}.${randomBytes(8).toString("hex")}`;
+  const payload = `${userId}.${now}.${randomBytes(16).toString("hex")}`;
   const signature = createHmac("sha256", getOAuthStateKey(secret)).update(payload).digest("hex");
   return Buffer.from(`${payload}.${signature}`).toString("base64url");
 }

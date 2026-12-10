@@ -38,6 +38,8 @@ Ziel ist die schrittweise Umsetzung und belegte Abnahme der 182 Kontrollen. Die 
 
 **ASVS-Level-2-Tokenbefund (2026-12-10):** Alle sieben V9-Anforderungen bleiben Partial. Supabase bestätigt serverseitige JWT-Prüfung; Production zeigt aktuellen ECC-P-256- und früheren HS256-Signaturschlüssel. Vor GO sind Rotation/Alt-Key-Ablauf, falsche Signatur/Issuer/`kid`/Audience, Ablauf, Tokenart und Postgres-/Storage-Akzeptanz in negativen Tests abzunehmen. Details: [V9-Evidenz](./asvs-v9-self-contained-tokens-evidence.md).
 
+**ASVS-Level-2-OAuth/OIDC-Befund (2026-12-10):** V10 ist vollständig einzeln bewertet (12 Partial, 17 N/A). CloseFlow nutzt Supabase als OIDC-Loginvermittler und als Google Gmail-/Calendar-OAuth-Client. Der Integrations-State hat nun 128 Bit CSPRNG-Entropie; E-Mail-Metadaten werden aus verifiziertem UserInfo statt unüberprüftem ID-Token gelesen. Lokale Integrationstests bestehen 8/8. Vor GO sind die Supabase-PKCE-/Browser-Callbacks sowie Google-Code-/State-Replay, falscher Redirect, Scopes, Issuer/Audience, Refresh-Token-Widerruf und Providerkonfiguration mit isolierten Testkonten abzunehmen. V10.4/10.6/10.7 bleiben N/A, solange CloseFlow keinen eigenen OAuth Authorization Server/OpenID Provider betreibt. Details: [V10-Evidenz](./asvs-v10-oauth-oidc-evidence.md).
+
 ## 3. Vollständiger Umsetzungsplan bis Release
 
 Phasen laufen in der Reihenfolge der Abhängigkeiten. Jedes Arbeitspaket erhält einen Nachweis in [`security-audit-progress.md`](./security-audit-progress.md), der [`release-acceptance-matrix.md`](./release-acceptance-matrix.md) oder einem verlinkten Betriebs-/Anbieterartefakt. Bereits vorhandene Implementierungen werden nicht erneut gebaut; sie werden gegen konkrete Kontrollziele abgeglichen und korrekt eingestuft.

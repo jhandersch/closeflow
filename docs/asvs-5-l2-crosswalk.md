@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V9 und V17 (150 IDs) einzeln bewertet: 33 begründet N/A, 105 Partial, 12 Open und 103 noch ungeprüft.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind V1–V10 und V17 (179 IDs) einzeln bewertet: 50 begründet N/A, 117 Partial, 12 Open und 74 noch ungeprüft.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|
@@ -75,6 +75,10 @@ Alle sieben V8-Anforderungen bleiben **Partial**. Production-Nachweise bestätig
 ### V9 – Self-contained Tokens: 7 Anforderungen geprüft
 
 Alle sieben V9-Anforderungen bleiben **Partial**. CloseFlow verlässt sich für Identität und JWT-Validierung auf Supabase Auth; der lokale AAL-Claim allein kann ohne aktive, serverseitig geprüfte AAL2-Session keine erhöhte Assurance geben. Production zeigt einen aktuellen ECC-P-256-Signaturschlüssel und einen früheren HS256-Schlüssel, der noch für nicht abgelaufene Tokens akzeptiert wird. `aud`-/Tokenzweck-Trennungen sowie manipulierte/abgelaufene Token wurden nicht live negativ getestet. Details: [ASVS V9 Self-contained Tokens](./asvs-v9-self-contained-tokens-evidence.md).
+
+### V10 – OAuth und OIDC: 29 Anforderungen geprüft
+
+V10 enthält 12 **Partial**-Anforderungen und 17 **N/A**. CloseFlow nutzt Supabase Auth als Vermittler für Google-/Azure-OIDC-Anmeldung und betreibt zusätzlich Google Gmail-/Calendar-OAuth als Client. Beim zweiten Flow wurde die 64-Bit-Transaktionszufälligkeit auf 128 Bit erhöht; eine E-Mail aus einem ungeprüften ID-Token wurde durch eine verifizierte UserInfo-Antwort ersetzt. Die Google-Integrationscontracts bestehen 8/8. Provider-Metadaten, Browser-PKCE-/Callback-Negativtests, Scope-/Audience-/Issuer-Abnahme und ein isolierter Testkonto-Flow bleiben offen. V10.4, V10.6 und V10.7 sind mit begründeter Produktgrenze N/A: CloseFlow hostet keinen Authorization Server/OpenID Provider und verwaltet keine Drittanbieter-Grants. Details: [ASVS V10 OAuth und OIDC](./asvs-v10-oauth-oidc-evidence.md).
 
 ## Bewertungsregeln
 
