@@ -35,6 +35,7 @@ Stand: 2026-12-11. Dieses Dokument bewertet die 16 `SECURITY DEFINER`-Funktionen
 - Live-Katalogprüfung: `authenticated`-EXECUTE = 16/16, Owner `postgres` = 16/16, gesetzter `search_path` = 16/16, `anon`-EXECUTE = 0/16.
 - Live-Read-only-Negativtest mit synthetischer, nicht existierender Subject-ID gegen eine vorhandene Workspace-ID: `is_workspace_member=false`, `is_workspace_manager=false`, `can_write_workspace=false`, `workspace_role_of=NULL`, `can_access_workspace_file_folder=false` (5/5 erwartet). Transaktion wurde zurückgerollt; keine Daten zurückgegeben.
 - `node --test-isolation=none --test tests/supabase-function-grant-contract.test.mjs`: 11/11 bestanden nach Synchronisierung der Migrationdateien mit den Supabase-Live-Versionen. Das ist ein statischer Quellvertragstest.
+- Code-/Mocktests bestanden: `npm run test:workspace-auth` 2/2, `npm run test:usage-quota` 6/6 und `node --test-isolation=none --test tests/mfa-recovery.test.mjs` 2/2. Sie prüfen Rollenauflösung, Quota-Fail-Closed/Idempotenz und atomare Recovery-Code-Verwendung, nicht die Live-Postgres-Implementierung.
 - Historische lokale Workspace-/Tenant-/Import-/MFA-Suiten sind in anderen Auditnotizen beschrieben, wurden in dieser Runde aber nicht frisch ausgeführt. Lokale Docker-/DB-/Auth-/App-Ports sind nicht erreichbar. Es gab keinen vollständigen PostgREST-HTTP-Test.
 
 ## Verbleibende, unmittelbar relevante Migrationen
