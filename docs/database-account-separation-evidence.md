@@ -43,6 +43,12 @@ Die Rollenattribute und Mitgliedschaften wurden erneut direkt im PostgreSQL-Kata
 
 Die Prüfung unterscheidet jetzt `MEMBER`, `USAGE` und `SET`: `authenticator` sowie `cli_login_postgres` erben die Privilegien nicht allgemein, können aber in die jeweiligen Rollen wechseln. Damit ist `service_role` kein direkter DB-Login, bleibt jedoch für API-Aufrufe über den PostgREST-Authenticator erreichbar. `cli_login_postgres` ist ein loginfähiger Verwaltungszugang, der in `postgres` wechseln kann; seine konkrete menschliche Zuordnung und MFA sind aus dem Datenbankkatalog nicht ersichtlich.
 
+## Supabase-Organisationszugriff im Dashboard (read-only, 2026-12-11)
+
+Die Supabase-Teamansicht weist genau ein Organisationsmitglied mit der Rolle `Owner` aus. Der MFA-Filter `MFA enabled` enthält dieses eine Mitglied; damit ist für das sichtbare Organisationskonto MFA aktiviert. Es wurden weder Name noch E-Mail-Adresse in diesem Nachweis festgehalten. Die Organisations-Sicherheitsseite meldet ausdrücklich, dass organisationsweite MFA-Erzwingung im Free-Plan nicht verfügbar ist und ein Upgrade auf Pro oder höher erfordert. Es wurde kein Planwechsel vorgenommen.
+
+Dieser Befund belegt nur den aktuellen Teamlisten-/MFA-Status in dieser Organisation. Er belegt weder, dass ein zusätzliches Projektmitglied außerhalb dieser Organisationsliste unmöglich ist, noch die Zuordnung/Verwendung von `cli_login_postgres`, Secret-Leser, Secret-Rotation, Audit-Logs oder periodische Rezertifizierung. Die MFA-Anforderung ist damit für das sichtbare Owner-Konto erfüllt; die Durchsetzung als Organisationsrichtlinie bleibt wegen des Tarifs offen.
+
 Aktive Verbindungen (Momentaufnahme): zwei `authenticator`-Verbindungen zu `postgrest`, eine `postgres`-Verbindung zu `mgmt-api` und fünf providerverwaltete `supabase_admin`-Verbindungen. Keine aktive Verbindung lief als `cli_login_postgres`. `pg_stat_activity` ist nur eine Momentaufnahme und kein Identitäts- oder Vollständigkeitsnachweis.
 
 Die effektive Service-Role-Berechtigung umfasst alle sieben Tabellenprivilegien (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `REFERENCES`, `TRIGGER`, `TRUNCATE`) auf 39 Tabellen in `public` sowie `EXECUTE` auf 33 von 33 öffentlichen Funktionen. Das ist eine projektweite Hochprivilegienrolle und kein Least-Privilege-Runtime-Konto. Sie muss serverseitig bleiben; Nutzerdatenzugriff soll, soweit fachlich möglich, über den JWT-/RLS-Pfad laufen.
@@ -66,7 +72,7 @@ Der API-/JWT-Zugriff ist von den PostgreSQL-Loginrollen getrennt. Es gibt jedoch
 Vor einer Erfüllung fehlen:
 
 1. vollständiger Einzelabgleich aller Service-Role-Aufrufer, Tabellen-/RPC-Allowlisten und sicherer Ersatz durch JWT-/RLS-Pfade, wo möglich;
-2. nachweisbare personengebundene Supabase-Org-/Projektadministratoren, MFA und Rollenreview;
+2. dauerhafte Evidenz der Admin-Identitäten, Zuordnung des `cli_login_postgres`-Zugangs und Rollenreview; für das sichtbare einzige Owner-Konto ist MFA aktuell nachgewiesen, aber die Free-Organisation kann MFA nicht zentral erzwingen;
 3. ein dauerhaftes Audit- und Rezertifizierungsverfahren für Provider- und Notfallzugänge;
 4. ein Negativ-/Positivtest für jede privilegierte API-Route im aktuellen lokalen beziehungsweise isolierten Staging-System.
 
