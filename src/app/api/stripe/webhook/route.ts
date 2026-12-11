@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { safeLog } from "@/lib/security/safeLog";
+import { buildStripeEventFreshnessFilter } from "@/lib/stripeWebhookFilter";
 
 const resolvePlanFromPrice = (
     priceId: string | null | undefined,
@@ -94,9 +95,11 @@ export async function POST(request: Request) {
     }
 
     try {
-        const eventAt = new Date(event.created * 1000).toISOString();
+        const { eventAt, filter: notStale } = buildStripeEventFreshnessFilter(
+            event.created,
+            event.id,
+        );
         // Only apply an event if no newer one has been applied already.
-        const notStale = `last_stripe_event_at.is.null,last_stripe_event_at.lt.${eventAt},and(last_stripe_event_at.eq.${eventAt},last_stripe_event_id.is.null),and(last_stripe_event_at.eq.${eventAt},last_stripe_event_id.lt.${event.id})`;
 
         if (event.type === "checkout.session.completed") {
             const session =

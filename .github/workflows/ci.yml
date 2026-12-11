@@ -118,6 +118,7 @@ jobs:
           npm run test:database-network-exposure-contract
           npm run test:database-private-network-contract
           npm run test:database-sql-injection-contract
+          npm run test:stripe-webhook-filter
           npm run test:google-oauth-input-validation-contract
           npm run test:calendar-workspace-security-contract
           npm run test:general-api-read-security-contract
