@@ -56,7 +56,7 @@ export async function proxy(request: NextRequest) {
       method: request.method,
       pathname: request.nextUrl.pathname,
       origin: request.headers.get("origin"),
-      host: request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
+      expectedOrigin: request.nextUrl.origin,
       secFetchSite: request.headers.get("sec-fetch-site"),
       hasAuthorizationHeader: request.headers.has("authorization"),
     })
