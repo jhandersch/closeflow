@@ -1,6 +1,6 @@
 # Nachweis: automatische Datenbanksicherungen
 
-Stand: 2026-12-10
+Stand: 2026-12-11
 Kontrolle: 02.13 – Automatische Datenbank-Backups
 
 ## Verifizierter Projektzustand
@@ -29,6 +29,8 @@ Quellen, am 2026-12-10 geprüft: [Supabase Database Backups](https://supabase.co
 
 Repository-Prüfung 2026-12-10 fand keinen geplanten Exportjob in GitHub Actions; CI enthält nur den statischen Backup-/Restore-Safety-Contract. Das vorhandene `backup-supabase.ps1` bleibt ein manuell zu startender Bedienerlauf. Ein Betriebssystem-Task wurde nicht geprüft. Der isolierte Container-Restore-Test wurde erneut angefordert, konnte aber wegen fehlendem Docker-Engine-Named-Pipe `dockerDesktopLinuxEngine` nicht starten; es wurde keine Restore-Änderung durchgeführt.
 
+**Nachprüfung 2026-12-11:** Die vier vorhandenen Workflows (`ci.yml`, `codeql.yml`, `health-check.yml`, `release-signing.yml`) enthalten keinen geplanten Datenbank-Exportjob. `backup-supabase.ps1` fragt das Passwort interaktiv per `Read-Host` ab und ist damit kein unbeaufsichtigter Backup-Runner. `npm run test:backup-restore-safety-contract` besteht 2/2; der PowerShell-Parser meldet für sieben Backup-/Restore-Skripte null Syntaxfehler. Eine read-only Abfrage von Windows Scheduled Tasks und Volume-Metadaten wurde mit „Zugriff verweigert“ abgewiesen. Deshalb ist der aktuelle Zustand möglicher Betriebssystem-Tasks sowie der angeschlossenen/verschlüsselten Backupmedien in dieser Sitzung **nicht bestätigt**. Es wurde kein Backup gestartet und keine Datenbankverbindung verwendet.
+
 Keine Tarifänderung oder kostenpflichtige PITR-Aktivierung wurde vorgenommen. Ein Tarif-/Kostenentscheid ist erforderlich, bevor diese Abhilfe produktiv aktiviert werden kann.
 
 ## Abnahmepfad
@@ -44,3 +46,4 @@ Keine Tarifänderung oder kostenpflichtige PITR-Aktivierung wurde vorgenommen. E
 - Keine Production-Daten geändert.
 - Keine Restore-Aktion oder kostenpflichtige Tarif-/PITR-Änderung ausgeführt.
 - Dashboard-Aufbewahrungsdetails, tatsächliche Provider-Backup-Liste und PITR-Konfiguration wurden nicht gelesen; aufgrund des Free-Tarifs sind automatische Provider-Backups laut Provider-Dokumentation nicht verfügbar.
+- Windows Scheduled Tasks und aktuelle Volume-/BitLocker-Metadaten konnten am 2026-12-11 nicht gelesen werden; die früheren Zustände der Laufwerke D: und F: sind kein Ersatz für eine aktuelle Prüfung.
