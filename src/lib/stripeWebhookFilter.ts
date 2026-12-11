@@ -1,4 +1,4 @@
-const STRIPE_EVENT_ID_PATTERN = /^evt_[A-Za-z0-9]{1,251}$/;
+const STRIPE_EVENT_ID_PATTERN = /^evt_[A-Za-z0-9_-]{1,251}$/;
 
 /**
  * Build the PostgREST expression used to keep subscription updates ordered by

@@ -17,6 +17,10 @@ test('builds a PostgREST freshness expression from a Stripe event', () => {
       'and(last_stripe_event_at.eq.2027-01-15T08:00:00Z,last_stripe_event_id.lt.evt_1AbCdEf0123456789)',
   );
   assert.doesNotMatch(result.filter, /[,()]evt_/);
+  assert.equal(
+    buildStripeEventFreshnessFilter(1_800_000_000, 'evt_test_webhook').eventAt,
+    '2027-01-15T08:00:00Z',
+  );
 });
 
 test('rejects event IDs that can alter PostgREST filter grammar', () => {
