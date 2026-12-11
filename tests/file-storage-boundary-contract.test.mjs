@@ -25,4 +25,5 @@ test("workspace file writes go through the validated server route", async () => 
 
   assert.match(migration, /as restrictive\s+for insert to authenticated\s+with check \(bucket_id <> 'closeflow-files'\)/i);
   assert.match(migration, /as restrictive\s+for delete to authenticated\s+using \(bucket_id <> 'closeflow-files'\)/i);
+  assert.match(migration, /as restrictive\s+for update to authenticated\s+using \(bucket_id <> 'closeflow-files'\)\s+with check \(bucket_id <> 'closeflow-files'\)/i);
 });

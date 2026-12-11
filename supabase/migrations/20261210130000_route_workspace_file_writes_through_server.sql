@@ -11,3 +11,9 @@ create policy closeflow_files_deny_direct_user_delete
 on storage.objects as restrictive
 for delete to authenticated
 using (bucket_id <> 'closeflow-files');
+
+create policy closeflow_files_deny_direct_user_update
+on storage.objects as restrictive
+for update to authenticated
+using (bucket_id <> 'closeflow-files')
+with check (bucket_id <> 'closeflow-files');
