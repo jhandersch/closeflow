@@ -976,3 +976,9 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - `Test-NetConnection` zum Pooler war auf TCP 5432 und 6543 erfolgreich. Es wurde weder ein Datenbanklogin noch eine SQL-Abfrage versucht; somit sind keine Daten gelesen oder verändert worden.
 - Der frühere Dashboardbefund vom 2026-12-09 lautet ausdrücklich „Your database can be accessed by all IP addresses“. Die heutige TCP-Erreichbarkeit bestätigt den laufenden Netzwerkpfad, aber ist für sich allein kein Beweis, dass jede beliebige Quell-IP zugelassen ist.
 - 02.05 bleibt **Offen**. Vor jeglicher Production-Änderung müssen Operator-, Backup-, Wartungs- und CI-Egress-IP-Bereiche stabil inventarisiert und ein getesteter Wiederherstellungspfad nachgewiesen sein. Details: [database-network-exposure-evidence.md](./database-network-exposure-evidence.md).
+
+## Kontrolle 02.07 – SQL-Injection-Inventur erweitert — 2026-12-11
+
+- SQL-Inventur über `supabase/migrations` und `supabase/local-test` bestätigte genau zwei dynamische SQL-Statements im Kontolöschpfad. Trigger- und GRANT-`EXECUTE`-Vorkommen sind statische Funktionsreferenzen.
+- `tests/database-sql-injection-contract.test.mjs` prüft jetzt alle `.rpc()`-Funktionsnamen und alle Migrationen auf nicht inventarisierte ausführbare `EXECUTE`-Anweisungen; die zwei erlaubten Statements müssen weiterhin im geprüften Kontolöschpfad bleiben. Direkter Testlauf mit `--test-isolation=none`: 1/1; `node --check` und `git diff --check` erfolgreich. Der normale `npm.cmd run test:database-sql-injection-contract`-Aufruf scheiterte vor dem Test mit Node-Runner `spawn EPERM` beim Starten eines Kindprozesses.
+- Der lokale Injection-/RPC-Negativtest bleibt ausstehend: Docker Engine antwortete nicht; Loopback-Ports 3000, 54321 und 54322 lehnten Verbindungen ab. Es wurde kein Production-Test und keine Produktionsänderung vorgenommen. 02.07 bleibt **Teilweise**.

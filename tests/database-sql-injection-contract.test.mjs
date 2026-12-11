@@ -33,12 +33,26 @@ test('database RPCs and the only dynamic SQL path keep identifiers and values se
 
   assert.ok(rpcCount >= 10, 'the test must inspect the current RPC surface');
 
+  const migrationDirectory = join(root, 'supabase', 'migrations');
+  const migrationNames = (await readdir(migrationDirectory)).filter((name) => name.endsWith('.sql'));
+  const dynamicExecutionStatements = [];
+  for (const name of migrationNames) {
+    const source = await readFile(join(migrationDirectory, name), 'utf8');
+    for (const line of source.split(/\r?\n/)) {
+      if (!/^\s*execute\b/i.test(line) || /^\s*execute\s+function\b/i.test(line)) continue;
+      assert.match(line, /^\s*execute\s+format\s*\(/i, `${name} must not add an unreviewed dynamic SQL form`);
+      dynamicExecutionStatements.push({ name, line: line.trim() });
+    }
+  }
+
   const migration = await readFile(
     join(root, 'supabase', 'migrations', '20261017230000_delete_account_data_transactional.sql'),
     'utf8',
   );
   const dynamicStatements = [...migration.matchAll(/\bexecute\s+format\s*\(/gi)];
   assert.equal(dynamicStatements.length, 2, 'the account cleanup migration must retain its inventoried dynamic SQL scope');
+  assert.equal(dynamicExecutionStatements.length, 2, 'all migration dynamic SQL must remain within the reviewed account cleanup statements');
+  assert.ok(dynamicExecutionStatements.every(({ name }) => name === '20261017230000_delete_account_data_transactional.sql'));
   assert.match(migration, /foreach v_table in array array\['calendar_events', 'activities', 'tasks', 'leads'\] loop/i);
   assert.equal([...migration.matchAll(/%I/g)].length, 2, 'dynamic identifiers must use identifier quoting');
   assert.equal([...migration.matchAll(/\busing\s+/gi)].length, 2, 'dynamic statements must bind row values with USING');
