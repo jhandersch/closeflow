@@ -15,7 +15,7 @@ version,requirement_id,chapter_code,chapter_name,minimum_level,closeflow_control
 "5.0.0","V1.3.3","V1","Encoding and Sanitization","2","02.08; 03.05; 03.06","In scope","Partial","docs/asvs-v1-encoding-evidence.md; request-validation, upload-policy and input-limit tests; route-wide field audit open"
 "5.0.0","V1.3.4","V1","Encoding and Sanitization","2","03.06; 03.07","N/A — SVG-Dateien werden durch die Upload-Allowlist abgewiesen","N/A","docs/asvs-v1-encoding-evidence.md; workspace-file-policy tests 4/4"
 "5.0.0","V1.3.5","V1","Encoding and Sanitization","2","","N/A — keine nutzergesteuerten Markdown-, CSS-, XSL- oder ähnlichen Templates","N/A","docs/asvs-v1-encoding-evidence.md; plain-text CRM fields and static templates"
-"5.0.0","V1.3.6","V1","Encoding and Sanitization","2","03.04; 03.05","In scope","Partial","docs/asvs-v1-encoding-evidence.md; avatar fetch removed and remote targets largely fixed; full fetch-sink/redirect review open"
+"5.0.0","V1.3.6","V1","Encoding and Sanitization","2","03.04; 03.05","In scope","Partial","docs/asvs-v1-encoding-evidence.md; onboarding self-fetch now uses configured trusted HTTPS origin; provider SDK host/redirect/egress review open"
 "5.0.0","V1.3.7","V1","Encoding and Sanitization","2","","N/A — keine aus Nutzereingaben erstellten oder kompilierten Templates","N/A","docs/asvs-v1-encoding-evidence.md; static email templates with escaped substitutions"
 "5.0.0","V1.3.8","V1","Encoding and Sanitization","2","","N/A — Java/JNDI ist kein Teil des TypeScript-/Next-Stacks","N/A","docs/asvs-v1-encoding-evidence.md; stack/dependency inventory"
 "5.0.0","V1.3.9","V1","Encoding and Sanitization","2","","N/A — kein Memcached-Client oder Memcache-Sink","N/A","docs/asvs-v1-encoding-evidence.md; stack/dependency inventory"

@@ -7,6 +7,7 @@ import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { safeLog } from "@/lib/security/safeLog";
+import { getTrustedAppOrigin } from "@/lib/appUrl";
 type QuickStartMode = "lead" | "demo";
 export async function POST(request: Request) {
     const supabase = await createClient();
@@ -200,8 +201,8 @@ export async function POST(request: Request) {
             if (!authorization) {
                 throw new Error(translateText("Authorization header missing for demo seed"));
             }
-            const origin = new URL(request.url).origin;
-            const demoResponse = await fetch(`${origin}/api/demo/seed`, {
+            const demoUrl = new URL("/api/demo/seed", getTrustedAppOrigin());
+            const demoResponse = await fetch(demoUrl, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

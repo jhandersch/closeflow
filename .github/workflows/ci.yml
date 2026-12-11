@@ -66,6 +66,7 @@ jobs:
           npm run test:profile-avatar
           npm run test:alerting
           npm run test:csrf
+          npm run test:ssrf-url-contract
           npm run test:hcaptcha-auth-contract
           npm run test:integrations
           npm run test:csv

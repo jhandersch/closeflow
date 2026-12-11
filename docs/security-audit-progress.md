@@ -1025,3 +1025,10 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - `isCrossSiteApiWrite` prüft jetzt `Origin` inklusive Scheme/Host/Port gegen `request.nextUrl.origin`; fehlt `Origin`, muss `Sec-Fetch-Site` ausdrücklich `same-origin` sein. Browser-POST/PUT/PATCH/DELETE ohne belastbaren Same-Origin-Beleg werden abgewiesen.
 - Stripe-Ausnahme ist auf exakt `/api/stripe/webhook` begrenzt; ähnlich benannte Pfade fallen in den CSRF-Guard. Cron-Routen bleiben ausgenommen, müssen aber ihr eigenes CRON_SECRET erfüllen; Cron-Auth-Contract 1/1.
 - Negativtests decken alle vier Schreibmethoden, fremde Domains/Subdomains, Scheme-/Port-Abweichung, fehlende/malformierte Origin, Lookalike-Webhooks, Bearer-Ausnahmen und den globalen Proxy-Matcher ab. `npm run test:csrf` besteht 12/12; Cron-Auth 1/1, gezieltes ESLint und `tsc --noEmit` bestehen. `test:csrf` nutzt `--test-isolation=none`, wodurch der npm-Aufruf ohne Windows-`spawn EPERM` funktioniert. Produktionsbrowser-/Cookie-Tests fehlen; 03.03 bleibt **Teilweise**.
+
+## Kontrolle 03.04 – Request-Host-SSRF im Demo-Onboarding behoben — 2026-12-11
+
+- Gefunden: Onboarding leitete den internen Demo-Seed-`fetch` aus `request.url` ab und sendete dorthin das Nutzer-Bearer-Token. Ein manipulierter Host konnte das ausgehende Ziel beeinflussen.
+- Behoben: `getTrustedAppOrigin()` nutzt nur die konfigurierte `NEXT_PUBLIC_SITE_URL`; in Production nur HTTPS, ohne Credentials/Pfad/Query/Fragment/Loopback, bei fehlender Konfiguration fail-closed. Die Request-Origin wird nicht mehr als Netzwerkziel genutzt.
+- `npm run test:ssrf-url-contract` 3/3, TypeScript, gezieltes ESLint und `git diff --check` bestanden. CI führt den neuen Contract aus.
+- 03.04 bleibt **Teilweise**, bis Provider-SDK-Host-Allowlist, DNS/IP-Rebinding-/Redirect-Verhalten, Egress-Steuerung und Live-Netzwerk-Negativtests belegt sind. Details: [`asvs-v1-encoding-evidence.md`](./asvs-v1-encoding-evidence.md).
