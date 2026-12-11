@@ -1,3 +1,4 @@
+import "server-only";
 import { translateText } from "@/lib/i18n";
 import { createClient } from "@supabase/supabase-js";
 export function createAdminClient() {

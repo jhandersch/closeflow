@@ -14,7 +14,12 @@ const tryResolve = (base) => {
 
 export async function resolve(specifier, context, nextResolve) {
   let base = null;
-  if (specifier.startsWith("@/")) {
+  if (specifier === "server-only" && context.parentURL?.includes("/src/lib/supabase/admin.ts")) {
+    return {
+      url: pathToFileURL(path.join(root, "tests", "server-only-stub.mjs")).href,
+      shortCircuit: true,
+    };
+  } else if (specifier.startsWith("@/")) {
     base = path.join(root, "src", specifier.slice(2));
   } else if (specifier.startsWith(".") && context.parentURL?.includes("/src/") && !path.extname(specifier)) {
     base = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier);

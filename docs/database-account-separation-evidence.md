@@ -1,6 +1,6 @@
 # Datenbankkonten für Anwendung und Administration (02.04)
 
-Stand: 2026-12-09. Diese Evidenz bewertet die Trennung anhand des aktuellen CloseFlow-Datenpfads und des Supabase-Production-Rollenkatalogs. Es wurden keine Kennwörter, Schlüssel oder Verbindungszeichenfolgen ausgelesen oder dokumentiert.
+Stand: 2026-12-11. Diese Evidenz bewertet die Trennung anhand des aktuellen CloseFlow-Datenpfads und des Supabase-Production-Rollenkatalogs. Es wurden keine Kennwörter, Schlüssel oder Verbindungszeichenfolgen ausgelesen oder dokumentiert.
 
 ## Sollbild für CloseFlow
 
@@ -27,13 +27,45 @@ Die Live-Mitgliedschaften zeigten unter anderem `authenticator` als Mitglied von
 
 Im Repository verwenden normale Datenzugriffe die Supabase-Clients mit Publishable-Key/JWT. Ausgewählte Serverrouten nutzen `SUPABASE_SERVICE_ROLE_KEY`. Der Contract-Test prüft, dass der Anwendungscode keine direkten PostgreSQL-Verbindungsstrings oder nativen PostgreSQL-Treiber einführt und dass kein öffentliches Service-Role-Environment-Naming verwendet wird.
 
+## Aktualisierte Live-Nachprüfung (read-only, 2026-12-11)
+
+Die Rollenattribute und Mitgliedschaften wurden erneut direkt im PostgreSQL-Katalog geprüft:
+
+| Rolle | LOGIN | Superuser | BYPASSRLS | Mitgliedschaft / Wechselbarkeit |
+|---|---:|---:|---:|---|
+| `anon` | nein | nein | nein | Zielrolle von `authenticator` |
+| `authenticated` | nein | nein | nein | Zielrolle von `authenticator` |
+| `service_role` | nein | nein | ja | `authenticator` darf per `SET ROLE` wechseln; kein geerbtes `USAGE` |
+| `authenticator` | ja | nein | nein | PostgREST-Login; `SET ROLE` auf `anon`, `authenticated`, `service_role` erlaubt |
+| `cli_login_postgres` | ja | nein | nein | `SET ROLE postgres` erlaubt; eigenes `BYPASSRLS`-Flag nein |
+| `postgres` | ja | nein | ja | Projekt-/Verwaltungsrolle mit Rollenerstellung und DB-Erstellung |
+| `supabase_admin` | ja | ja | ja | providerverwaltete interne Superuserrolle |
+
+Die Prüfung unterscheidet jetzt `MEMBER`, `USAGE` und `SET`: `authenticator` sowie `cli_login_postgres` erben die Privilegien nicht allgemein, können aber in die jeweiligen Rollen wechseln. Damit ist `service_role` kein direkter DB-Login, bleibt jedoch für API-Aufrufe über den PostgREST-Authenticator erreichbar. `cli_login_postgres` ist ein loginfähiger Verwaltungszugang, der in `postgres` wechseln kann; seine konkrete menschliche Zuordnung und MFA sind aus dem Datenbankkatalog nicht ersichtlich.
+
+Aktive Verbindungen (Momentaufnahme): zwei `authenticator`-Verbindungen zu `postgrest`, eine `postgres`-Verbindung zu `mgmt-api` und fünf providerverwaltete `supabase_admin`-Verbindungen. Keine aktive Verbindung lief als `cli_login_postgres`. `pg_stat_activity` ist nur eine Momentaufnahme und kein Identitäts- oder Vollständigkeitsnachweis.
+
+Die effektive Service-Role-Berechtigung umfasst alle sieben Tabellenprivilegien (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `REFERENCES`, `TRIGGER`, `TRUNCATE`) auf 39 Tabellen in `public` sowie `EXECUTE` auf 33 von 33 öffentlichen Funktionen. Das ist eine projektweite Hochprivilegienrolle und kein Least-Privilege-Runtime-Konto. Sie muss serverseitig bleiben; Nutzerdatenzugriff soll, soweit fachlich möglich, über den JWT-/RLS-Pfad laufen.
+
+Die statische Quellinventur fand Service-Role-Nutzung in diesen Funktionsgruppen:
+
+- privilegierte Admin-/Accountpfade (`admin/overview`, `admin/users`, `profile/delete`) mit Plattformadmin-/AAL2-/Bestätigungsschutz;
+- Storage-Upload/-Löschung nach Authentifizierung, Workspace-Mitgliedschaft, Writer- und MFA-Prüfung;
+- Stripe-Webhook nach Signaturprüfung und vertrauenswürdige Workspace-/Subscription-Verarbeitung;
+- Onboarding, Auth-Callback, Session-/MFA-Recovery-/Audit-Ereignisse und serverseitige Integrationsspeicherung;
+- Cron-Automationen, Benachrichtigungen, Alerts und Audit-Retention mit `CRON_SECRET`-Prüfung;
+- gemeinsame Rate-Limit-, Health-, AI-Kosten- und E-Mail-Hilfsoperationen;
+- Feedback: öffentliche Rückmeldung und Feedback-Seite erfordern ein workspacegebundenes HMAC-Token, Rate-Limits und begrenzte Feedbackfelder; das authentifizierte Postfach liest mit dem JWT-Client des Nutzers. Der Schlüssel dient dort auch als HMAC-Secret; diese Verwendung ist selbst kein Data-API-Aufruf.
+
+Das ist eine Quellcode-Gruppierung, keine vollständige Einzelprüfung jeder Datenoperation. Insbesondere gehören die genauen Tabellen-/RPC-Allowlisten, Provider-Secret-Leser und das Deployment-/Operator-IAM weiter zur Restarbeit. Der zentrale Factory `src/lib/supabase/admin.ts` ist nun mit Next.js `import "server-only"` gegen versehentliche Client-Graph-Imports markiert; dazu besteht ein Regressionstest. Next.js empfiehlt server-only DAL-Grenzen und dass nur Servercode Secrets liest ([Data Security](https://nextjs.org/docs/app/guides/data-security)).
+
 ## Ergebnis und Restarbeiten
 
 Der API-/JWT-Zugriff ist von den PostgreSQL-Loginrollen getrennt. Es gibt jedoch keinen separaten, eng berechtigten CloseFlow-PostgreSQL-Runtime-Login; die vorhandene serverseitige Service-Role ist RLS-umgehend. Eine weitere DB-Loginrolle wäre für den heutigen API-Datenpfad kein passender Ersatz und wurde nicht angelegt. Kontrollpunkt 02.04 bleibt deshalb **Teilweise**.
 
 Vor einer Erfüllung fehlen:
 
-1. vollständiger Zuordnungsnachweis aller Service-Role-Aufrufer zu fachlich notwendigen Operationen und RLS-/RPC-Grenzen;
+1. vollständiger Einzelabgleich aller Service-Role-Aufrufer, Tabellen-/RPC-Allowlisten und sicherer Ersatz durch JWT-/RLS-Pfade, wo möglich;
 2. nachweisbare personengebundene Supabase-Org-/Projektadministratoren, MFA und Rollenreview;
 3. ein dauerhaftes Audit- und Rezertifizierungsverfahren für Provider- und Notfallzugänge;
 4. ein Negativ-/Positivtest für jede privilegierte API-Route im aktuellen lokalen beziehungsweise isolierten Staging-System.

@@ -24,6 +24,7 @@ test('database account separation documents the live limitation and prevents dir
     readFile(join(root, 'docs', 'security-control-register.md'), 'utf8'),
     readFile(join(root, 'docs', 'database-account-separation-evidence.md'), 'utf8'),
   ]);
+  const adminClientSource = await readFile(join(sourceRoot, 'lib', 'supabase', 'admin.ts'), 'utf8');
 
   const directDatabasePatterns = [
     /postgres(?:ql)?:\/\//i,
@@ -44,6 +45,8 @@ test('database account separation documents the live limitation and prevents dir
   const row = register.split(/\r?\n/).find((line) => line.startsWith('| 02.04 |'));
   assert.ok(row, 'security register must include 02.04');
   assert.match(row, /\| Teilweise \|/);
+  assert.match(adminClientSource, /import\s+["']server-only["']/,
+    'the service-role client factory must be restricted to the Next.js server graph');
   assert.match(row, /BYPASSRLS/);
   for (const evidenceItem of ['ACTIVE_HEALTHY', 'authenticator', 'service_role', 'keinen separaten', 'MFA']) {
     assert.ok(evidence.includes(evidenceItem), `evidence must preserve ${evidenceItem}`);
