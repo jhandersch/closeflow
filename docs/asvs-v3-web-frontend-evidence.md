@@ -10,8 +10,8 @@ Stand: 2026-12-10. Prüfbasis ist Kapitel V3 des fest angehefteten OWASP-ASVS-Re
 
 | ASVS-ID | CloseFlow-Kontrollen | Ergebnis | Prüfung, Evidenz und offene Arbeit |
 |---|---|---|---|
-| V3.2.1 | 03.02, 03.07 | Partial | React-Komponenten verwenden überwiegend normale Text-/Attributausgabe. Eine vollständige Inventur aller DOM-, HTML-, E-Mail- und Export-Sinks sowie kontextuelle Browser-XSS-Negativtests fehlen. |
-| V3.2.2 | 03.02, 03.07 | Partial | Es wurde kein genereller unescaped HTML-Pfad als sicherer Standard nachgewiesen; React-Text wird escaped. Dynamische HTML-/URL-/JavaScript-Kontexte und alle Client-Sinks sind nicht vollständig geprüft. |
+| V3.2.1 | 03.02, 03.07 | Partial | Die Quellcode-Inventur findet keinen direkten `innerHTML`-/`outerHTML`-/`document.write`-Sink und genau ein `dangerouslySetInnerHTML`: das feste, nicht interpolierte Theme-Skript in `src/app/layout.tsx`. Der Release-Gate-Contract schützt diesen Zustand. Vollständige Browser-/E-Mail-/Export-Negativtests fehlen. |
+| V3.2.2 | 03.02, 03.07 | Partial | React-Text wird escaped; Suchlinks stammen aus festen internen Routen oder einer statischen Route-Liste. Dynamische Origin-/URL-Attribute sowie sämtliche Client-/E-Mail-Kontexte sind nicht vollständig in Browser-Tests abgedeckt. |
 | V3.3.1 | 03.18 | Partial | Supabase dokumentiert den Standardnamen `sb-<project_ref>-auth-token`; CloseFlow verwendet `@supabase/ssr` ohne explizite Cookie-Optionen in Browser-, Server- und Middleware-Clients. Effektive `Set-Cookie`-Attribute wurden lokal/auf Preview/Production nicht erfasst. |
 | V3.3.2 | 03.18 | Partial | `SameSite` wird im Projekt nicht explizit konfiguriert. Supabase empfiehlt `Lax` als sinnvollen Standard; tatsächliche Attribute und OAuth-/Callback-Kompatibilität sind nicht mit Antwortheadern und Browserflüssen belegt. |
 | V3.3.3 | 03.18 | Partial | Der dokumentierte Supabase-Standardcookie hat keinen `__Host-`-Präfix. CloseFlow setzt keinen eigenen Präfix; Host-only-Verhalten, HTTPS und ein möglicher sichere Migrationspfad einschließlich Chunk-Cookies sind nicht abgenommen. |
@@ -42,3 +42,7 @@ Die fokussierten Tests `tests/csp.test.mjs`, `tests/api-auth-surface-contract.te
 - [Supabase: Advanced Auth guide](https://supabase.com/docs/guides/auth/server-side/advanced-guide) – Supabase-Einschätzung zu HttpOnly, SameSite und SSR-Cookies.
 - [Next.js: `headers` in `next.config`](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers) – Reihenfolge/Matching statischer HTTP-Header.
 - [OWASP ASVS 5.0.0 Release](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0).
+
+## XSS-Quellcode-Nachprüfung 2026-12-11
+
+Alle Produktdateien unter `src` wurden nach Raw-HTML-/DOM-Sinks geprüft. Es gibt genau ein `dangerouslySetInnerHTML` (statischer Theme-Bootstrap im Root-Layout) und keine direkte `innerHTML`-/`outerHTML`-Zuweisung oder `document.write()`-Nutzung. Der Scriptinhalt ist ohne Interpolation, CSP-Nonce-geschützt und verwendet den `localStorage`-Wert nur nach einer `light`/`dark`-Allowlist. Suche rendert Ergebnistext als React-Text; die API erzeugt nur interne, vorgegebene Routen. Ein Contracttest schützt diese Grenzen und besteht im Release-Gate-Lauf 3/3. Browser-/E-Mail-/Exportkontexte bleiben als Teilbewertung offen.

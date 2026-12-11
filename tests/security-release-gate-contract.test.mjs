@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+
+async function listSourceFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(async (entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return listSourceFiles(path);
+    if (entry.isFile() && /\.(?:[cm]?[jt]sx?)$/.test(entry.name)) return [path];
+    return [];
+  }));
+  return nested.flat();
+}
 
 test('release acceptance stays NO-GO while checklist controls remain open', async () => {
   const [register, plan, matrix, workflow, packageJson] = await Promise.all([
@@ -93,4 +104,27 @@ test('ASVS level 2 inventory is complete and its published totals match the CSV'
   const asvsControl = register.split(/\r?\n/).find((line) => line.startsWith('| 03.01 |'));
   assert.ok(asvsControl);
   assert.match(asvsControl, /52 begründet N\/A, 185 Partial, 16 Open, 0 Unreviewed/);
+});
+
+test('raw HTML sinks stay limited to the static, non-interpolated theme bootstrap', async () => {
+  const files = await listSourceFiles(join(root, 'src'));
+  const source = (await Promise.all(files.map((file) => readFile(file, 'utf8'))).then((contents) => contents.join('\n')));
+  const rawHtmlSinks = source.match(/dangerouslySetInnerHTML|\.innerHTML\s*=|\.outerHTML\s*=|document\.write\s*\(/g) ?? [];
+
+  assert.equal(rawHtmlSinks.length, 1, 'new raw HTML/DOM sinks require an explicit security review');
+  assert.deepEqual(rawHtmlSinks, ['dangerouslySetInnerHTML']);
+
+  const [layout, searchRoute] = await Promise.all([
+    readFile(join(root, 'src', 'app', 'layout.tsx'), 'utf8'),
+    readFile(join(root, 'src', 'app', 'api', 'search', 'route.ts'), 'utf8'),
+  ]);
+  const inlineScript = layout.match(/dangerouslySetInnerHTML\s*=\s*\{\{\s*__html:\s*`([\s\S]*?)`,\s*\}\}/)?.[1];
+  assert.ok(inlineScript, 'the allowed raw HTML sink must remain the root theme bootstrap');
+  assert.doesNotMatch(inlineScript, /\$\{/u, 'the theme script must not interpolate dynamic values');
+  assert.match(inlineScript, /localStorage\.getItem\("closeflow_theme"\)/);
+
+  assert.match(searchRoute, /href:\s*`\/leads\/\$\{lead\.id\}`/);
+  assert.match(searchRoute, /href:\s*`\/leads\/\$\{task\.lead_id\}`/);
+  assert.match(searchRoute, /href:\s*`\/customers\/\$\{encodeURIComponent\(customerId\)\}`/);
+  assert.match(searchRoute, /const pages\s*=\s*\[/, 'page search links must come from the static route list');
 });

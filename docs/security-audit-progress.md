@@ -1013,3 +1013,9 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - CSV enthält 253 Zeilen mit 253 eindeutigen IDs aus allen 17 Kapiteln V1–V17: 52 N/A, 185 Partial, 16 Open, 0 Unreviewed.
 - Dabei wurde ein veralteter Zähler in der 182-Kontrollen-Registerzeile gefunden: V16 fehlte und die damaligen ASVS-Zustände stimmten nicht mehr mit CSV/Crosswalk überein. Die Registerzeile ist korrigiert.
 - Der Release-Gate-Contract prüft jetzt CSV-Zeilenzahl, ID-Format/Eindeutigkeit, Ergebniszähler sowie Konsistenz zwischen CSV, Crosswalk und Register. `test:security-release-gate-contract` besteht 2/2. Bewertungsabdeckung ist keine Erfüllungs-/Compliancequote; alle 185 Partial und 16 Open bleiben sichtbar.
+
+## Kontrolle 03.02 – XSS-Quellcode-Sinks geprüft — 2026-12-11
+
+- Scan aller `.ts/.tsx/.js/.jsx`-Produktquellen: genau ein `dangerouslySetInnerHTML` im statischen Theme-Bootstrap; keine `.innerHTML`-/`.outerHTML`-Zuweisung und kein `document.write`. Das Skript hat keine dynamische Interpolation und ist per Request-Nonce geschützt.
+- Such-API konstruiert Lead-/Task-/Customer-Hrefs ausschließlich aus festen internen Routen und kodiert Customer-Schlüssel; statische Seitenlinks stammen aus einer festen Allowlist. Titel, Untertitel, Notizen und Fehlermeldungen werden als React-Text gerendert.
+- Der Release-Gate-Contract sperrt neue Raw-HTML-Sinks und prüft das Theme-Skript sowie Suchlink-Konstruktion; Suite 3/3. 03.02 bleibt **Teilweise**, bis Browser-XSS-/Attribut-/DOM-Tests und vollständige E-Mail-/Exportkontextabdeckung vorliegen. Details: [`asvs-v1-encoding-evidence.md`](./asvs-v1-encoding-evidence.md), [`asvs-v3-web-frontend-evidence.md`](./asvs-v3-web-frontend-evidence.md).
