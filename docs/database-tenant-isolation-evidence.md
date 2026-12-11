@@ -1,6 +1,6 @@
 # Tenant isolation and RLS evidence — controls 02.09 / 02.10
 
-**Assessment date:** 2026-12-09
+**Assessment date:** 2026-12-11
 **Production project:** `itqzelpofshmzeajvmma` (Supabase, `eu-central-1`)
 **Result:** Partial for both controls
 
@@ -13,6 +13,12 @@ The current policy catalog was read for all 19 policy-bearing tables, including 
 `workspace_import_locks` deliberately has no direct table policies and revokes direct `anon`/`authenticated` access. Its `SECURITY DEFINER` RPCs are the supported path. Production initially allowed any member, including viewers, to acquire/release a lock. Migration `20261209224756_require_write_role_for_workspace_import_locks` now requires `can_write_workspace(workspace_id)` in both RPCs. The remote schema confirms the migration is recorded, the function bodies use the write-role helper, and `authenticated` retains RPC execution (the RPC itself enforces the role).
 
 A read-only check as `authenticated` with a synthetic UUID that has no workspace membership returned zero visible rows for `leads`, `customers`, `activities`, `calendar_events`, and `tasks`.
+
+## Production non-member visibility matrix (read-only, 2026-12-11)
+
+The role catalog was rechecked: 20 public base tables contain `workspace_id`; RLS is enabled on all 20. `authenticated` has direct SELECT on 19; `workspace_import_locks` has no direct SELECT grant and no policy. Within an explicit transaction, the session switched to `authenticated` and set a synthetic, non-member AAL1 claim (`00000000-0000-0000-0000-000000000001`). For each of the 19 SELECT-granted tables, the test ran only `EXISTS(SELECT 1 ... LIMIT 1)` and returned a boolean. All 19 results were `false`. No row fields or customer records were returned. The transaction ended with `ROLLBACK`; the matrix performed no data writes.
+
+To exclude the empty-table false-positive for the strongest negative cases, a separate elevated query returned only existence booleans. Eight of the tested tables currently contain at least one row: `activities`, `audit_logs`, `lead_automations`, `leads`, `tasks`, `usage`, `usage_events`, and `workspace_members`; the non-member claim saw none of those rows. Eleven of the other SELECT-granted tables were empty at the time of the check. This is a read-isolation result, not a proof of INSERT/UPDATE/DELETE policy behavior for every table.
 
 ## Production cross-tenant negative test
 
