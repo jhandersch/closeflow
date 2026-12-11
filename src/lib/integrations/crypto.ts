@@ -1,7 +1,14 @@
+import "server-only";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+const decodeBase64 = (value: string): Buffer | null => {
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return null;
+  const decoded = Buffer.from(value, "base64");
+  return decoded.toString("base64") === value ? decoded : null;
+};
+
 const getKey = (secret = process.env.INTEGRATIONS_ENCRYPTION_KEY) => {
-  const key = secret ? Buffer.from(secret, "base64") : null;
+  const key = secret ? decodeBase64(secret) : null;
   if (!key || key.length !== 32) {
     throw new Error("INTEGRATIONS_ENCRYPTION_KEY must be a base64-encoded 32 byte key.");
   }
@@ -28,8 +35,15 @@ export function encryptJson(value: unknown, secret?: string) {
 }
 
 export function decryptJson<T>(payload: string, secret?: string): T {
-  const [iv, tag, data] = payload.split(".").map((part) => Buffer.from(part, "base64"));
-  if (!iv || !tag || !data) throw new Error("Invalid encrypted payload.");
+  const parts = payload.split(".");
+  if (parts.length !== 3) throw new Error("Invalid encrypted payload.");
+  const [encodedIv, encodedTag, encodedData] = parts;
+  const iv = decodeBase64(encodedIv);
+  const tag = decodeBase64(encodedTag);
+  const data = decodeBase64(encodedData);
+  if (!iv || iv.length !== 12 || !tag || tag.length !== 16 || !data || data.length === 0) {
+    throw new Error("Invalid encrypted payload.");
+  }
   const decipher = createDecipheriv("aes-256-gcm", getKey(secret), iv);
   decipher.setAuthTag(tag);
   return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8")) as T;
@@ -50,10 +64,15 @@ export function verifyOAuthState(
   now = Date.now(),
 ) {
   try {
+    if (!/^[A-Za-z0-9_-]+$/.test(state)) return false;
     const decoded = Buffer.from(state, "base64url").toString("utf8");
+    if (Buffer.from(decoded, "utf8").toString("base64url") !== state) return false;
     const lastDot = decoded.lastIndexOf(".");
+    if (lastDot < 0) return false;
     const payload = decoded.slice(0, lastDot);
-    const signature = Buffer.from(decoded.slice(lastDot + 1), "hex");
+    const signatureHex = decoded.slice(lastDot + 1);
+    if (!/^[a-f0-9]{64}$/.test(signatureHex)) return false;
+    const signature = Buffer.from(signatureHex, "hex");
     const expected = createHmac("sha256", getOAuthStateKey(secret)).update(payload).digest();
     if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) return false;
     const [stateUser, issuedAt] = payload.split(".");

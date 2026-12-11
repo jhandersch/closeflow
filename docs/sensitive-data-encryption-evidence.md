@@ -1,6 +1,6 @@
 # Sensitive data encryption evidence — control 02.11
 
-**Assessment date:** 2026-12-10
+**Assessment date:** 2026-12-11
 **Result:** Partial
 
 ## Inventory and current protection
@@ -21,6 +21,12 @@ Supabase documents AES-256 encryption for stored customer data and TLS in transi
 `src/lib/integrations/crypto.ts` uses AES-256-GCM with a fresh 12-byte IV and stores IV, authentication tag, and ciphertext as base64 components. Decryption authenticates before returning JSON. `src/lib/integrations/store.ts` encrypts before Service Role upsert and selects credentials using both `user_id` and provider.
 
 OAuth state now supports a distinct `INTEGRATIONS_STATE_HMAC_KEY`, validated as a base64 32-byte key. Existing installations retain compatibility through fallback to `INTEGRATIONS_ENCRYPTION_KEY`; explicit keys passed by tests/callers remain supported. This avoids changing the current live OAuth configuration until the new Vercel secret is provisioned. The existing integration test covers authenticated-encryption tampering and wrong keys; the added test covers key separation, independent encryption, and legacy fallback.
+
+## Code hardening and regression tests (2026-12-11)
+
+The cryptography module now imports Next.js `server-only`, so accidental inclusion from a Client Component graph fails closed. Base64 key parsing now accepts only canonical padded Base64 encoding of exactly 32 bytes. Encrypted payload parsing requires exactly three components, a 12-byte IV, a 16-byte GCM tag, and non-empty canonical ciphertext before attempting authenticated decryption. OAuth-state verification rejects non-canonical Base64URL and signatures that are not exactly 64 lowercase hex characters before the constant-time comparison.
+
+The integration suite now has 9 tests, including the server-only boundary, malformed/non-canonical keys and payloads, extra envelope components, tampering, wrong keys, and malformed OAuth-state signatures. Direct test invocation with the project alias loader passed 9/9; `tsc --noEmit`, targeted ESLint, and `git diff --check` passed. This does not add a ciphertext key identifier or re-encryption/restore process; rotation remains unsafe until that lifecycle work is implemented and tested.
 
 ## Required rotation and restore procedure
 

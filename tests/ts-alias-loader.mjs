@@ -14,7 +14,11 @@ const tryResolve = (base) => {
 
 export async function resolve(specifier, context, nextResolve) {
   let base = null;
-  if (specifier === "server-only" && context.parentURL?.includes("/src/lib/supabase/admin.ts")) {
+  if (
+    specifier === "server-only" &&
+    (context.parentURL?.includes("/src/lib/supabase/admin.ts") ||
+      context.parentURL?.includes("/src/lib/integrations/crypto.ts"))
+  ) {
     return {
       url: pathToFileURL(path.join(root, "tests", "server-only-stub.mjs")).href,
       shortCircuit: true,

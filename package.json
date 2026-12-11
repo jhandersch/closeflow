@@ -20,7 +20,7 @@
     "test:alerting": "node --experimental-strip-types --test-isolation=none --test tests/alerting.test.mjs tests/security-alert-contract.test.mjs",
     "test:csrf": "node --experimental-strip-types --test tests/csrf.test.mjs tests/safe-redirect.test.mjs tests/csp.test.mjs",
     "test:hcaptcha-auth-contract": "node --test tests/hcaptcha-auth-contract.test.mjs",
-    "test:integrations": "node --experimental-strip-types --test tests/integrations.test.mjs",
+    "test:integrations": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/integrations.test.mjs",
     "monitor:snapshot": "node tests/monitoring-snapshot.mjs",
     "test:csv": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/csv.test.mjs",
     "test:usage-quota": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/usage-quota.test.mjs",

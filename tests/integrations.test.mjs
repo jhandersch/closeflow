@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { decryptJson, encryptJson, signOAuthState, verifyOAuthState } from "../src/lib/integrations/crypto.ts";
 import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, exchangeGoogleCode, listGoogleCalendarEvents, mapGoogleEvent, sendGmail } from "../src/lib/integrations/google.ts";
 const key = randomBytes(32).toString("base64");
+
+test("integration cryptography stays in the server-only module graph", async () => {
+  const source = await readFile(new URL("../src/lib/integrations/crypto.ts", import.meta.url), "utf8");
+  assert.match(source, /^import ["']server-only["'];/m);
+});
 
 test("encryption round-trips and rejects tampering or wrong keys", () => {
   const payload = encryptJson({ refreshToken: "secret" }, key);
@@ -14,6 +20,10 @@ test("encryption round-trips and rejects tampering or wrong keys", () => {
   const parts = payload.split(".");
   parts[2] = Buffer.from("tampered").toString("base64");
   assert.throws(() => decryptJson(parts.join("."), key));
+  assert.throws(() => decryptJson(`${payload}.trailing`, key), /Invalid encrypted payload/);
+  assert.throws(() => decryptJson(`${payload}!`, key), /Invalid encrypted payload/);
+  assert.throws(() => encryptJson({}, `${key.slice(0, -1)}!`), /base64-encoded 32 byte key/);
+  assert.throws(() => encryptJson({}, randomBytes(32).toString("base64url")), /base64-encoded 32 byte key/);
   assert.throws(() => encryptJson({}, "short"));
 });
 
@@ -25,6 +35,9 @@ test("OAuth state is bound to the user and expires", () => {
   assert.equal(verifyOAuthState(state, "user-2", key, now + 1000), false);
   assert.equal(verifyOAuthState(state, "user-1", key, now + 11 * 60 * 1000), false);
   assert.equal(verifyOAuthState(`${state.startsWith("A") ? "B" : "A"}${state.slice(1)}`, "user-1", key, now), false);
+  const decoded = Buffer.from(state, "base64url").toString("utf8");
+  assert.equal(verifyOAuthState(Buffer.from(`${decoded}x`).toString("base64url"), "user-1", key, now), false);
+  assert.equal(verifyOAuthState(`${state}!`, "user-1", key, now), false);
   assert.equal(verifyOAuthState("garbage", "user-1", key, now), false);
 });
 
