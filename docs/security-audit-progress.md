@@ -1001,3 +1001,9 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - `src/lib/integrations/crypto.ts` ist nun explizit `server-only`. Schlüssel müssen kanonisch Base64-kodierte 32 Byte sein; Decryption weist zusätzliche Envelope-Segmente, ungültige Codierung, falsche IV-/Taglänge und leere Chiffretexte vor dem Entschlüsseln zurück. OAuth-State akzeptiert nur kanonische Base64URL und genau 64 kleingeschriebene Hex-Zeichen als HMAC-Signatur.
 - `test:integrations` verwendet den Projekt-Alias-Loader für den Next.js-Server-only-Marker. Integrationstest 9/9 bestanden; `tsc --noEmit`, gezieltes ESLint und `git diff --check` erfolgreich.
 - Es wurden keine Produktionsschlüssel angefordert, erzeugt oder geändert. Getrennter OAuth-State-Schlüssel, Key-ID-Format, idempotente Re-Encryption, Backup-Key-Retention und echter Restore-/Entschlüsselungsdrill bleiben offen; 02.11 bleibt **Teilweise**.
+
+## Kontrolle 02.16 – Aufbewahrungs- und Löschfristen — 2026-12-11
+
+- Read-only Production-Aggregat: `audit_logs` enthält 1 Zeile und 0 über 12 Monate; `public.security_events` existiert weiterhin nicht.
+- `vercel.json` plant die 12-Monats-Retention täglich um 08:00 UTC. Retention-Contract 6/6 und Cron-Auth-Contract 1/1 bestanden. Der Vercel-Runtime-Log-Abruf für den Endpunkt lief in ein Timeout; tatsächliche erfolgreiche Ausführung ist nicht nachgewiesen.
+- Keine Kundendaten gelesen, geändert oder gelöscht. CRM-Trash-/Workspace-Purge, Backup-/Storage-/Providerkopien, Rechtsaufbewahrung und Alarmierung benötigen noch Frist-/Verantwortungsentscheidungen und Live-Nachweise. 02.16 bleibt **Teilweise**; Details: [`data-retention-evidence.md`](./data-retention-evidence.md).

@@ -1,6 +1,6 @@
 # Nachweis: Aufbewahrungs- und Löschfristen
 
-Stand: 2026-12-10
+Stand: 2026-12-11
 Kontrolle: 02.16 – Definierte Aufbewahrungs- und Löschfristen
 
 ## Technische Bestandsaufnahme
@@ -16,6 +16,14 @@ Kontrolle: 02.16 – Definierte Aufbewahrungs- und Löschfristen
 | Vercel Runtime-Logs | Aktuelle Vercel-Dokumentation: Hobby 1 Stunde. Das ist kurze Plattform-Fehlerdiagnostik, keine langfristige Auditkopie. | Log-Felder/PII, Funktions-/Middleware-Abdeckung sowie mögliche weitere projekt-/Vertragsfristen prüfen. Hobby hat laut bisherigen Projektprüfungen keinen Log Drain. |
 | Supabase Storage-Objekte | Datenbankdump enthält Storage-Metadaten, nicht Objektbytes. Lösch- und Archivkopien müssen getrennt betrachtet werden. | Objektlebenszyklus, endgültige Löschung, Backup-/Archivfrist und Wiederherstellbarkeit einschließlich privater Inhalte testen. |
 | OAuth-/Google-, Stripe-, Resend- und Azure-Verarbeitung | Projektcode enthält Widerrufs-/Löschpfade; Provider speichert zusätzlich die von CloseFlow übermittelten Daten und technische Ereignisse. | Je Anbieter Datentyp, Region, Betriebs-/Abuse-Log-Ausnahmen, Retention nach Vertrags-/Dashboardbeleg und Löschbestätigung festhalten. |
+
+## Live-Nachprüfung 2026-12-11
+
+- Read-only Production-Aggregat für `audit_logs`: 1 Zeile insgesamt, davon 0 älter als 12 Monate. Es wurden keine Felder/Logtexte gelesen.
+- `public.security_events` existiert in Production weiterhin nicht; die notwendige Migration ist daher noch nicht produktiv ausgerollt.
+- `vercel.json` plant `/api/cron/audit-log-retention` täglich um 08:00 UTC. `test:cron-auth-contract` besteht 1/1 (direkter Node-Aufruf mit `--test-isolation=none` nach `spawn EPERM` des npm-Wrappers); `test:audit-log-retention` besteht 6/6.
+- Der read-only Runtime-Log-Abruf für den Cron-Endpunkt lief in ein Timeout. Es gibt damit keinen neuen Beleg über eine tatsächliche erfolgreiche Production-Ausführung oder über einen Alarm bei Ausbleiben.
+- Keine Daten geändert oder gelöscht.
 
 ## Quellen für Providerfristen
 
