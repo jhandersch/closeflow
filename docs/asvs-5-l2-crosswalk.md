@@ -1,6 +1,6 @@
 # OWASP ASVS 5.0.0 – Level-2-Abgleich
 
-Stand: 2026-12-10
+Stand: 2026-12-11
 CloseFlow-Ziel: ASVS Level 2
 
 ## Verbindliche Prüfbasis
@@ -11,7 +11,7 @@ Quelle zur Kumulativität: [OWASP ASVS v5.0, Abschnitt „Verification Levels“
 
 ## Vollständigkeitsinventar
 
-Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Am 2026-12-10 sind alle 253 IDs einzeln bewertet: 52 begründet N/A, 185 Partial, 16 Open und keine mehr ungeprüft. 100 % bezeichnet nur die Bewertungsabdeckung, nicht Erfüllung oder Compliance.
+Die Datei [`asvs-5-l2-requirements.csv`](./asvs-5-l2-requirements.csv) enthält jede Anforderung mit Mindestlevel 1 oder 2, Kapitel, Versionsnummer, Projektkontroll-/Scope-/Bewertungs-/Evidenzfeldern. Sie ist ein Vollständigkeitsindex; „Unreviewed“ bedeutet ausdrücklich, dass noch keine Erfüllung festgestellt wurde. Der CSV-Abgleich vom 2026-12-11 bestätigt alle 253 eindeutigen IDs: 52 begründet N/A, 185 Partial, 16 Open und keine mehr ungeprüft. 100 % bezeichnet nur die Bewertungsabdeckung, nicht Erfüllung oder Compliance.
 
 | Kapitel | ASVS-Thema | L1 | zusätzliche L2 | kumulativ L2 |
 |---|---|---:|---:|---:|

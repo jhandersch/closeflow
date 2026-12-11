@@ -47,3 +47,50 @@ test('release acceptance stays NO-GO while checklist controls remain open', asyn
   );
   assert.match(workflow, /npm run test:security-release-gate-contract/);
 });
+
+test('ASVS level 2 inventory is complete and its published totals match the CSV', async () => {
+  const [csv, crosswalk, register] = await Promise.all([
+    readFile(join(root, 'docs', 'asvs-5-l2-requirements.csv'), 'utf8'),
+    readFile(join(root, 'docs', 'asvs-5-l2-crosswalk.md'), 'utf8'),
+    readFile(join(root, 'docs', 'security-control-register.md'), 'utf8'),
+  ]);
+
+  const parseCsvRow = (line) => {
+    const fields = [];
+    let field = '';
+    let quoted = false;
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index];
+      if (character === '"' && quoted && line[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (character === '"') {
+        quoted = !quoted;
+      } else if (character === ',' && !quoted) {
+        fields.push(field);
+        field = '';
+      } else {
+        field += character;
+      }
+    }
+    fields.push(field);
+    assert.equal(quoted, false, 'CSV row must close every quoted field');
+    return fields;
+  };
+
+  const rows = csv.trim().split(/\r?\n/).slice(1).map(parseCsvRow);
+  assert.equal(rows.length, 253);
+  const ids = rows.map((row) => row[1]);
+  assert.equal(new Set(ids).size, 253, 'ASVS requirement IDs must be unique');
+  assert.ok(ids.every((id) => /^V(?:[1-9]|1[0-7])\.\d+\.\d+$/.test(id)));
+
+  const counts = rows.reduce((result, row) => {
+    result[row[7]] = (result[row[7]] ?? 0) + 1;
+    return result;
+  }, {});
+  assert.deepEqual(counts, { 'N/A': 52, Partial: 185, Open: 16 });
+  assert.match(crosswalk, /52 begründet N\/A, 185 Partial, 16 Open und keine mehr ungeprüft/);
+  const asvsControl = register.split(/\r?\n/).find((line) => line.startsWith('| 03.01 |'));
+  assert.ok(asvsControl);
+  assert.match(asvsControl, /52 begründet N\/A, 185 Partial, 16 Open, 0 Unreviewed/);
+});

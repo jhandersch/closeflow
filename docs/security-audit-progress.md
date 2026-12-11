@@ -1007,3 +1007,9 @@ Der lokale Next-Server auf Loopback lieferte `/login` 200, `/api/health` 200 (`d
 - Read-only Production-Aggregat: `audit_logs` enthält 1 Zeile und 0 über 12 Monate; `public.security_events` existiert weiterhin nicht.
 - `vercel.json` plant die 12-Monats-Retention täglich um 08:00 UTC. Retention-Contract 6/6 und Cron-Auth-Contract 1/1 bestanden. Der Vercel-Runtime-Log-Abruf für den Endpunkt lief in ein Timeout; tatsächliche erfolgreiche Ausführung ist nicht nachgewiesen.
 - Keine Kundendaten gelesen, geändert oder gelöscht. CRM-Trash-/Workspace-Purge, Backup-/Storage-/Providerkopien, Rechtsaufbewahrung und Alarmierung benötigen noch Frist-/Verantwortungsentscheidungen und Live-Nachweise. 02.16 bleibt **Teilweise**; Details: [`data-retention-evidence.md`](./data-retention-evidence.md).
+
+## Kontrolle 03.01 – ASVS-Vollständigkeitszähler abgeglichen — 2026-12-11
+
+- CSV enthält 253 Zeilen mit 253 eindeutigen IDs aus allen 17 Kapiteln V1–V17: 52 N/A, 185 Partial, 16 Open, 0 Unreviewed.
+- Dabei wurde ein veralteter Zähler in der 182-Kontrollen-Registerzeile gefunden: V16 fehlte und die damaligen ASVS-Zustände stimmten nicht mehr mit CSV/Crosswalk überein. Die Registerzeile ist korrigiert.
+- Der Release-Gate-Contract prüft jetzt CSV-Zeilenzahl, ID-Format/Eindeutigkeit, Ergebniszähler sowie Konsistenz zwischen CSV, Crosswalk und Register. `test:security-release-gate-contract` besteht 2/2. Bewertungsabdeckung ist keine Erfüllungs-/Compliancequote; alle 185 Partial und 16 Open bleiben sichtbar.
