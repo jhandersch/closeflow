@@ -1,6 +1,6 @@
 # Nachweis: kritische Datenbankzugriffe und Audit-Log-Zugriffsrechte
 
-Stand: 2026-12-09
+Stand: 2026-12-11
 Kontrolle: 02.15 – Protokollierung kritischer Datenbankzugriffe
 
 ## Production-Befund und Korrektur
@@ -17,11 +17,15 @@ Read-only Post-Migration-Prüfung mit `has_table_privilege` bestätigte:
 | `authenticated` | Ja | Ja | Nein | Nein | Nein |
 | `service_role` | Ja | Ja | Nein | Nein | Nein |
 
+**Erneute Production-Prüfung 2026-12-11 (Katalog/Settings, ohne Logzeilen):** `anon` hat weiterhin keines der sieben Tabellenrechte. `authenticated` und `service_role` besitzen nur `SELECT`/`INSERT`; UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER sind false. `audit_logs` hat RLS aktiviert, `FORCE ROW LEVEL SECURITY` ist aus, und es existieren zwei Policies. Der `postgres`-Owner behält die erwarteten Owner-Vollrechte. `purge_expired_audit_logs(integer)` ist `SECURITY DEFINER`, ausführbar für `service_role` und `postgres`, nicht für `anon` oder `authenticated`. `pgaudit` ist nicht installiert; `pgaudit.log` ist `none`, und `log_statement` steht auf `ddl`. Damit ist kein Datenbank-Audit für direkte privilegierte SELECT-/DML-Aktionen nachgewiesen. Supabase dokumentiert PGAudit als Option zur selektiven Erfassung solcher PostgreSQL-Aktivitäten ([PGAudit: Postgres Auditing](https://supabase.com/docs/guides/database/extensions/pgaudit)); Aktivierung und Umfang sind hier nicht vorgenommen, weil Logvolumen, Retention und Weiterleitung noch nicht festgelegt sind.
+
 Die bestehenden Audit-Log-RLS-Policies begrenzen weiterhin, welche Zeilen authentifizierte Nutzer lesen bzw. mit den dafür vorgesehenen Rechten anhängen dürfen. Die Retention-Bereinigung ist eine separate SECURITY DEFINER-Funktion mit service-role-only EXECUTE und benötigt kein direktes Tabellen-DELETE-Recht für `service_role`.
 
 ## Lokale Tests
 
 - `node --test --test-isolation=none tests/supabase-function-grant-contract.test.mjs`: **11/11 bestanden** nach dem Timestamp-Abgleich.
+- `node --test --test-isolation=none tests/audit-log-access-contract.test.mjs`: **1/1 bestanden**. Der npm-Wrapper scheiterte zuvor vor Teststart mit Windows `spawn EPERM`; derselbe Test lief mit explizitem `--test-isolation=none` erfolgreich.
+- `npm run test:audit-log-retention`: **6/6 bestanden**.
 - Die Integration-Suite `test:local-privileged-security-migrations` war zuvor lokal mit den Audit-Log-Rechteassertions bestanden (15/15 laut bestehendem Prüfprotokoll). Der aktuelle erneute Restore-/Docker-Test konnte wegen Docker-Desktop-HTTP-500 nicht ausgeführt werden.
 
 ## Umfangsgrenzen
