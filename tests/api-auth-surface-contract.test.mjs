@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../src/app/api/", import.meta.url));
 const publicRoutes = new Set([
   "health/route.ts",
+  // Public POST, but gated by the maintenance secret and a shared rate limit.
+  "maintenance/access/route.ts",
   "feedback/route.ts",
   "stripe/webhook/route.ts",
   "cron/alerts/route.ts",
