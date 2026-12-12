@@ -249,3 +249,46 @@ und `test:local-legacy-invite` (10). Damit wurden Rollenrechte, direkte Schreibs
 Workspace-Wechsel, Invite-Replay, Lösch-Rollback, AAL2 und Tenant-Erhalt erneut lokal belegt.
 Die Testkonten und Workspaces wurden durch die Skripte bereinigt; eine eingeloggte
 Browser-/UI-Prüfung und jede Produktionsprüfung bleiben offen.
+
+## Fortschreibung 2026-12-12 — Checklistenpunkt 1: MFA für privilegierte Konten
+
+**Status: OFFEN.** Ein schreibgeschützter Aggregat-Query in der Produktionsdatenbank ergab
+1 Workspace-Konto mit Rolle `owner` oder `admin`; davon hatte 0 einen verifizierten Faktor in
+`auth.mfa_factors`. Die Abfrage gab weder E-Mail-Adressen noch Nutzer-IDs zurück. Damit ist
+MFA für privilegierte Konten noch nicht als vollständig ausgerollt nachgewiesen.
+
+### Reproduzierbare Nachweise
+
+- Live-Supabase-Projekt `itqzelpofshmzeajvmma`: `ACTIVE_HEALTHY`, Region `eu-central-1`,
+  PostgreSQL 17.6.1.121.
+- Produktions-Abfrage (nur aggregierte Zähler): `workspace_members`-Rollen `owner`/`admin`
+  gegen verifizierte Zeilen aus `auth.mfa_factors`: `1` privilegiertes Workspace-Konto,
+  `0` Konten mit verifiziertem Faktor, `1` ohne verifizierten Faktor.
+- Vercel-Preview, `GET /api/admin/overview` ohne Session: HTTP `401 Unauthorized`; keine
+  Nutzerdaten im Response. Das belegt nur den anonymen Zugriffsschutz, nicht AAL1/AAL2.
+- Production, `GET /login`: HTTP `503` mit der Wartungsseite und dem Passwortformular; die
+  Anwendung bleibt im Wartungsmodus. Kein Maintenance-Passwort oder OTP wurde ausgelesen,
+  protokolliert oder in Chat/Tests übertragen.
+- Bestehende Anwendungsgates statisch geprüft: Login prüft Supabase-AAL und verlangt bei
+  vorhandenem Faktor die MFA-Challenge; Admin- und ausgewählte privilegierte Routen verwenden
+  `requireAal2` bzw. `requireMfaForWorkspaceRole`. Das beweist noch keine erzwungene MFA für
+  jedes privilegierte Konto oder jede privilegierte Aktion.
+- Lokale Contracts mit Node-Test-Isolation deaktiviert: MFA-Recovery `2/2`, Session-Schutz
+  `2/2`, Workspace-Rollen `2/2`, generische Security-Fehler `1/1`, API-Auth-Oberfläche `1/1`.
+  Der API-Auth-Oberflächenvertrag klassifiziert `/api/maintenance/access` ausdrücklich als
+  öffentlich erreichbaren, aber passwort- und rate-limit-geschützten Sonderendpunkt.
+
+### Offen und nächste Abnahme
+
+- Lokale Live-Integration nicht ausführbar: Docker-Engine aus dieser Sitzung nicht erreichbar;
+  `127.0.0.1:54321` und `127.0.0.1:3000` lauschten nicht. Daher wurde kein lokaler AAL1/AAL2-
+  API-Integrationstest gestartet.
+- Die MFA-Seite des Supabase-Dashboards blieb bei diesem Durchlauf im Ladezustand. Die frühere
+  Dashboard-Notiz zur TOTP-Konfiguration wurde dadurch nicht erneut bestätigt.
+- Für den produktiven End-to-End-Nachweis muss der privilegierte CloseFlow-Kontoinhaber TOTP
+  in CloseFlow aktivieren und selbst den QR-Code sowie den ersten Code in der App bestätigen.
+  Danach sind Login mit AAL1, MFA-Challenge, Wechsel auf AAL2 und Ablehnung sensibler Aktionen
+  bei AAL1 gegen die Produktions- oder freigegebene Staging-Umgebung zu prüfen. OTP und
+  Zugangscode bleiben beim Nutzer und werden nicht geteilt.
+- Bis diese Schritte für alle privilegierten Konten erledigt und die relevanten Admin-/Owner-
+  Schreibpfade mit AAL1/AAL2 getestet sind, bleibt Punkt 1 offen.
