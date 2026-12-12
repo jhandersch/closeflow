@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
+import { getRouteUser, loadWorkspaceForUser, requireAal2 } from "@/lib/supabase/route";
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
@@ -20,6 +20,10 @@ export async function GET(request: Request) {
   const role = await getWorkspaceUserRole(supabase, workspace.id, user.id);
   if (!role.ok || (role.role !== "owner" && role.role !== "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const authz = await requireAal2(request, supabase);
+  if (!authz.ok) {
+    return NextResponse.json({ error: authz.message }, { status: authz.status });
   }
   const limit = Math.min(Math.max(Number(new URL(request.url).searchParams.get("limit")) || 50, 1), 200);
   const { data, error: queryError } = await supabase

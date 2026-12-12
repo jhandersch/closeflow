@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
     getRouteUser,
     loadWorkspaceForUser,
+    requireAal2,
 } from "@/lib/supabase/route";
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 
@@ -84,6 +85,14 @@ export async function GET(request: Request) {
                     "Only the workspace owner can view billing.",
             },
             { status: 403 },
+        );
+    }
+
+    const authz = await requireAal2(request, supabase);
+    if (!authz.ok) {
+        return NextResponse.json(
+            { error: authz.message },
+            { status: authz.status },
         );
     }
 
