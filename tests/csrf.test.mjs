@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { isCrossSiteApiWrite } from "../src/lib/csrf.ts";
 
@@ -7,6 +8,12 @@ const base = { method: "POST", pathname: "/api/leads", origin: null, host: "www.
 test("same-origin and header-less writes pass", () => {
   assert.equal(isCrossSiteApiWrite({ ...base, origin: "https://www.closeflowapp.de", secFetchSite: "same-origin" }), false);
   assert.equal(isCrossSiteApiWrite(base), false);
+});
+
+test("proxy compares the browser origin with the parsed request host", () => {
+  const proxy = readFileSync("src/proxy.ts", "utf8");
+  assert.match(proxy, /host:\s*request\.nextUrl\.host/);
+  assert.doesNotMatch(proxy, /host:\s*request\.headers\.get\("x-forwarded-host"\)/);
 });
 
 test("cross-site writes are rejected", () => {

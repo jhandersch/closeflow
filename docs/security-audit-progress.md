@@ -319,3 +319,19 @@ HTTP `401 Unauthorized` und keine Daten. Die lokale Supabase-Datenbank auf `127.
 ist ebenfalls nicht erreichbar. Daher fehlt weiterhin der authentifizierte AAL1/AAL2-Test.
 Punkt 1 bleibt offen, bis TOTP für alle privilegierten Konten aktiviert und die AAL1/AAL2-
 Ablehnungen sowie Erfolge live nachgewiesen sind.
+
+### Wartungszugang: Same-Origin-Request durch CSRF-Proxy blockiert — 2026-12-12
+
+Der Nutzer meldete beim Absenden des Wartungszugangs `Cross-site request blocked`. Die offene
+CloseFlow-Seite wurde geprüft: Browser-Origin `https://www.closeflowapp.de`, Formularziel
+`/api/maintenance/access` relativ zur aktuellen Origin. Der CSRF-Proxy verglich bislang die
+Origin mit `x-forwarded-host` bzw. `host`, die bei der Vercel-Apex-/`www`-Weiterleitung vom
+Browser-Origin abweichen können. Der Vergleich verwendet jetzt `request.nextUrl.host` aus der
+eingehenden Request-URL; die Ablehnung echter `Sec-Fetch-Site: cross-site`-Schreibzugriffe
+bleibt aktiv.
+
+Regression Contracts: CSRF `4/4`, Maintenance-Route und Formular `14/14`, ESLint bestanden.
+Der Live-Submit wurde nicht mit dem Nutzercode durchgeführt. Der Deployment-/Live-Test muss
+noch bestätigen, dass der Browser-Submit nicht mehr fälschlich geblockt wird; bis dahin soll
+der Nutzer den Code nicht mehrfach absenden, damit das gemeinsame Rate-Limit nicht ausgelöst
+wird.
