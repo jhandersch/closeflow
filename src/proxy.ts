@@ -11,7 +11,7 @@ import {
   maintenanceHtml,
 } from "./lib/maintenance";
 import { isOversizedApiRequest } from "./lib/inputLimits";
-import { isCrossSiteApiWrite } from "./lib/csrf";
+import { getMaintenanceCsrfDiagnostic, isCrossSiteApiWrite } from "./lib/csrf";
 
 import { buildCsp, generateNonce } from "./lib/csp";
 
@@ -51,7 +51,18 @@ export async function proxy(request: NextRequest) {
       hasAuthorizationHeader: request.headers.has("authorization"),
     })
   ) {
-    return NextResponse.json({ error: "Cross-site request blocked" }, { status: 403 });
+    const diagnostic = getMaintenanceCsrfDiagnostic({
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+      origin: request.headers.get("origin"),
+      host: request.nextUrl.host,
+      secFetchSite: request.headers.get("sec-fetch-site"),
+      hasAuthorizationHeader: request.headers.has("authorization"),
+    });
+    return NextResponse.json({
+      error: "Cross-site request blocked",
+      ...(diagnostic ? { diagnostic } : {}),
+    }, { status: 403 });
   }
 
   if (!isMaintenanceEnabled(process.env.MAINTENANCE_MODE)) {
