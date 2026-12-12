@@ -20,6 +20,14 @@ export async function GET(request: Request) {
         );
     }
 
+    const authz = await requireAal2(request, supabase);
+    if (!authz.ok) {
+        return NextResponse.json(
+            { error: authz.message },
+            { status: authz.status },
+        );
+    }
+
     const preferredWorkspaceId =
         request.headers.get(
             "x-closeflow-workspace-id",
@@ -85,14 +93,6 @@ export async function GET(request: Request) {
                     "Only the workspace owner can view billing.",
             },
             { status: 403 },
-        );
-    }
-
-    const authz = await requireAal2(request, supabase);
-    if (!authz.ok) {
-        return NextResponse.json(
-            { error: authz.message },
-            { status: authz.status },
         );
     }
 

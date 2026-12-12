@@ -376,6 +376,33 @@ aktuelle read-only Aggregatstand ist 1/1 privilegierte Konten mit verifiziertem 
 Kontoinhaber meldet die MFA-Bestätigung der Sitzung. Die AAL1-Ablehnung und der AAL2-Erfolg an
 den geschützten API-Pfaden sind weiterhin live zu testen.
 
+### Lokale Live-Abnahme der privilegierten Lesepfade — 2026-12-13
+
+Der lokale Docker-Engine-Server war verfügbar (`29.8.2`), die Supabase-Instanz lief auf
+Loopback und `/api/health` des lokalen Next.js-Servers lieferte HTTP `200`. Die lokale
+Konfiguration wurde vor dem Lauf auf Loopback und `CLOSEFLOW_LOCAL_DB=1` geprüft; Production
+wurde nicht angesprochen.
+
+Der neue `npm run test:local-privileged-mfa`-Integrationstest erstellt ein zufälliges,
+bestätigtes `.invalid`-Auth-Konto, erzeugt über Supabase TOTP erst eine AAL1- und danach eine
+verifizierte AAL2-Session, legt einen eigens markierten Workspace an und testet nur Statuscodes.
+Ergebnisse für **beide** Pfade (`GET /api/audit-logs?limit=1` und `GET /api/billing`): ohne
+Session `401`, AAL1 `403`, AAL2 `200` (**6/6**). Testkonto und Workspace werden anhand der
+jeweils erzeugten IDs bereinigt; keine Antwortinhalte oder Testgeheimnisse werden ausgegeben.
+
+Der erste Lauf deckte einen echten Reihenfolgefehler auf: RLS verweigerte AAL1 vor dem bisherigen
+`requireAal2`-Aufruf den Workspace-Read. Beim Audit-Endpunkt wurde der Workspace-Fehler als
+„kein Workspace“ behandelt und mit leerem `200` beantwortet; Billing lieferte einen `500`.
+Beide Routen prüfen AAL2 jetzt vor Workspace-/Datenabfragen; Audit-Workspacefehler schlagen
+zusätzlich fail-closed mit `500` fehl. Nach dem Fix bestehen die lokalen Live-Fälle 6/6, die
+MFA-/Session-/Rollen-Contracts 8/8, gezieltes ESLint und `tsc --noEmit`.
+
+**Release-Abnahme offen:** Der Fix muss noch in Production ausgerollt werden. Der angemeldete
+Dashboard-Tab bleibt für weitere Tests geöffnet. Der Production-Login ist im Wartungsmodus;
+der isolierte lokale End-to-End-Nachweis ersetzt daher nicht die Produktionsabnahme. Punkt 1
+bleibt bis zum grünen Deployment und einer passenden Live-Probe als „umgesetzt, Release-Nachweis
+offen“ markiert.
+
 ### hCaptcha: unnötiges Neulösen beim Wechsel des Anmeldemodus
 
 Die bisherige UI löschte und resettete das hCaptcha bei jedem Wechsel zwischen Anmeldung,
