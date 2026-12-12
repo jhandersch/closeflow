@@ -3,6 +3,7 @@ const MAINTENANCE_ACCESS_ORIGINS = new Set([
   "https://closeflowapp.de",
   "https://www.closeflowapp.de",
 ]);
+const MAINTENANCE_ACCESS_HOSTS = new Set(["closeflowapp.de", "www.closeflowapp.de"]);
 
 // Server-to-server callers: no browser session cookie, authenticated by signature or bearer secret.
 const EXEMPT_PREFIXES = ["/api/stripe/webhook", "/api/cron/"];
@@ -15,6 +16,40 @@ type CsrfInput = {
   secFetchSite: string | null;
   hasAuthorizationHeader: boolean;
 };
+
+export type MaintenanceCsrfDiagnostic =
+  | "maintenance-origin-missing"
+  | "maintenance-origin-invalid"
+  | "maintenance-origin-untrusted";
+
+export function getMaintenanceCsrfDiagnostic(input: CsrfInput): MaintenanceCsrfDiagnostic | null {
+  if (input.pathname !== "/api/maintenance/access") return null;
+  if (!input.origin) {
+    const host = input.host?.toLowerCase().split(":")[0] ?? "";
+    if (
+      MAINTENANCE_ACCESS_HOSTS.has(host) &&
+      (input.secFetchSite === "same-origin" || input.secFetchSite === "same-site")
+    ) {
+      return null;
+    }
+    return "maintenance-origin-missing";
+  }
+  try {
+    const parsedOrigin = new URL(input.origin);
+    if (MAINTENANCE_ACCESS_ORIGINS.has(parsedOrigin.origin)) return null;
+    if (
+      input.host &&
+      parsedOrigin.host === input.host &&
+      (parsedOrigin.protocol === "https:" ||
+        (parsedOrigin.protocol === "http:" && /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(input.host)))
+    ) {
+      return null;
+    }
+    return "maintenance-origin-untrusted";
+  } catch {
+    return "maintenance-origin-invalid";
+  }
+}
 
 /*
  * Defense in depth next to SameSite cookies: a browser-initiated write to /api
@@ -31,14 +66,7 @@ export function isCrossSiteApiWrite(input: CsrfInput) {
   // This form is served on the apex/www aliases. Trust only an exact official
   // Origin here; all other API writes still use the Sec-Fetch-Site check below.
   if (pathname === "/api/maintenance/access") {
-    if (!input.origin) return true;
-    try {
-      const parsedOrigin = new URL(input.origin);
-      if (MAINTENANCE_ACCESS_ORIGINS.has(parsedOrigin.origin)) return false;
-      return input.host === null || parsedOrigin.host !== input.host;
-    } catch {
-      return true;
-    }
+    return getMaintenanceCsrfDiagnostic(input) !== null;
   }
 
   if (input.secFetchSite === "cross-site") return true;

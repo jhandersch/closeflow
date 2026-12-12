@@ -332,6 +332,18 @@ Ausnahme gilt nur für den passwortgeschützten Wartungszugang. Andere API-Schre
 prüfen `Sec-Fetch-Site` weiterhin unverändert.
 
 CSRF-Contracts: `5/5`, Maintenance-Route und Formular: `14/14`, ESLint bestanden. Der
-Nutzercode wurde nicht ausgelesen oder erneut gesendet. Der zweite Fix ist noch nicht live;
-nach Deployment steht ein einzelner Submit-Test aus. Bis dahin den Code nicht erneut senden,
-damit das gemeinsame Rate-Limit nicht ausgelöst wird.
+Nutzercode wurde nicht ausgelesen oder erneut gesendet. Der zweite Fix wurde in Production
+ausgerollt, der Nutzer meldete danach jedoch weiter denselben generischen Fehler, sowohl aus
+dem ChatGPT-In-App-Browser als auch aus Firefox. Vercel bestätigt, dass das aktuelle
+Production-Deployment auf `www.closeflowapp.de` und `closeflowapp.de` liegt. Vercel-Runtime-Logs
+enthalten für den Proxy-Block keine Einträge.
+
+Als nächster Diagnoseschritt ergänzt `codex/fix-maintenance-csrf-diagnostic` einen begrenzten,
+nicht-sensiblen Fehlercode (fehlende, ungültige oder nicht erlaubte Origin) nur für diesen
+Wartungsendpunkt. Der Code wird weder protokolliert noch enthält er Origin-Werte. Zudem darf
+ein Request ohne `Origin` nur passieren, wenn Browser-Metadaten `same-origin` oder `same-site`
+melden und der Zielhost einer der zwei offiziellen Domains entspricht. Fremde Hosts und
+`cross-site`-Requests ohne vertrauenswürdige Origin bleiben gesperrt. CSRF `6/6`, Maintenance
+`14/14`, ESLint bestanden. Eine einzelne weitere Übermittlung zur Anzeige des Diagnosecodes
+ist nach dem nächsten Production-Deployment nötig; bis dahin den Zugangscode nicht erneut
+absenden.

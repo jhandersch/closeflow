@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { isCrossSiteApiWrite } from "../src/lib/csrf.ts";
+import {
+  getMaintenanceCsrfDiagnostic,
+  isCrossSiteApiWrite,
+} from "../src/lib/csrf.ts";
 
 const base = { method: "POST", pathname: "/api/leads", origin: null, host: "www.closeflowapp.de", secFetchSite: null, hasAuthorizationHeader: false };
 
@@ -47,6 +50,22 @@ test("maintenance access trusts only the exact CloseFlow origins", () => {
     secFetchSite: "same-site",
   }), true);
   assert.equal(isCrossSiteApiWrite({ ...maintenance, origin: null }), true);
+});
+
+test("maintenance access permits same-site requests with missing Origin only for official hosts", () => {
+  const maintenance = { ...base, pathname: "/api/maintenance/access", origin: null };
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, secFetchSite: "same-origin" }), false);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, secFetchSite: "same-site" }), false);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, secFetchSite: "cross-site" }), true);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, host: "evil.example", secFetchSite: "same-site" }), true);
+});
+
+test("maintenance CSRF diagnostics classify only the rejection reason", () => {
+  const maintenance = { ...base, pathname: "/api/maintenance/access" };
+  assert.equal(getMaintenanceCsrfDiagnostic({ ...maintenance, origin: null, secFetchSite: "cross-site" }), "maintenance-origin-missing");
+  assert.equal(getMaintenanceCsrfDiagnostic({ ...maintenance, origin: "not an origin" }), "maintenance-origin-invalid");
+  assert.equal(getMaintenanceCsrfDiagnostic({ ...maintenance, origin: "https://evil.example" }), "maintenance-origin-untrusted");
+  assert.equal(getMaintenanceCsrfDiagnostic({ ...maintenance, origin: "https://www.closeflowapp.de" }), null);
 });
 
 test("reads, non-api paths, bearer calls, webhook and cron are not checked", () => {
