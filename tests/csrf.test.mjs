@@ -13,6 +13,12 @@ test("cross-site writes are rejected", () => {
   assert.equal(isCrossSiteApiWrite({ ...base, secFetchSite: "cross-site" }), true);
   assert.equal(isCrossSiteApiWrite({ ...base, origin: "https://evil.example" }), true);
   assert.equal(isCrossSiteApiWrite({ ...base, origin: "not a url" }), true);
+  assert.equal(isCrossSiteApiWrite({
+    ...base,
+    pathname: "/api/maintenance/access",
+    origin: "https://evil.example",
+    secFetchSite: "cross-site",
+  }), true);
 });
 
 test("reads, non-api paths, bearer calls, webhook and cron are not checked", () => {

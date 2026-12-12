@@ -2,7 +2,6 @@ import { translateText } from "@/lib/i18n";
 import type { AppLanguage } from "@/lib/i18n";
 import { buildInviteEmail, buildNotificationEmail } from "@/lib/email-templates";
 import { Resend } from "resend";
-const resend = new Resend(process.env.RESEND_API_KEY);
 type SendInviteEmailParams = {
     to: string;
     inviteUrl: string;
@@ -15,7 +14,7 @@ export async function sendWorkspaceInviteEmail({ to, inviteUrl, workspaceName = 
         throw new Error(translateText("RESEND_API_KEY is missing"));
     }
     const { subject, html } = buildInviteEmail(language === "de" ? "de" : "en", { workspaceName, inviteUrl });
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await new Resend(apiKey).emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
@@ -37,7 +36,7 @@ export async function sendOperatorAlertEmail({ to, subject, lines, }: {
         throw new Error("RESEND_API_KEY is missing");
     }
     const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const { error } = await resend.emails.send({
+    const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
@@ -60,7 +59,7 @@ export async function sendNotificationEmail({ to, items, language = "en", baseUr
     }
     const appUrl = `${baseUrl}/notifications`;
     const { subject, html } = buildNotificationEmail(language === "de" ? "de" : "en", { items, appUrl });
-    const { error } = await resend.emails.send({
+    const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
