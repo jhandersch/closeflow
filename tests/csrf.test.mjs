@@ -28,6 +28,27 @@ test("cross-site writes are rejected", () => {
   }), true);
 });
 
+test("maintenance access trusts only the exact CloseFlow origins", () => {
+  const maintenance = { ...base, pathname: "/api/maintenance/access" };
+  assert.equal(isCrossSiteApiWrite({
+    ...maintenance,
+    origin: "https://www.closeflowapp.de",
+    secFetchSite: "cross-site",
+  }), false);
+  assert.equal(isCrossSiteApiWrite({
+    ...maintenance,
+    origin: "https://closeflowapp.de",
+    host: "www.closeflowapp.de",
+    secFetchSite: "cross-site",
+  }), false);
+  assert.equal(isCrossSiteApiWrite({
+    ...maintenance,
+    origin: "https://evil.example",
+    secFetchSite: "same-site",
+  }), true);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, origin: null }), true);
+});
+
 test("reads, non-api paths, bearer calls, webhook and cron are not checked", () => {
   const evil = { ...base, origin: "https://evil.example", secFetchSite: "cross-site" };
   assert.equal(isCrossSiteApiWrite({ ...evil, method: "GET" }), false);
