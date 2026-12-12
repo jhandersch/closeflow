@@ -86,8 +86,6 @@ export default function LoginPage() {
     const changeMode = useCallback((nextMode: LoginMode) => {
         if (nextMode === modeRef.current) return;
         modeRef.current = nextMode;
-        setCaptchaToken(null);
-        setCaptchaResetKey((value) => value + 1);
         setMode(nextMode);
     }, []);
 
@@ -308,14 +306,20 @@ export default function LoginPage() {
 
         if (!captchaSiteKey) {
             setError(
-                "CAPTCHA is not configured for this deployment."
+                t(
+                    "auth.captchaNotConfigured",
+                    "CAPTCHA is not configured for this deployment."
+                )
             );
             return;
         }
 
         if (!captchaToken) {
             setError(
-                "Complete the CAPTCHA verification before continuing."
+                t(
+                    "auth.captchaRequired",
+                    "Complete the CAPTCHA verification before continuing."
+                )
             );
             return;
         }
@@ -323,35 +327,49 @@ export default function LoginPage() {
         setLoading(true);
         setError(null);
         setSuccess(null);
+        let captchaAttempted = false;
+        try {
+            captchaAttempted = true;
+            const { error } = await supabase.auth.signInWithOtp({
+                email: email.trim(),
+                options: {
+                    emailRedirectTo: getAuthRedirectPath(),
+                    captchaToken,
+                    data: { language },
+                },
+            });
 
-        const { error } = await supabase.auth.signInWithOtp({
-            email: email.trim(),
-            options: {
-                emailRedirectTo: getAuthRedirectPath(),
-                captchaToken: captchaToken || undefined,
-                data: { language },
-            },
-        });
-
-        if (error) {
-            setError(
-                error.message ||
+            if (error) {
+                setError(
+                    error.message ||
+                        t(
+                            "auth.magicLinkFailed",
+                            "Could not send magic link"
+                        )
+                );
+            } else {
+                setSuccess(
                     t(
-                        "auth.magicLinkFailed",
-                        "Could not send magic link"
+                        "auth.magicLinkSent",
+                        "Magic link sent. Check your inbox."
                     )
-            );
-        } else {
-            setSuccess(
-                t(
-                    "auth.magicLinkSent",
-                    "Magic link sent. Check your inbox."
+                );
+                changeMode("login");
+            }
+        } catch (error) {
+            setError(
+                getUserFacingErrorMessage(
+                    error,
+                    t("auth.magicLinkFailed", "Could not send magic link")
                 )
             );
-            changeMode("login");
+        } finally {
+            setLoading(false);
+            if (captchaAttempted) {
+                setCaptchaToken(null);
+                setCaptchaResetKey((value) => value + 1);
+            }
         }
-
-        setLoading(false);
     };
 
     const startMfaIfRequired = async (): Promise<boolean> => {
@@ -458,6 +476,7 @@ export default function LoginPage() {
         setLoading(true);
         setError(null);
         setSuccess(null);
+        let captchaAttempted = false;
 
         try {
             const captchaRequired =
@@ -468,17 +487,24 @@ export default function LoginPage() {
 
             if (captchaRequired && !captchaSiteKey) {
                 throw new Error(
-                    "CAPTCHA is not configured for this deployment."
+                    t(
+                        "auth.captchaNotConfigured",
+                        "CAPTCHA is not configured for this deployment."
+                    )
                 );
             }
 
             if (captchaRequired && !captchaToken) {
                 throw new Error(
-                    "Complete the CAPTCHA verification before continuing."
+                    t(
+                        "auth.captchaRequired",
+                        "Complete the CAPTCHA verification before continuing."
+                    )
                 );
             }
 
             if (mode === "login") {
+                captchaAttempted = true;
                 const { error } = await supabase.auth.signInWithPassword({
                     email: email.trim(),
                     password,
@@ -519,6 +545,7 @@ export default function LoginPage() {
                 );
                 resetUrl.searchParams.set("next", "/login?mode=reset");
 
+                captchaAttempted = true;
                 const { error } =
                     await supabase.auth.resetPasswordForEmail(email.trim(), {
                         redirectTo: resetUrl.toString(),
@@ -613,6 +640,7 @@ export default function LoginPage() {
             }
 
             if (mode === "signup") {
+                captchaAttempted = true;
                 const { data, error } = await supabase.auth.signUp({
                     email: email.trim(),
                     password,
@@ -808,7 +836,10 @@ export default function LoginPage() {
             );
         } finally {
             setLoading(false);
-            setCaptchaResetKey((value) => value + 1);
+            if (captchaAttempted) {
+                setCaptchaToken(null);
+                setCaptchaResetKey((value) => value + 1);
+            }
         }
     };
 
@@ -992,6 +1023,7 @@ export default function LoginPage() {
                     mode === "forgot" ||
                     mode === "magic" ? (
                         <HCaptchaWidget
+                            language={language}
                             onToken={setCaptchaToken}
                             resetKey={captchaResetKey}
                         />

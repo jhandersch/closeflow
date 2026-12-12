@@ -56,6 +56,8 @@ export const germanKeyTranslations: Record<string, string> = {
     "auth.authenticatorRequiredForPasswordReset": "Bestätigen Sie das Zurücksetzen des Passworts mit Ihrer Authenticator-App.",
     "auth.backToLogin": "Zurück zur Anmeldung",
     "auth.cancelReset": "Zurücksetzen abbrechen",
+    "auth.captchaNotConfigured": "CAPTCHA ist für diese Bereitstellung nicht konfiguriert.",
+    "auth.captchaRequired": "Bitte löse die CAPTCHA-Prüfung, bevor du fortfährst.",
     "auth.confirmPassword": "Neues Passwort bestätigen",
     "auth.connectionFailed": "Die Verbindung ist fehlgeschlagen. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
     "auth.continueWithGoogle": "Mit Google fortfahren",
