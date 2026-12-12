@@ -13,17 +13,21 @@ export async function GET(request: Request) {
     windowMs: 10 * 60 * 1000,
   });
   if (!limited.success) return rateLimitResponse(limited);
-  const { workspace } = await loadWorkspaceForUser(supabase, user.id);
+  const authz = await requireAal2(request, supabase);
+  if (!authz.ok) {
+    return NextResponse.json({ error: authz.message }, { status: authz.status });
+  }
+
+  const { workspace, error: workspaceError } = await loadWorkspaceForUser(supabase, user.id);
+  if (workspaceError) {
+    return NextResponse.json({ error: "Workspace could not be loaded." }, { status: 500 });
+  }
   if (!workspace?.id) {
     return NextResponse.json({ items: [] });
   }
   const role = await getWorkspaceUserRole(supabase, workspace.id, user.id);
   if (!role.ok || (role.role !== "owner" && role.role !== "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-  const authz = await requireAal2(request, supabase);
-  if (!authz.ok) {
-    return NextResponse.json({ error: authz.message }, { status: authz.status });
   }
   const limit = Math.min(Math.max(Number(new URL(request.url).searchParams.get("limit")) || 50, 1), 200);
   const { data, error: queryError } = await supabase
