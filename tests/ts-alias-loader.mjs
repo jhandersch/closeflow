@@ -13,6 +13,15 @@ const tryResolve = (base) => {
 };
 
 export async function resolve(specifier, context, nextResolve) {
+  if (specifier === "next/server") {
+    return nextResolve("next/server.js", context);
+  }
+  if (
+    specifier === "@supabase/supabase-js" &&
+    context.parentURL?.endsWith("/src/app/api/maintenance/access/route.ts")
+  ) {
+    return { url: new URL("./maintenance-supabase-mock.mjs", import.meta.url).href, shortCircuit: true };
+  }
   let base = null;
   if (specifier.startsWith("@/")) {
     base = path.join(root, "src", specifier.slice(2));
