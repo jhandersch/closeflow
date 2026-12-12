@@ -5,6 +5,7 @@ import type {
   TaskPriority,
 } from "@/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { safeLog } from "@/lib/security/safeLog";
 
 const DEFAULT_TIMEZONE = "Europe/Berlin";
 
@@ -172,12 +173,6 @@ async function createAutomationTask(
   priority: TaskPriority,
   dueDate: string
 ) {
-  console.log("Creating automation task", {
-    lead: lead.name,
-    triggerKey,
-    title,
-    dueDate,
-  });
 
   /*
    * No duplicate open automation task.
@@ -189,7 +184,6 @@ async function createAutomationTask(
       title
     )
   ) {
-    console.log("Automation task already exists");
     return null;
   }
 
@@ -214,11 +208,6 @@ async function createAutomationTask(
     })
     .select()
     .single();
-
-  console.log("Task insert result", {
-    task,
-    taskError,
-  });
 
   if (taskError) {
     throw taskError;
@@ -266,16 +255,8 @@ async function createAutomationTask(
     });
 
   if (activityError) {
-    console.error(
-      "Automation activity error:",
-      activityError
-    );
+    safeLog.error("Automation activity write failed.");
   }
-
-  console.log(
-    "Automation finished",
-    task.id
-  );
 
   return task;
 }
@@ -307,13 +288,6 @@ export async function runLeadAutomation(
   lead: Lead,
   previousStatus: LeadStatus
 ) {
-  console.log("Automation started", {
-    lead: lead.name,
-    previousStatus,
-    currentStatus: lead.status,
-    userId,
-    workspaceId,
-  });
 
   const timeZone = await getUserTimeZone(
     supabase

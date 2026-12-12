@@ -9,6 +9,7 @@ import {
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function POST(request: Request) {
     const {
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     );
 
     if (workspaceError) {
-        console.error("STRIPE CHECKOUT WORKSPACE LOAD ERROR:", workspaceError.message);
+        safeLog.error("STRIPE CHECKOUT WORKSPACE LOAD ERROR:", workspaceError.message);
         return NextResponse.json(
             { error: "Could not start checkout." },
             { status: 500 },
@@ -177,7 +178,7 @@ export async function POST(request: Request) {
             checkoutUrl: session.url,
         });
     } catch (stripeError) {
-        console.error(
+        safeLog.error(
             "Stripe checkout creation failed:",
             stripeError instanceof Error ? stripeError.message : "Unknown error",
         );

@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -24,37 +24,83 @@ jobs:
         run: npx tsc --noEmit
       - name: Tenancy guard
         run: npm run lint:tenancy
+      - name: Production build
+        run: npm run build
+        env:
+          # Non-production values let Next collect route modules without granting external provider access.
+          NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
+          SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
+          RESEND_API_KEY: re_dast_placeholder
+      - name: Assert build ID is the checked-out commit
+        run: test "$(cat .next/BUILD_ID)" = "$GITHUB_SHA"
+      - name: Verify reproducible source archive
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/reproducibility"
+          archive_one="$RUNNER_TEMP/reproducibility/source-archive.tar.gz"
+          archive_two="$RUNNER_TEMP/reproducibility/source-archive-repeat.tar.gz"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_one"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_two"
+          cmp --silent "$archive_one" "$archive_two"
+          (cd "$RUNNER_TEMP/reproducibility" && sha256sum source-archive.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reproducible-source-archive
+          path: |
+            ${{ runner.temp }}/reproducibility/source-archive.tar.gz
+            ${{ runner.temp }}/reproducibility/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and security tests
         run: |
           npm run test:ai-cost
           npm run test:ai-routes
           npm run test:maintenance
+          npm run test:auth-password-policy
+          npm run test:token-verification
           npm run test:input-limits
+          npm run test:workspace-file-policy
+          npm run test:file-storage-boundary-contract
+          npm run test:public-crawler-policy
+          npm run test:profile-avatar
           npm run test:alerting
           npm run test:csrf
+          npm run test:ssrf-url-contract
+          npm run test:hcaptcha-auth-contract
           npm run test:integrations
           npm run test:csv
           npm run test:usage-quota
           npm run test:workspace-auth
+          npm run test:admin-client-env
+          npm run test:supabase-auth-dependency-policy
           npm run test:mfa-recovery
           npm run test:auth-session-security
           npm run test:security-error-contract
           npm run test:session-timeout
+          npm run test:security-session-events
           npm run test:invite-email-confirmation
           npm run test:rate-limit-fail-closed
           npm run test:critical-rate-limit-coverage
           npm run test:request-schema-contract
+          npm run test:request-validation
           npm run test:field-validation-contract
           npm run test:write-route-validation-contract
           npm run test:remaining-write-validation-contract
+          npm run test:lead-input-validation
           npm run test:write-abuse-limit-contract
           npm run test:privileged-workspace-abuse-contract
           npm run test:audit-log-access-contract
+          npm run test:role-audit-coverage
+          npm run test:admin-audit-coverage
+          npm run test:rate-limit-detection-contract
           npm run test:cron-auth-contract
           npm run test:export-error-contract
           npm run test:backup-restore-safety-contract
           npm run test:api-auth-surface-contract
           npm run test:monitoring-error-contract
+          npm run test:log-redaction
+          npm run test:security-console-contract
           npm run test:integration-abuse-contract
           npm run test:remaining-mutation-abuse-contract
           npm run test:activity-abuse-contract
@@ -65,6 +111,15 @@ jobs:
           npm run test:notifications-usage-security-contract
           npm run test:data-read-abuse-contract
           npm run test:export-file-security-contract
+          npm run test:privacy-operations-contract
+          npm run test:api-versioning-contract
+          npm run test:security-release-gate-contract
+          npm run test:database-account-separation-contract
+          npm run test:database-network-exposure-contract
+          npm run test:database-private-network-contract
+          npm run test:database-sql-injection-contract
+          npm run test:stripe-webhook-filter
+          npm run test:google-oauth-input-validation-contract
           npm run test:calendar-workspace-security-contract
           npm run test:general-api-read-security-contract
           npm run test:remaining-ai-input-security-contract
@@ -73,6 +128,9 @@ jobs:
           npm run test:supabase-storage-realtime-contract
           npm run test:supabase-function-grant-contract
           npm run test:github-actions-pinning-contract
+          npm run test:release-signing-contract
+          npm run test:build-reproducibility-contract
+          npm run test:dependency-review-policy
           npm run test:audit-log-presentation
           npm run test:audit-log-retention
           npm run test:feedback-token
@@ -82,10 +140,74 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: License check
         run: node scripts/check-licenses.mjs
-      - name: SBOM (CycloneDX)
-        run: npm sbom --sbom-format cyclonedx --omit=dev > sbom.cdx.json
+      - name: SBOM (full build dependency tree)
+        run: npm sbom --sbom-format cyclonedx > sbom-full.cdx.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: sbom
-          path: sbom.cdx.json
+          name: sbom-full
+          path: sbom-full.cdx.json
           retention-days: 90
+      - name: SBOM (production runtime)
+        run: npm sbom --sbom-format cyclonedx --omit=dev > sbom-runtime.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-runtime
+          path: sbom-runtime.cdx.json
+          retention-days: 90
+      - name: Start production server for DAST
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/next-start.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/next-start.pid"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:3000/login; then
+              echo "Production server is ready for the local DAST scan."
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -n 40 "$RUNNER_TEMP/next-start.log"
+          exit 1
+        env:
+          # DAST scans public pages only; these placeholders cannot access live provider accounts.
+          NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
+          SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
+          RESEND_API_KEY: re_dast_placeholder
+      - name: Crawler metadata smoke
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:3000/robots.txt -o "$RUNNER_TEMP/robots.txt"
+          grep -Fq 'Disallow: /api/' "$RUNNER_TEMP/robots.txt"
+          grep -Fq 'Sitemap: https://closeflowapp.de/sitemap.xml' "$RUNNER_TEMP/robots.txt"
+          curl --fail --silent --show-error http://127.0.0.1:3000/sitemap.xml -o "$RUNNER_TEMP/sitemap.xml"
+          grep -Fq '<loc>https://closeflowapp.de/</loc>' "$RUNNER_TEMP/sitemap.xml"
+          grep -Fq '<loc>https://closeflowapp.de/pricing</loc>' "$RUNNER_TEMP/sitemap.xml"
+          if grep -Eq '<loc>https://closeflowapp\.de/(api|leads|dashboard|settings)' "$RUNNER_TEMP/sitemap.xml"; then
+            echo 'Sitemap must not advertise private CRM or API routes.' >&2
+            exit 1
+          fi
+      - name: ZAP passive baseline scan
+        run: |
+          mkdir -p "$RUNNER_TEMP/zap"
+          chmod 777 "$RUNNER_TEMP/zap"
+          # ZAP 2.17.1 image index digest; update only with a reviewed scanner release.
+          docker run --rm --network host \
+            --volume "$RUNNER_TEMP/zap:/zap/wrk:rw" \
+            zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+            zap-baseline.py -t http://127.0.0.1:3000 -I -m 1 \
+            -r report.html -J report.json
+          test -s "$RUNNER_TEMP/zap/report.html"
+          test -s "$RUNNER_TEMP/zap/report.json"
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zap-baseline-report
+          path: ${{ runner.temp }}/zap/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop production server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/next-start.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/next-start.pid")" 2>/dev/null || true
+          fi

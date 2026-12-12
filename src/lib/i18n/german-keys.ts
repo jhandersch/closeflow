@@ -70,6 +70,7 @@ export const germanKeyTranslations: Record<string, string> = {
     "auth.fullName": "Vollständiger Name",
     "auth.invalidRecoveryCode": "Ungültiger Wiederherstellungscode",
     "auth.login": "Anmelden",
+    "Workspace created": "Arbeitsbereich erstellt",
     "auth.magicLink": "Mit Anmeldelink anmelden",
     "auth.magicLinkFailed": "Anmeldelink konnte nicht gesendet werden",
     "auth.magicLinkSent": "Anmeldelink gesendet. Prüfen Sie Ihren Posteingang.",

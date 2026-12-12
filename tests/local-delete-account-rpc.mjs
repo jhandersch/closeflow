@@ -34,6 +34,15 @@ try {
     assert.equal(still.data.length, 1);
   });
 
+  await check("injection-shaped UUID is rejected and leaves the target data intact", async () => {
+    const r = await admin.rpc("delete_account_data", {
+      p_user_id: `${uid}'); delete from public.leads; --`,
+    });
+    assert.ok(r.error, "invalid UUID input must be rejected before the function runs");
+    const still = await admin.from("leads").select("id").eq("user_id", uid);
+    assert.equal(still.data.length, 1, "malformed input must not alter any target rows");
+  });
+
   await check("service_role run removes solo data completely", async () => {
     const r = await admin.rpc("delete_account_data", { p_user_id: uid });
     assert.ifError(r.error);

@@ -11,6 +11,7 @@ import {
   getCloseProbability,
 } from "@/lib/scoring";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
+import { safeLog } from "@/lib/security/safeLog";
 
 type PriorityAIResult = {
   headline: string;
@@ -103,7 +104,7 @@ export function usePriorityAI(
           riskLevel: result.riskLevel ?? "Medium",
         });
       } catch (error) {
-        console.error("Priority AI error:", error);
+        safeLog.error("Priority AI error:", error);
 
         const highest = leads
           .filter(

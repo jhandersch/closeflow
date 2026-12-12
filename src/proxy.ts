@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import {
   BYPASS_COOKIE,
-  BYPASS_HEADER,
+  MAINTENANCE_HEADERS,
   MAINTENANCE_API_BODY,
   ROBOTS_TXT,
   hasBypass,
@@ -10,7 +10,7 @@ import {
   isMaintenanceEnabled,
   maintenanceHtml,
 } from "./lib/maintenance";
-import { isOversizedApiRequest } from "./lib/inputLimits";
+import { apiRequestBodyLimit, hasOversizedApiBody, isOversizedApiRequest } from "./lib/inputLimits";
 import { isCrossSiteApiWrite } from "./lib/csrf";
 
 import { buildCsp, generateNonce } from "./lib/csp";
@@ -36,14 +36,12 @@ function withCsp(request: NextRequest) {
   response.headers.set(headerName, csp);
   return response;
 }
-const hardenedHeaders = {
-  "Cache-Control": "no-store",
-  "Retry-After": "3600",
-  "X-Robots-Tag": "noindex, nofollow",
-};
-
 export async function proxy(request: NextRequest) {
-  if (isOversizedApiRequest(request.method, request.nextUrl.pathname, request.headers.get("content-length"))) {
+  const maxBodyBytes = apiRequestBodyLimit(request.method, request.nextUrl.pathname);
+  if (
+    isOversizedApiRequest(request.method, request.nextUrl.pathname, request.headers.get("content-length")) ||
+    (maxBodyBytes !== null && await hasOversizedApiBody(request, maxBodyBytes))
+  ) {
     return NextResponse.json({ error: "Request body too large" }, { status: 413 });
   }
 
@@ -52,7 +50,7 @@ export async function proxy(request: NextRequest) {
       method: request.method,
       pathname: request.nextUrl.pathname,
       origin: request.headers.get("origin"),
-      host: request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
+      expectedOrigin: request.nextUrl.origin,
       secFetchSite: request.headers.get("sec-fetch-site"),
       hasAuthorizationHeader: request.headers.has("authorization"),
     })
@@ -73,7 +71,6 @@ export async function proxy(request: NextRequest) {
   const allowed = await hasBypass(
     {
       cookie: request.cookies.get(BYPASS_COOKIE)?.value,
-      header: request.headers.get(BYPASS_HEADER),
     },
     process.env.MAINTENANCE_BYPASS_SECRET,
   );
@@ -84,17 +81,17 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/robots.txt") {
     return new NextResponse(ROBOTS_TXT, {
       status: 200,
-      headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
+      headers: { ...MAINTENANCE_HEADERS, "Content-Type": "text/plain" },
     });
   }
 
   if (pathname === "/api" || pathname.startsWith("/api/")) {
-    return NextResponse.json(MAINTENANCE_API_BODY, { status: 503, headers: hardenedHeaders });
+    return NextResponse.json(MAINTENANCE_API_BODY, { status: 503, headers: MAINTENANCE_HEADERS });
   }
 
   return new NextResponse(maintenanceHtml(), {
     status: 503,
-    headers: { "Content-Type": "text/html; charset=utf-8", ...hardenedHeaders },
+    headers: { "Content-Type": "text/html; charset=utf-8", ...MAINTENANCE_HEADERS },
   });
 }
 

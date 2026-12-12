@@ -143,8 +143,8 @@ Create the best follow-up.
         }
         return NextResponse.json(result);
     }
-    catch (error) {
-        console.error("FOLLOW UP AI ERROR", error);
+    catch {
+        console.error("Lead follow-up AI request failed.");
         return NextResponse.json({
             error: "AI failed"
         }, {

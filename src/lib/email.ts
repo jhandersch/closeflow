@@ -2,7 +2,13 @@ import { translateText } from "@/lib/i18n";
 import type { AppLanguage } from "@/lib/i18n";
 import { buildInviteEmail, buildNotificationEmail } from "@/lib/email-templates";
 import { Resend } from "resend";
-const resend = new Resend(process.env.RESEND_API_KEY);
+function createResendClient() {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+        throw new Error(translateText("RESEND_API_KEY is missing"));
+    }
+    return new Resend(apiKey);
+}
 type SendInviteEmailParams = {
     to: string;
     inviteUrl: string;
@@ -10,22 +16,22 @@ type SendInviteEmailParams = {
     language?: AppLanguage;
 };
 export async function sendWorkspaceInviteEmail({ to, inviteUrl, workspaceName = "CloseFlow", language = "en", }: SendInviteEmailParams) {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-        throw new Error(translateText("RESEND_API_KEY is missing"));
-    }
+    const resend = createResendClient();
     const { subject, html } = buildInviteEmail(language === "de" ? "de" : "en", { workspaceName, inviteUrl });
-    const { data, error } = await resend.emails.send({
+    const response = await resend.emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
         html,
+    }).catch(() => {
+        console.error("Email delivery failed (workspace invite).");
+        throw new Error("Email delivery failed.");
     });
-    if (error) {
-        console.error("RESEND ERROR FULL:", JSON.stringify(error, null, 2));
-        throw new Error(error.message);
+    if (response.error) {
+        console.error("Email delivery failed (workspace invite).");
+        throw new Error("Email delivery failed.");
     }
-    return data;
+    return response.data;
 }
 
 export async function sendOperatorAlertEmail({ to, subject, lines, }: {
@@ -33,19 +39,20 @@ export async function sendOperatorAlertEmail({ to, subject, lines, }: {
     subject: string;
     lines: string[];
 }) {
-    if (!process.env.RESEND_API_KEY) {
-        throw new Error("RESEND_API_KEY is missing");
-    }
+    const resend = createResendClient();
     const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const { error } = await resend.emails.send({
+    const response = await resend.emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
         html: `<p>${lines.map(escape).join("<br>")}</p>`,
+    }).catch(() => {
+        console.error("Email delivery failed (operator alert).");
+        throw new Error("Email delivery failed.");
     });
-    if (error) {
-        console.error("RESEND OPERATOR ALERT ERROR:", error.message);
-        throw new Error(error.message);
+    if (response.error) {
+        console.error("Email delivery failed (operator alert).");
+        throw new Error("Email delivery failed.");
     }
 }
 
@@ -55,19 +62,20 @@ export async function sendNotificationEmail({ to, items, language = "en", baseUr
     language?: AppLanguage;
     baseUrl: string;
 }) {
-    if (!process.env.RESEND_API_KEY) {
-        throw new Error("RESEND_API_KEY is missing");
-    }
+    const resend = createResendClient();
     const appUrl = `${baseUrl}/notifications`;
     const { subject, html } = buildNotificationEmail(language === "de" ? "de" : "en", { items, appUrl });
-    const { error } = await resend.emails.send({
+    const response = await resend.emails.send({
         from: process.env.EMAIL_FROM || "CloseFlow <onboarding@resend.dev>",
         to,
         subject,
         html,
+    }).catch(() => {
+        console.error("Email delivery failed (notification).");
+        throw new Error("Email delivery failed.");
     });
-    if (error) {
-        console.error("RESEND NOTIFICATION ERROR:", error.message);
-        throw new Error(error.message);
+    if (response.error) {
+        console.error("Email delivery failed (notification).");
+        throw new Error("Email delivery failed.");
     }
 }

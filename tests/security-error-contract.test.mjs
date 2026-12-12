@@ -14,3 +14,16 @@ test("invite acceptance does not expose unexpected exception messages", async ()
     /error:\s*error instanceof Error\s*\?\s*error\.message/,
   );
 });
+
+test("email provider errors are not serialized into runtime logs or returned to callers", async () => {
+  const mailer = await readFile(new URL("../src/lib/email.ts", import.meta.url), "utf8");
+  const inviteRoute = await readFile(new URL("../src/app/api/workspaces/invite/route.ts", import.meta.url), "utf8");
+
+  assert.doesNotMatch(mailer, /JSON\.stringify\(error|console\.error\([^\n]*error(?:\.|\s*[,)])/i);
+  assert.doesNotMatch(mailer, /throw new Error\(error\.message\)/);
+  assert.match(mailer, /Email delivery failed \(workspace invite\)\./);
+  assert.match(mailer, /Email delivery failed \(operator alert\)\./);
+  assert.match(mailer, /Email delivery failed \(notification\)\./);
+  assert.match(inviteRoute, /catch\s*\{\s*console\.error\("Workspace invite email delivery failed\."\)/);
+  assert.doesNotMatch(inviteRoute, /console\.error\("INVITE EMAIL ERROR:",\s*emailError\)/);
+});

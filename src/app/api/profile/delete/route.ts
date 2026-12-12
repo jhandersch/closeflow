@@ -4,6 +4,8 @@ import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { revokeGoogleToken, type GoogleCredentials } from "@/lib/integrations/google";
 import { loadIntegration } from "@/lib/integrations/store";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
+import { readJsonObject } from "@/lib/requestValidation";
 export async function POST(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -18,8 +20,11 @@ export async function POST(request: Request) {
     if (!authz.ok) {
         return NextResponse.json({ error: authz.message }, { status: authz.status });
     }
-    const body = await request.json().catch(() => ({}));
-    const confirmation = typeof body?.confirmation === "string" ? body.confirmation.trim() : "";
+    const body = await readJsonObject(request);
+    if (!body) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const confirmation = typeof body.confirmation === "string" ? body.confirmation.trim() : "";
     if (confirmation !== "DELETE") {
         return NextResponse.json({ error: "Confirmation text mismatch" }, { status: 400 });
     }
@@ -33,11 +38,17 @@ export async function POST(request: Request) {
     });
     // One transaction: hand shared-workspace rows to the owner, remove solo data, or refuse.
     const googleIntegration = await loadIntegration<GoogleCredentials>(user.id, "google").catch(() => null);
+    if (googleIntegration && !(await revokeGoogleToken(googleIntegration.credentials.refreshToken))) {
+        return NextResponse.json(
+            { error: "Connected Google access could not be revoked. Account deletion was not completed; retry or revoke access in your Google account settings." },
+            { status: 502 },
+        );
+    }
     const { data: cleanupStatus, error: cleanupError } = await admin.rpc("delete_account_data", {
         p_user_id: user.id,
     });
     if (cleanupError) {
-        console.error("ACCOUNT CLEANUP ERROR:", cleanupError);
+        safeLog.error("ACCOUNT CLEANUP ERROR:", cleanupError);
         return NextResponse.json({ error: "Account cleanup failed" }, { status: 500 });
     }
     if (cleanupStatus === "owner_has_members") {
@@ -48,12 +59,9 @@ export async function POST(request: Request) {
     if (cleanupStatus !== "ok") {
         return NextResponse.json({ error: "Account cleanup failed" }, { status: 500 });
     }
-    if (googleIntegration) {
-        await revokeGoogleToken(googleIntegration.credentials.refreshToken);
-    }
     const { error: deleteUserError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteUserError) {
-        console.error("ACCOUNT DELETE ERROR:", deleteUserError);
+        safeLog.error("ACCOUNT DELETE ERROR:", deleteUserError);
         return NextResponse.json({ error: "Account deletion failed" }, { status: 500 });
     }
     return NextResponse.json({ success: true });

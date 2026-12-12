@@ -4,6 +4,7 @@ import { GOOGLE_SCOPES, getGoogleConfig } from "@/lib/integrations/google";
 import { isEncryptionConfigured } from "@/lib/integrations/crypto";
 import { loadIntegrationStatus } from "@/lib/integrations/store";
 import { getRouteUser } from "@/lib/supabase/route";
+import { safeLog } from "@/lib/security/safeLog";
 
 export async function GET(request: Request) {
   const { user, error } = await getRouteUser(request);
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
     try {
       rows = await loadIntegrationStatus(user.id);
     } catch (statusError) {
-      console.error("Integration status failed:", statusError);
+      safeLog.error("Integration status failed:", statusError);
       return NextResponse.json({ error: "Could not load integrations." }, { status: 503 });
     }
   }

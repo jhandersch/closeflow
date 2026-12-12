@@ -135,8 +135,8 @@ Analyze:
     }
 
     return NextResponse.json(result);
-  } catch (error) {
-    console.error(error);
+  } catch {
+    console.error("Activity analysis request failed.");
     return NextResponse.json(
       { error: language === "de" ? "Die Aktivitätsanalyse ist fehlgeschlagen." : "Activity analysis failed." },
       { status: 502 },

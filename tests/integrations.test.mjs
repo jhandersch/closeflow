@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { decryptJson, encryptJson, signOAuthState, verifyOAuthState } from "../src/lib/integrations/crypto.ts";
-import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, listGoogleCalendarEvents, mapGoogleEvent, sendGmail } from "../src/lib/integrations/google.ts";
+import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, exchangeGoogleCode, listGoogleCalendarEvents, mapGoogleEvent, sendGmail } from "../src/lib/integrations/google.ts";
 const key = randomBytes(32).toString("base64");
+
+test("integration cryptography stays in the server-only module graph", async () => {
+  const source = await readFile(new URL("../src/lib/integrations/crypto.ts", import.meta.url), "utf8");
+  assert.match(source, /^import ["']server-only["'];/m);
+});
 
 test("encryption round-trips and rejects tampering or wrong keys", () => {
   const payload = encryptJson({ refreshToken: "secret" }, key);
@@ -14,17 +20,53 @@ test("encryption round-trips and rejects tampering or wrong keys", () => {
   const parts = payload.split(".");
   parts[2] = Buffer.from("tampered").toString("base64");
   assert.throws(() => decryptJson(parts.join("."), key));
+  assert.throws(() => decryptJson(`${payload}.trailing`, key), /Invalid encrypted payload/);
+  assert.throws(() => decryptJson(`${payload}!`, key), /Invalid encrypted payload/);
+  assert.throws(() => encryptJson({}, `${key.slice(0, -1)}!`), /base64-encoded 32 byte key/);
+  assert.throws(() => encryptJson({}, randomBytes(32).toString("base64url")), /base64-encoded 32 byte key/);
   assert.throws(() => encryptJson({}, "short"));
 });
 
 test("OAuth state is bound to the user and expires", () => {
   const now = Date.now();
   const state = signOAuthState("user-1", key, now);
+  assert.equal(Buffer.from(state, "base64url").toString("utf8").split(".")[2].length, 32, "OAuth state contains a 128-bit random transaction value");
   assert.equal(verifyOAuthState(state, "user-1", key, now + 1000), true);
   assert.equal(verifyOAuthState(state, "user-2", key, now + 1000), false);
   assert.equal(verifyOAuthState(state, "user-1", key, now + 11 * 60 * 1000), false);
   assert.equal(verifyOAuthState(`${state.startsWith("A") ? "B" : "A"}${state.slice(1)}`, "user-1", key, now), false);
+  const decoded = Buffer.from(state, "base64url").toString("utf8");
+  assert.equal(verifyOAuthState(Buffer.from(`${decoded}x`).toString("base64url"), "user-1", key, now), false);
+  assert.equal(verifyOAuthState(`${state}!`, "user-1", key, now), false);
   assert.equal(verifyOAuthState("garbage", "user-1", key, now), false);
+});
+
+test("OAuth state uses a dedicated HMAC key when configured and falls back for existing setups", () => {
+  const previousEncryptionKey = process.env.INTEGRATIONS_ENCRYPTION_KEY;
+  const previousStateKey = process.env.INTEGRATIONS_STATE_HMAC_KEY;
+  const encryptionKey = randomBytes(32).toString("base64");
+  const stateKey = randomBytes(32).toString("base64");
+  const now = Date.now();
+
+  try {
+    process.env.INTEGRATIONS_ENCRYPTION_KEY = encryptionKey;
+    process.env.INTEGRATIONS_STATE_HMAC_KEY = stateKey;
+    const stateWithDedicatedKey = signOAuthState("user-1", undefined, now);
+    assert.equal(verifyOAuthState(stateWithDedicatedKey, "user-1", undefined, now + 1000), true);
+    assert.equal(verifyOAuthState(stateWithDedicatedKey, "user-1", encryptionKey, now + 1000), false);
+    assert.deepEqual(decryptJson(encryptJson({ token: "still encrypted with the integration key" }, encryptionKey), encryptionKey), {
+      token: "still encrypted with the integration key",
+    });
+
+    delete process.env.INTEGRATIONS_STATE_HMAC_KEY;
+    const legacyState = signOAuthState("user-1", undefined, now);
+    assert.equal(verifyOAuthState(legacyState, "user-1", undefined, now + 1000), true);
+  } finally {
+    if (previousEncryptionKey === undefined) delete process.env.INTEGRATIONS_ENCRYPTION_KEY;
+    else process.env.INTEGRATIONS_ENCRYPTION_KEY = previousEncryptionKey;
+    if (previousStateKey === undefined) delete process.env.INTEGRATIONS_STATE_HMAC_KEY;
+    else process.env.INTEGRATIONS_STATE_HMAC_KEY = previousStateKey;
+  }
 });
 
 test("Google auth URL requests offline access with Gmail and Calendar scopes", () => {
@@ -35,6 +77,35 @@ test("Google auth URL requests offline access with Gmail and Calendar scopes", (
   assert.equal(url.searchParams.get("state"), "state-1");
   assert.match(url.searchParams.get("scope"), /gmail\.send/);
   assert.match(url.searchParams.get("scope"), /calendar\.events/);
+});
+
+test("Google connection email comes from verified userinfo, never decoded from an ID token", async () => {
+  const calls = [];
+  const config = { clientId: "client", clientSecret: "secret", redirectUri: "https://app.test/callback" };
+  const credentials = await exchangeGoogleCode(
+    config,
+    "authorization-code",
+    async (url, init) => {
+      calls.push({ url, init });
+      if (url === "https://oauth2.googleapis.com/token") {
+        return { ok: true, status: 200, json: async () => ({ access_token: "access", refresh_token: "refresh", id_token: "eyJhbGciOiJub25lIn0.eyJlbWFpbCI6ImZha2VAZXhhbXBsZS5jb20ifQ." }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ email: "verified@example.com", email_verified: true }) };
+    },
+  );
+  assert.equal(credentials.email, "verified@example.com");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, "https://openidconnect.googleapis.com/v1/userinfo");
+  assert.equal(calls[1].init.headers.Authorization, "Bearer access");
+
+  const unverified = await exchangeGoogleCode(
+    config,
+    "authorization-code",
+    async (url) => url === "https://oauth2.googleapis.com/token"
+      ? { ok: true, status: 200, json: async () => ({ access_token: "access", refresh_token: "refresh", id_token: "eyJhbGciOiJub25lIn0.eyJlbWFpbCI6ImZha2VAZXhhbXBsZS5jb20ifQ." }) }
+      : { ok: true, status: 200, json: async () => ({ email: "unverified@example.com", email_verified: false }) },
+  );
+  assert.equal(unverified.email, null);
 });
 
 test("raw emails encode subject/body and block header injection", () => {

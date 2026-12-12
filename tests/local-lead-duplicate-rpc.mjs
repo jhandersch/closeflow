@@ -15,6 +15,8 @@ const clients = [new pg.Client(connection), new pg.Client(connection), new pg.Cl
 const userId = randomUUID();
 const viewerId = randomUUID();
 const workspaceId = randomUUID();
+const ownerSessionId = randomUUID();
+const viewerSessionId = randomUUID();
 const email = `closeflow-duplicate-${userId}@example.invalid`;
 
 const report = (name, passed) => {
@@ -65,6 +67,10 @@ try {
     [viewerId, `closeflow-viewer-${viewerId}@example.invalid`],
   );
   await admin.query(
+    "insert into auth.sessions (id, user_id, aal) values ($1, $2, 'aal2'), ($3, $4, 'aal1')",
+    [ownerSessionId, userId, viewerSessionId, viewerId],
+  );
+  await admin.query(
     "insert into public.workspaces (id, name, owner_id, plan) values ($1, $2, $3, 'free')",
     [workspaceId, `CLOSEFLOW-DUPLICATE-${userId}`, userId],
   );
@@ -84,7 +90,13 @@ try {
     await client.query("select set_config('request.jwt.claim.sub', $1, false)", [actorId]);
     await client.query(
       "select set_config('request.jwt.claims', $1, false)",
-      [JSON.stringify({ sub: actorId, role: "authenticated" })],
+      [JSON.stringify({
+        sub: actorId,
+        role: "authenticated",
+        // Workspace owners now need MFA for writes; viewer negative tests stay AAL1.
+        aal: actorId === userId ? "aal2" : "aal1",
+        session_id: actorId === userId ? ownerSessionId : viewerSessionId,
+      })],
     );
   }
 

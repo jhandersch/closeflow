@@ -1,4 +1,5 @@
-export type UsageBucket = "ai" | "export";
+
+import { safeLog } from "@/lib/security/safeLog";export type UsageBucket = "ai" | "export";
 
 export type UsageQuotaResult =
     | {
@@ -43,7 +44,7 @@ export async function consumeWorkspaceUsage(
         });
 
         if (error) {
-            console.error("Workspace usage reservation failed:", error.message);
+            safeLog.error("Workspace usage reservation failed:", error.message);
             return {
                 ok: false,
                 status: 503,
@@ -84,7 +85,7 @@ export async function consumeWorkspaceUsage(
             alreadyCounted: row.already_counted,
         };
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Workspace usage reservation threw:",
             error instanceof Error ? error.message : "Unknown error",
         );

@@ -121,7 +121,7 @@ const newPgClient = () =>
     user: decodeURIComponent(poolerUrl.username),
     password: databasePassword,
     database: decodeURIComponent(poolerUrl.pathname.slice(1)) || "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: { rejectUnauthorized: true },
     connectionTimeoutMillis: 20000,
     application_name: "closeflow-authorized-seat-race-test",
   });

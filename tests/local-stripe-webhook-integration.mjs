@@ -32,7 +32,8 @@ const post = (event, { sign = true, secret = SECRET, header } = {}) => {
   else if (sign) h["stripe-signature"] = stripe.webhooks.generateTestHeaderString({ payload, secret });
   return fetch(new URL("/api/stripe/webhook", BASE_URL), { method: "POST", headers: { "content-type": "application/json", ...h }, body: payload });
 };
-const evt = (type, object) => ({ id: `evt_${randomUUID()}`, object: "event", api_version: "2025-01-01", created: Math.floor(Date.now() / 1000), type, data: { object }, livemode: false });
+let nextEventSecond = Math.floor(Date.now() / 1000);
+const evt = (type, object) => ({ id: `evt_${randomUUID()}`, object: "event", api_version: "2025-01-01", created: ++nextEventSecond, type, data: { object }, livemode: false });
 const sub = (id, customer, price, extra = {}) => ({ id, object: "subscription", customer, status: "active", items: { object: "list", data: [{ price: { id: price }, current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30 }] }, ...extra });
 const row = async (ws) => (await admin.from("subscriptions").select("*").eq("workspace_id", ws)).data || [];
 
@@ -93,6 +94,21 @@ try {
     stale.created = Math.floor(Date.now() / 1000) - 3600;
     assert.equal((await post(stale)).status, 200);
     assert.equal((await row(A))[0].status, "canceled", "stale event reactivated a canceled subscription");
+  });
+
+  await check("equal-timestamp concurrent subscription events converge on stable event-ID winner", async () => {
+    const created = ++nextEventSecond;
+    const lower = evt("customer.subscription.updated", sub(subA, cusA, "price_unknown"));
+    const higher = evt("customer.subscription.updated", sub(subA, cusA, "price_local_business"));
+    lower.created = created;
+    higher.created = created;
+    lower.id = "evt_aaa_local_order";
+    higher.id = "evt_zzz_local_order";
+    const responses = await Promise.all([post(higher), post(lower)]);
+    assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+    const current = (await row(A))[0];
+    assert.equal(current.plan, "business");
+    assert.equal(current.last_stripe_event_id, "evt_zzz_local_order");
   });
 
   await check("checkout.session.completed without workspace_id metadata writes nothing", async () => {

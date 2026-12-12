@@ -1,7 +1,6 @@
 import { translateText } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
-import type { ActivityType, Lead, LeadSource, LeadStatus, } from "@/types";
-import { runLeadAutomation } from "@/lib/automation";
+import type { Lead, LeadSource, LeadStatus, } from "@/types";
 type UpdateLeadData = {
     name?: string;
     company?: string;
@@ -40,20 +39,7 @@ export function useLeadActions(onSuccess?: (newStatus: LeadStatus) => Promise<vo
         }
         return updatedLead;
     }
-    async function saveLead(leadId: string, oldStatus: LeadStatus, data: UpdateLeadData): Promise<Lead> {
-        const { data: beforeUpdateLead } = await supabase
-            .from("leads")
-            .select("notes")
-            .eq("id", leadId)
-            .single();
-        const updateData: Record<string, unknown> = {
-            ...data,
-            last_activity_at: new Date().toISOString(),
-        };
-        if (data.status &&
-            oldStatus !== data.status) {
-            updateData.stage_changed_at = new Date().toISOString();
-        }
+    async function saveLead(leadId: string, _oldStatus: LeadStatus, data: UpdateLeadData): Promise<Lead> {
         const session = await supabase.auth.getSession();
         const response = await fetch("/api/leads", {
             method: "PUT",
@@ -63,7 +49,7 @@ export function useLeadActions(onSuccess?: (newStatus: LeadStatus) => Promise<vo
             },
             body: JSON.stringify({
                 id: leadId,
-                ...updateData,
+                ...data,
             }),
         });
         if (!response.ok) {

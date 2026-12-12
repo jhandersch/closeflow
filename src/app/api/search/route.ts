@@ -2,6 +2,7 @@ import { normalizeLanguage, translateText } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 type SearchResult = {
   id: string;
@@ -20,6 +21,7 @@ type LeadRow = {
 };
 
 const MAX_SEARCH_RESULTS = 100;
+const MAX_SEARCH_QUERY_LENGTH = 200;
 
 const searchLeadRows = async (
   supabase: Awaited<ReturnType<typeof getRouteUser>>["supabase"],
@@ -86,6 +88,9 @@ export async function GET(request: Request) {
       tasks: [],
       pages: []
     });
+  }
+  if (query.length > MAX_SEARCH_QUERY_LENGTH) {
+    return NextResponse.json({ error: `Search query must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer.` }, { status: 400 });
   }
   try {
     const [activeLeadRows, customerRows, taskResult] = await Promise.all([
@@ -242,7 +247,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ leads, customers, tasks, pages });
   }
   catch (error) {
-    console.error("GLOBAL SEARCH ERROR:", error);
+    safeLog.error("GLOBAL SEARCH ERROR:", error);
     return NextResponse.json({ error: "Could not complete search" }, { status: 500 });
   }
 }

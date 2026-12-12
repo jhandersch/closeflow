@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadWorkspaceForUser } from "@/lib/supabase/route";
+import { redactLogText, sanitizeErrorPath, sanitizeLogDetails } from "@/lib/security/logRedaction";
 export type ErrorLevel = "error" | "warning" | "info";
 export type ErrorSource = "client" | "server" | "api";
 type ErrorCaptureInput = {
@@ -19,23 +20,19 @@ type AuditRow = {
     created_at: string;
 };
 const isMissingRelation = (message: string) => /relation .* does not exist|schema cache/i.test(message);
-const sanitizeText = (value: unknown, max = 2000) => {
-    const text = typeof value === "string" ? value.trim() : "";
-    return text.length > max ? text.slice(0, max) : text;
-};
 export async function captureWorkspaceError(supabase: SupabaseClient, userId: string, input: ErrorCaptureInput): Promise<boolean> {
     const { workspace, error } = await loadWorkspaceForUser(supabase, userId);
     if (error || !workspace) {
         return false;
     }
     const payload: Record<string, unknown> = {
-        level: input.level || "error",
-        source: input.source || "server",
-        message: sanitizeText(input.message, 600),
-        stack: sanitizeText(input.stack, 6000),
-        digest: sanitizeText(input.digest, 200),
-        pathname: sanitizeText(input.pathname, 500),
-        details: input.details || {},
+        level: input.level === "error" || input.level === "warning" || input.level === "info" ? input.level : "error",
+        source: input.source === "client" || input.source === "server" || input.source === "api" ? input.source : "server",
+        message: redactLogText(input.message, 600),
+        stack: redactLogText(input.stack, 6000),
+        digest: redactLogText(input.digest, 200),
+        pathname: sanitizeErrorPath(input.pathname),
+        details: sanitizeLogDetails(input.details),
         captured_at: new Date().toISOString(),
     };
     const { error: insertError } = await supabase.from("audit_logs").insert({

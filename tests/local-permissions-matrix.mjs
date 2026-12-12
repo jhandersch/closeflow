@@ -3,6 +3,7 @@
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses to run unless both targets are loopback. Never reads .env.local.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -31,6 +32,20 @@ const check = async (name, fn) => {
 
 const userIds = [];
 const workspaceIds = [];
+const totp = (secretBase32) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secretBase32.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((part) => parseInt(part, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = ((digest[offset] & 0x7f) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(binary % 1_000_000).padStart(6, "0");
+};
 const makeUser = async (tag) => {
   const email = `closeflow-local-${tag}-${randomUUID()}@example.invalid`;
   const password = `Cf_${randomUUID()}_R8!`;
@@ -40,7 +55,17 @@ const makeUser = async (tag) => {
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
   const { data: session, error: signInError } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(signInError);
-  return { id: data.user.id, token: session.session.access_token, db: client };
+  const enrolled = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: `Local matrix ${tag}` });
+  assert.ifError(enrolled.error);
+  const challenge = await client.auth.mfa.challenge({ factorId: enrolled.data.id });
+  assert.ifError(challenge.error);
+  const verified = await client.auth.mfa.verify({
+    factorId: enrolled.data.id,
+    challengeId: challenge.data.id,
+    code: totp(enrolled.data.totp.secret),
+  });
+  assert.ifError(verified.error);
+  return { id: data.user.id, token: verified.data.access_token, aal1Token: session.session.access_token, db: client };
 };
 const makeWorkspace = async (owner, tag, plan = "business") => {
   const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: owner.id, plan }).select("id").single();
@@ -263,6 +288,39 @@ try {
     for (const ws of [WA, WB]) assert.equal((await call(dual, "GET", "/api/calendar/events", undefined, ws)).status, 200);
   });
 
+  await check("calendar DELETE validates UUIDs and cannot delete another workspace's event", async () => {
+    const ownEvent = await admin.from("calendar_events").insert({
+      workspace_id: WA,
+      user_id: dual.id,
+      title: "LOCAL owned calendar event",
+      scheduled_at: new Date().toISOString(),
+      status: "scheduled",
+    }).select("id").single();
+    assert.ifError(ownEvent.error);
+    const foreignEvent = await admin.from("calendar_events").insert({
+      workspace_id: WB,
+      user_id: outsider.id,
+      title: "LOCAL foreign calendar event",
+      scheduled_at: new Date().toISOString(),
+      status: "scheduled",
+    }).select("id").single();
+    assert.ifError(foreignEvent.error);
+
+    const invalid = await call(dual, "DELETE", "/api/calendar/events?id=invalid", undefined, WA);
+    assert.equal(invalid.status, 400);
+    const foreign = await call(dual, "DELETE", `/api/calendar/events?id=${foreignEvent.data.id}`, undefined, WA);
+    assert.equal(foreign.status, 404);
+    const preserved = await admin.from("calendar_events").select("deleted_at").eq("id", foreignEvent.data.id).single();
+    assert.ifError(preserved.error);
+    assert.equal(preserved.data.deleted_at, null);
+
+    const own = await call(dual, "DELETE", `/api/calendar/events?id=${ownEvent.data.id}`, undefined, WA);
+    assert.equal(own.status, 200, await own.text());
+    const deleted = await admin.from("calendar_events").select("deleted_at").eq("id", ownEvent.data.id).single();
+    assert.ifError(deleted.error);
+    assert.ok(deleted.data.deleted_at);
+  });
+
   await check("writes after switching land in the active workspace only", async () => {
     const r = await call(dual, "POST", "/api/leads", { name: "Switched Write", company: "Switched Co", status: "new", value: 1 }, WB);
     assert.equal(r.status, 200, await r.text());
@@ -272,6 +330,7 @@ try {
     assert.equal(inB.data.length, 1);
   });
 } finally {
+  for (const id of workspaceIds) await admin.from("calendar_events").delete().eq("workspace_id", id);
   for (const id of workspaceIds) await admin.from("workspaces").delete().eq("id", id);
   for (const id of userIds) await admin.auth.admin.deleteUser(id);
 }

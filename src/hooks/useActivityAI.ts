@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
+import { safeLog } from "@/lib/security/safeLog";
 
 type ActivityInsight = {
   health: string;
@@ -44,7 +45,7 @@ export function useActivityAI(
         const data = await response.json();
         setInsight(data);
       } catch (error) {
-        console.error(error);
+        safeLog.error(error);
       } finally {
         setLoading(false);
       }

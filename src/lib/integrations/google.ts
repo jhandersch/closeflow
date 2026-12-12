@@ -44,7 +44,6 @@ type TokenResponse = {
   refresh_token?: string;
   expires_in?: number;
   scope?: string;
-  id_token?: string;
 };
 
 async function requestToken(body: Record<string, string>, fetchImpl: typeof fetch): Promise<TokenResponse> {
@@ -58,10 +57,16 @@ async function requestToken(body: Record<string, string>, fetchImpl: typeof fetc
   return (await response.json()) as TokenResponse;
 }
 
-const emailFromIdToken = (idToken?: string) => {
+async function getVerifiedGoogleEmail(accessToken: string | undefined, fetchImpl: typeof fetch) {
+  if (!accessToken) return null;
   try {
-    const payload = JSON.parse(Buffer.from(idToken?.split(".")[1] ?? "", "base64url").toString("utf8"));
-    return typeof payload.email === "string" ? payload.email : null;
+    const response = await fetchImpl("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const profile = (await response.json()) as { email?: unknown; email_verified?: unknown };
+    return profile.email_verified === true && typeof profile.email === "string" ? profile.email : null;
   } catch {
     return null;
   }
@@ -83,12 +88,13 @@ export async function exchangeGoogleCode(
     fetchImpl,
   );
   if (!token.refresh_token) throw new Error("Google did not return a refresh token.");
+  const email = await getVerifiedGoogleEmail(token.access_token, fetchImpl);
   return {
     refreshToken: token.refresh_token,
     accessToken: token.access_token,
     expiresAt: Date.now() + (token.expires_in ?? 3600) * 1000,
     scopes: (token.scope ?? "").split(" ").filter(Boolean),
-    email: emailFromIdToken(token.id_token),
+    email,
   };
 }
 
@@ -114,12 +120,17 @@ export async function getGoogleAccessToken(
 }
 
 export async function revokeGoogleToken(refreshToken: string, fetchImpl: typeof fetch = fetch) {
-  await fetchImpl("https://oauth2.googleapis.com/revoke", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ token: refreshToken }),
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => undefined);
+  try {
+    const response = await fetchImpl("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token: refreshToken }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 const stripHeaderBreaks = (value: string) => value.replace(/[\r\n]+/g, " ").trim();

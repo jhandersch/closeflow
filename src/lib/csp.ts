@@ -30,13 +30,14 @@ export function buildCsp({ nonce, isDev = false, supabaseUrl }: CspOptions) {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://hcaptcha.com https://*.hcaptcha.com${isDev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
+    "style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com",
+    "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src ${connect.join(" ")}`,
     "frame-src 'self' https://hcaptcha.com https://*.hcaptcha.com",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
+    "form-action 'self'",
     "frame-ancestors 'none'",
   ];
   if (!isDev) directives.push("upgrade-insecure-requests");
@@ -44,5 +45,8 @@ export function buildCsp({ nonce, isDev = false, supabaseUrl }: CspOptions) {
 }
 
 export function generateNonce() {
-  return btoa(crypto.randomUUID());
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
 }

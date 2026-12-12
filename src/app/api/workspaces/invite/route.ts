@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { sendWorkspaceInviteEmail } from "@/lib/email";
@@ -6,6 +7,7 @@ import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { normalizeLanguage } from "@/lib/i18n";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { isEmail, isUuid, readJsonObject } from "@/lib/requestValidation";
+import { safeLog } from "@/lib/security/safeLog";
 
 const rolePattern = /^(owner|admin|member|viewer)$/i;
 
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const token = crypto.randomUUID();
+  const token = randomBytes(32).toString("base64url");
 
   const limited = await checkRateLimit(`workspace:invite:${user.id}`, {
     limit: 20,
@@ -111,7 +113,7 @@ export async function POST(request: Request) {
   );
 
   if (inviteError) {
-    console.error("CREATE WORKSPACE INVITE ERROR:", inviteError.message);
+    safeLog.error("CREATE WORKSPACE INVITE ERROR:", inviteError.message);
 
     return NextResponse.json(
       {
@@ -145,8 +147,8 @@ export async function POST(request: Request) {
       workspaceName: "CloseFlow",
       language: normalizeLanguage(user.user_metadata?.language),
     });
-  } catch (emailError) {
-    console.error("INVITE EMAIL ERROR:", emailError);
+  } catch {
+    console.error("Workspace invite email delivery failed.");
 
     /*
      * The invitation was already inserted.
@@ -163,7 +165,7 @@ export async function POST(request: Request) {
       .eq("token", token);
 
     if (cleanupError) {
-      console.error("INVITE CLEANUP ERROR:", cleanupError);
+      console.error("Workspace invite cleanup failed.");
     }
 
     return NextResponse.json(

@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "./supabase/admin";
 import { sendNotificationEmail } from "./email";
 import { normalizeLanguage } from "./i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 export const hasEmailConsent = (user: User) =>
   (user.user_metadata?.notifications as { emailAlerts?: unknown } | undefined)?.emailAlerts === true;
@@ -32,7 +33,7 @@ export async function sendEmailAlert(userId: string, item: { title: string; mess
     });
     return "sent";
   } catch (alertError) {
-    console.error(
+    safeLog.error(
       "Email alert failed:",
       alertError instanceof Error ? alertError.message : alertError,
     );

@@ -38,7 +38,7 @@ test("detects semicolon CSV while ignoring separators inside quoted headers", ()
 });
 
 test("escapes spreadsheet formulas in untrusted CSV text cells", () => {
-  for (const value of ["=1+1", "+SUM(A1:A2)", "-cmd|' /C calc'!A0", "@SUM(A1)", "\t=1+1"]) {
+  for (const value of ["=1+1", "+SUM(A1:A2)", "-cmd|' /C calc'!A0", "@SUM(A1)", "\t=1+1", "\0=1+1"]) {
     assert.equal(escapeCsvCell(value), `'${value}`);
   }
   assert.equal(escapeCsvCell(-12), "-12");

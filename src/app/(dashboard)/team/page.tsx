@@ -21,6 +21,7 @@ import type {
   WorkspaceMember,
   WorkspaceRole,
 } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 
 type WorkspaceBundle = {
   workspace: Workspace;
@@ -124,7 +125,7 @@ export default function TeamPage() {
         return fallback;
       });
     } catch (error) {
-      console.error("LOAD WORKSPACES ERROR:", error);
+      safeLog.error("LOAD WORKSPACES ERROR:", error);
       toast.error(translateText("Could not load workspaces"));
     } finally {
       setLoading(false);
@@ -168,7 +169,7 @@ export default function TeamPage() {
 
       await load(invitedWorkspaceId);
     } catch (error) {
-      console.error("ACCEPT INVITE ERROR:", error);
+      safeLog.error("ACCEPT INVITE ERROR:", error);
       toast.error(translateText("Could not accept invitation."));
     } finally {
       setAcceptingInvite(false);
@@ -217,7 +218,7 @@ export default function TeamPage() {
 
         await load(invitedWorkspaceId);
       } catch (error) {
-        console.error("ACCEPT INVITE ERROR:", error);
+        safeLog.error("ACCEPT INVITE ERROR:", error);
         toast.error(translateText("Could not accept invitation."));
       } finally {
         setAcceptingInvite(false);
@@ -313,7 +314,7 @@ export default function TeamPage() {
         );
       }
     } catch (error) {
-      console.error("CREATE WORKSPACE ERROR:", error);
+      safeLog.error("CREATE WORKSPACE ERROR:", error);
       toast.error(translateText("Could not create workspace"));
     } finally {
       setCreating(false);
@@ -371,7 +372,7 @@ export default function TeamPage() {
         );
       }
     } catch (error) {
-      console.error("INVITE MEMBER ERROR:", error);
+      safeLog.error("INVITE MEMBER ERROR:", error);
       toast.error(translateText("Could not create invite"));
     }
   };

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { safeLog } from "@/lib/security/safeLog";
 
 type RateLimitEntry = {
     count: number;
@@ -22,7 +23,8 @@ const unavailableRateLimitResult = (): RateLimitResult => ({
     resetAt: Date.now() + 60 * 1000,
 });
 
-// Per-instance fallback, used only when the shared limiter is unavailable.
+// Per-instance fallback for non-production only. Production callers fail closed
+// when the shared limiter is unavailable so serverless instances cannot bypass limits.
 export function rateLimit(key: string, options: RateLimitOptions): RateLimitResult {
     const now = Date.now();
     const existing = store.get(key);
@@ -55,8 +57,9 @@ export function rateLimit(key: string, options: RateLimitOptions): RateLimitResu
 
 /**
  * Shared limiter backed by Postgres (works across serverless instances).
- * Falls back to the in-memory limiter if the database call fails, so an
- * outage of the limiter never blocks legitimate traffic.
+ * Uses the in-memory limiter only outside production. In production, a missing
+ * or unavailable shared limiter fails closed so limits remain consistent across
+ * serverless instances.
  */
 export async function checkRateLimit(key: string, options: RateLimitOptions): Promise<RateLimitResult> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -77,7 +80,7 @@ export async function checkRateLimit(key: string, options: RateLimitOptions): Pr
         });
         const row = Array.isArray(data) ? data[0] : data;
         if (error || !row) {
-            console.error("Shared rate limiter unavailable:", error?.message ?? "empty result");
+            safeLog.error("Shared rate limiter unavailable:", error?.message ?? "empty result");
             return process.env.NODE_ENV === "production"
                 ? unavailableRateLimitResult()
                 : rateLimit(key, options);
@@ -89,7 +92,7 @@ export async function checkRateLimit(key: string, options: RateLimitOptions): Pr
         };
     }
     catch (error) {
-        console.error("Shared rate limiter failed:", error);
+        safeLog.error("Shared rate limiter failed:", error);
         return process.env.NODE_ENV === "production"
             ? unavailableRateLimitResult()
             : rateLimit(key, options);

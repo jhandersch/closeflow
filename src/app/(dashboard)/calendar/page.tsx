@@ -22,6 +22,7 @@ import {
     Users,
     Trash2,
 } from "lucide-react";
+import { safeLog } from "@/lib/security/safeLog";
 
 type CalendarEvent = {
     id: string;
@@ -437,7 +438,7 @@ export default function CalendarPage() {
                 );
             }
         } catch (error) {
-            console.error(error);
+            safeLog.error(error);
             toast.error(
                 translateText("Could not load calendar."),
             );

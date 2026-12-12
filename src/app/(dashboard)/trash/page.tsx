@@ -10,6 +10,7 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import AuthGuard from "@/components/AuthGuard";
 import { supabase } from "@/lib/supabase/client";
+import { safeLog } from "@/lib/security/safeLog";
 
 type DeletedLead = {
   id: string;
@@ -157,7 +158,7 @@ export default function TrashPage() {
       setTasks((taskData ?? []) as DeletedTask[]);
       setCalendarEvents((calendarResult?.events ?? []) as DeletedCalendarEvent[]);
     } catch (error) {
-      console.error("Trash load error:", error);
+      safeLog.error("Trash load error:", error);
       toast.error(translateText("Could not load trash"));
     } finally {
       setLoading(false);
@@ -261,7 +262,7 @@ export default function TrashPage() {
 
       toast.success(translateText("Lead restored"));
     } catch (error) {
-      console.error("Restore lead error:", error);
+      safeLog.error("Restore lead error:", error);
 
       toast.error(toDisplayMessage(error, "Could not restore lead"));
     } finally {
@@ -308,7 +309,7 @@ export default function TrashPage() {
 
       toast.success(translateText("Customer restored"));
     } catch (error) {
-      console.error("Restore customer error:", error);
+      safeLog.error("Restore customer error:", error);
 
       toast.error(toDisplayMessage(error, "Could not restore customer"));
     } finally {
@@ -355,7 +356,7 @@ export default function TrashPage() {
 
       toast.success(translateText("Task restored"));
     } catch (error) {
-      console.error("Restore task error:", error);
+      safeLog.error("Restore task error:", error);
 
       toast.error(toDisplayMessage(error, "Could not restore task"));
     } finally {
@@ -421,7 +422,7 @@ export default function TrashPage() {
         `${(result?.deletedLeads ?? 0) + (result?.deletedTasks ?? 0) + (result?.deletedCalendarEvents ?? 0)} item(s) permanently deleted`
       );
     } catch (error) {
-      console.error("Empty trash error:", error);
+      safeLog.error("Empty trash error:", error);
 
       toast.error(toDisplayMessage(error, "Could not empty trash"));
     } finally {

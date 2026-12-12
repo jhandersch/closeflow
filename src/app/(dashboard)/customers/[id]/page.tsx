@@ -11,6 +11,8 @@ import { useLeadsData } from "@/hooks/useLeadsData";
 import { notify } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase/client";
 import { toDisplayMessage } from "@/lib/apiError";
+import { safeLog } from "@/lib/security/safeLog";
+import { getCustomerRouteId } from "@/lib/customerRouteParam";
 
 const DEFAULT_TIMEZONE = "Europe/Berlin";
 
@@ -48,10 +50,7 @@ export default function CustomerDetailPage() {
     const [timezone, setTimezone] =
         useState(DEFAULT_TIMEZONE);
 
-    const id =
-        typeof params?.id === "string"
-            ? decodeURIComponent(params.id)
-            : "";
+    const id = getCustomerRouteId(params?.id);
 
     const isPrivateCustomer =
         id.startsWith("private:");
@@ -296,7 +295,7 @@ export default function CustomerDetailPage() {
                     }
 
                     if (error) {
-                        console.error(
+                        safeLog.error(
                             "LOAD CUSTOMER ACTIVITIES ERROR:",
                             error,
                         );
@@ -313,7 +312,7 @@ export default function CustomerDetailPage() {
                         return;
                     }
 
-                    console.error(
+                    safeLog.error(
                         "CUSTOMER ACTIVITIES CRASH:",
                         loadError,
                     );

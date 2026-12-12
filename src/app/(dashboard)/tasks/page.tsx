@@ -14,6 +14,7 @@ import TaskBoard from "@/components/tasks/TaskBoard";
 import TaskCalendar from "@/components/tasks/TaskCalendar";
 import TaskFilters from "@/components/tasks/TaskFilters";
 import type { Task, TaskPriority } from "@/types";
+import { safeLog } from "@/lib/security/safeLog";
 type LeadOption = {
     id: string;
     name: string | null;
@@ -91,7 +92,7 @@ export default function TasksPage() {
             },
         });
         if (error) {
-            console.error("Task activity log failed:", error);
+            safeLog.error("Task activity log failed:", error);
         }
     };
     /*
@@ -181,11 +182,11 @@ export default function TasksPage() {
                 leadQuery,
             ]);
             if (taskError) {
-                console.error("Failed to load tasks:", taskError);
+                safeLog.error("Failed to load tasks:", taskError);
                 setTaskError(toDisplayMessage(taskError, "Could not save task"));
             }
             if (leadError) {
-                console.error("Failed to load leads:", leadError);
+                safeLog.error("Failed to load leads:", leadError);
             }
             const normalizedTasks = ((taskData || []) as Task[]).map((task) => ({
                 ...task,

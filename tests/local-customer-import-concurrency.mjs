@@ -2,6 +2,7 @@
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses non-loopback targets. Never reads .env.local.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
@@ -22,6 +23,22 @@ const check = async (name, fn) => {
   try { await fn(); console.log(`PASS ${name}`); }
   catch (e) { failures++; console.log(`FAIL ${name}: ${e.message}`); }
 };
+
+const totp = (secretBase32) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secretBase32.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((part) => parseInt(part, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const binary = ((digest[offset] & 0x7f) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+  return String(binary % 1_000_000).padStart(6, "0");
+};
+
 const userIds = [];
 const makeTenant = async (tag) => {
   const email = `closeflow-local-${tag}-${randomUUID()}@example.invalid`;
@@ -33,14 +50,28 @@ const makeTenant = async (tag) => {
   assert.ifError(ws.error);
   assert.ifError((await admin.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: data.user.id, role: "owner" })).error);
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
-  const { data: s, error: e2 } = await client.auth.signInWithPassword({ email, password });
+  const { error: e2 } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(e2);
-  return { userId: data.user.id, workspaceId: ws.data.id, token: s.session.access_token };
+  const enrolled = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: `Customer import ${tag}` });
+  assert.ifError(enrolled.error);
+  const challenge = await client.auth.mfa.challenge({ factorId: enrolled.data.id });
+  assert.ifError(challenge.error);
+  const verified = await client.auth.mfa.verify({
+    factorId: enrolled.data.id,
+    challengeId: challenge.data.id,
+    code: totp(enrolled.data.totp.secret),
+  });
+  assert.ifError(verified.error);
+  return { userId: data.user.id, workspaceId: ws.data.id, token: verified.data.access_token };
 };
 const call = (t, path, body) =>
   fetch(new URL(path, BASE_URL), {
     method: "POST",
-    headers: { authorization: `Bearer ${t.token}`, "content-type": "application/json" },
+    headers: {
+      authorization: `Bearer ${t.token}`,
+      cookie: `closeflow_active_workspace=${t.workspaceId}`,
+      "content-type": "application/json",
+    },
     body: JSON.stringify(body),
   });
 const csvOf = (prefix, n) =>

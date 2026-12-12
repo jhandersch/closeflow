@@ -15,6 +15,10 @@ const ALLOWLIST = new Set([
   "src/app/api/workspaces/create/route.ts",
   "src/app/api/workspaces/route.ts",
   "src/app/api/me/permissions/route.ts",
+  // Reads only the authenticated caller's own workspace roles for MFA gating.
+  "src/app/api/me/security-status/route.ts",
+  // Reads only the authenticated caller's own membership to resume onboarding at AAL1.
+  "src/app/api/onboarding/route.ts",
   "src/app/api/workspaces/invite/accept/route.ts",
   // Lists the workspaces of each consenting user; all later queries are workspace-scoped.
   "src/app/api/cron/notifications/route.ts",

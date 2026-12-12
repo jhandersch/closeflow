@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getRouteUser, getWorkspacePayload } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 export async function GET(request: Request) {
     const { supabase, user, error } = await getRouteUser(request);
     if (error || !user) {
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
         .select("workspace_id")
         .eq("user_id", user.id);
     if (membershipsError) {
-        console.error("WORKSPACE MEMBERSHIP LOAD ERROR:", membershipsError.message);
+        safeLog.error("WORKSPACE MEMBERSHIP LOAD ERROR:", membershipsError.message);
         return NextResponse.json({ error: "Could not load workspaces." }, { status: 500 });
     }
     const workspaces = await Promise.all((memberships || []).map(async (membership) => getWorkspacePayload(supabase, membership.workspace_id)));

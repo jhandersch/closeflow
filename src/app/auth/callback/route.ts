@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sanitizeNextPath } from "@/lib/safeRedirect";
+function callbackRedirect(destination: URL) {
+    const response = NextResponse.redirect(destination);
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+}
 const toLoginRedirect = (request: NextRequest, nextPath: string | null, oauthError: string) => {
     const loginUrl = new URL("/login", request.url);
     if (nextPath) {
         loginUrl.searchParams.set("next", nextPath);
     }
     loginUrl.searchParams.set("oauthError", oauthError);
-    return NextResponse.redirect(loginUrl);
+    return callbackRedirect(loginUrl);
 };
 async function syncProfile(supabase: any, user: any) {
     const metadata = user.user_metadata || {};
@@ -78,7 +85,18 @@ export async function GET(request: NextRequest) {
      * UI and must NOT go directly to the dashboard.
      */
     if (type === "recovery" || nextPath === "/login?mode=reset") {
-        return NextResponse.redirect(new URL("/login?mode=reset", request.url));
+        return callbackRedirect(new URL("/login?mode=reset", request.url));
+    }
+    try {
+        const { error: auditError } = await createAdminClient()
+            .from("security_events")
+            .insert({
+                actor_user_id: user.id,
+                event_type: "auth.login.succeeded",
+            });
+        if (auditError) console.error("AUTH LOGIN EVENT WRITE ERROR");
+    } catch {
+        console.error("AUTH LOGIN EVENT WRITE ERROR");
     }
     let profileUser = user;
     if (requestedLanguage === "de" || requestedLanguage === "en") {
@@ -104,5 +122,5 @@ export async function GET(request: NextRequest) {
             ? `/onboarding?next=${encodeURIComponent(nextPath)}`
             : "/onboarding";
     }
-    return NextResponse.redirect(new URL(destination, request.url));
+    return callbackRedirect(new URL(destination, request.url));
 }

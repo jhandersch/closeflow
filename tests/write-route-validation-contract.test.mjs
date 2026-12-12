@@ -15,6 +15,8 @@ test("onboarding, lead, and import writes enforce bounded payloads", async () =>
   assert.match(sources[0], /readJsonObject\(request\)/);
   assert.match(sources[0], /Onboarding fields exceed/);
   assert.match(sources[1], /readJsonObject\(req\)/);
-  assert.match(sources[2], /5 \* 1024 \* 1024/);
-  assert.match(sources[3], /5 \* 1024 \* 1024/);
+  assert.match(sources[2], /MAX_CSV_IMPORT_BYTES/);
+  assert.match(sources[3], /MAX_CSV_IMPORT_BYTES/);
+  assert.match(sources[2], /request\.clone\(\)\.text\(\)/);
+  assert.match(sources[3], /request\.clone\(\)\.text\(\)/);
 });

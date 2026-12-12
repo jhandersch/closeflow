@@ -12,8 +12,10 @@ import {
   useAppPreferences,
 } from "@/components/AppPreferencesProvider";
 import { supabase } from "@/lib/supabase/client";
+import { signOutWithAudit } from "@/lib/security/sessionEvents";
 import { IntegrationsSettings } from "@/components/IntegrationsSettings";
 import { normalizeLanguage, type AppLanguage } from "@/lib/i18n";
+import { safeLog } from "@/lib/security/safeLog";
 
 type ThemeOption = "dark" | "light";
 
@@ -146,6 +148,7 @@ export default function SettingsPage() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
 
 
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -442,6 +445,11 @@ export default function SettingsPage() {
   };
 
   const changePassword = async () => {
+    if (!currentPassword) {
+      toast.error(translateText("Enter your current password"));
+      return;
+    }
+
     if (newPassword.length < 8) {
       toast.error(translateText("Password must be at least 8 characters"));
       return;
@@ -456,17 +464,19 @@ export default function SettingsPage() {
 
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
+      current_password: currentPassword,
     });
 
     if (error) {
       toast.error(toDisplayMessage(error, "Could not change password"));
     } else {
-      await supabase.auth.signOut({
+      await signOutWithAudit({
         scope: "global",
       });
       toast.success(translateText("Password updated"));
       setNewPassword("");
       setConfirmPassword("");
+      setCurrentPassword("");
       router.push("/login");
     }
 
@@ -474,7 +484,7 @@ export default function SettingsPage() {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    await signOutWithAudit();
     router.push("/login");
   };
 
@@ -505,7 +515,7 @@ export default function SettingsPage() {
       return;
     }
 
-    await supabase.auth.signOut({
+    await signOutWithAudit({
       scope: "global",
     });
 
@@ -514,7 +524,7 @@ export default function SettingsPage() {
   };
 
   const logoutCurrentSession = async () => {
-    await supabase.auth.signOut({
+    await signOutWithAudit({
       scope: "local",
     });
 
@@ -522,7 +532,7 @@ export default function SettingsPage() {
   };
 
   const logoutAllSessions = async () => {
-    await supabase.auth.signOut({
+    await signOutWithAudit({
       scope: "global",
     });
 
@@ -681,7 +691,7 @@ export default function SettingsPage() {
         translateText("MFA session verified. AAL2 is now active.")
       );
     } catch (error) {
-      console.error("MFA ELEVATION ERROR:", error);
+      safeLog.error("MFA ELEVATION ERROR:", error);
 
       toast.error(
         error instanceof Error
@@ -1224,11 +1234,22 @@ export default function SettingsPage() {
         <div className="mt-4 space-y-3">
           <input
             type="password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            placeholder={translateText("Current password")}
+            aria-label={translateText("Current password")}
+            autoComplete="current-password"
+            className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
+          />
+
+          <input
+            type="password"
             value={newPassword}
             onChange={(event) =>
               setNewPassword(event.target.value)
             }
             placeholder={translateText("New password")}
+            autoComplete="new-password"
             className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
           />
 
@@ -1239,6 +1260,7 @@ export default function SettingsPage() {
               setConfirmPassword(event.target.value)
             }
             placeholder={translateText("Confirm new password")}
+            autoComplete="new-password"
             className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
           />
         </div>

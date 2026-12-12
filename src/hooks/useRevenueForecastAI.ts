@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { toDisplayMessage } from "@/lib/apiError";
 import type { ForecastSummary } from "@/types/forecast";
+import { safeLog } from "@/lib/security/safeLog";
 
 type RevenueForecastInsight = {
   confidence: number;
@@ -126,7 +127,7 @@ export function useRevenueForecastAI(
           return;
         }
 
-        console.error("Revenue Forecast AI:", error);
+        safeLog.error("Revenue Forecast AI:", error);
 
         setInsight(null);
 

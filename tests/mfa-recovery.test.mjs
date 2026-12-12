@@ -27,6 +27,9 @@ test("recovery verification uses an atomic server-side consume RPC", () => {
 test("recovery-code regeneration is rate-limited and does not expose database errors", () => {
   assert.match(regenerate, /security:recovery-regenerate/);
   assert.match(regenerate, /limit: 3/);
+  assert.match(regenerate, /randomBytes\(16\)/);
+  assert.match(regenerate, /toString\("hex"\)/);
+  assert.doesNotMatch(regenerate, /randomBytes\(5\)|slice\(0, 10\)/);
   assert.doesNotMatch(regenerate, /error:\s*deleteError\.message/);
   assert.doesNotMatch(regenerate, /error:\s*insertError\.message/);
 });

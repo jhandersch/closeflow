@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AuthGuard from "@/components/AuthGuard";
 import PaginationControls from "@/components/PaginationControls";
+import { safeLog } from "@/lib/security/safeLog";
 type SearchResult = {
     id: string;
     title: string;
@@ -70,7 +71,7 @@ export default function SearchPage() {
                 if (error.name === "AbortError") {
                     return;
                 }
-                console.error("Search failed:", error);
+                safeLog.error("Search failed:", error);
                 setError(toDisplayMessage(error, "Could not complete search"));
             }
             finally {

@@ -5,6 +5,10 @@ import { exchangeGoogleCode, getGoogleConfig, GOOGLE_SCOPES } from "@/lib/integr
 import { saveIntegration } from "@/lib/integrations/store";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
+
+const MAX_OAUTH_CODE_LENGTH = 2_048;
+const MAX_OAUTH_STATE_LENGTH = 512;
 
 const settingsUrl = (request: Request, result: string) =>
   new URL(`/settings?integration=${result}#integrations`, request.url);
@@ -23,10 +27,16 @@ export async function GET(request: Request) {
   const config = getGoogleConfig();
   const code = searchParams.get("code");
   const state = searchParams.get("state");
-  if (searchParams.get("error") || !code) {
+  if (
+    searchParams.get("error") ||
+    !code ||
+    code.length > MAX_OAUTH_CODE_LENGTH ||
+    !state ||
+    state.length > MAX_OAUTH_STATE_LENGTH
+  ) {
     return NextResponse.redirect(settingsUrl(request, "google_denied"));
   }
-  if (!config || !isEncryptionConfigured() || !state || !verifyOAuthState(state, user.id)) {
+  if (!config || !isEncryptionConfigured() || !verifyOAuthState(state, user.id)) {
     return NextResponse.redirect(settingsUrl(request, "google_failed"));
   }
 
@@ -39,7 +49,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(settingsUrl(request, "google_partial"));
     }
   } catch (callbackError) {
-    console.error("Google OAuth callback failed:", callbackError);
+    safeLog.error("Google OAuth callback failed:", callbackError);
     return NextResponse.redirect(settingsUrl(request, "google_failed"));
   }
 

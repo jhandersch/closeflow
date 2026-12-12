@@ -1,0 +1,97 @@
+name: Release signing
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  build-release-material:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Release tag must be a semantic version beginning with v." >&2
+            exit 1
+          fi
+      - run: npm ci
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://supabase.dast.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dast_placeholder
+          SUPABASE_SERVICE_ROLE_KEY: sb_secret_dast_placeholder
+          RESEND_API_KEY: re_dast_placeholder
+      - name: Assert build ID is the release commit
+        run: test "$(cat .next/BUILD_ID)" = "$GITHUB_SHA"
+      - name: Prepare release source and SBOMs
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p release-material
+          archive_one="$RUNNER_TEMP/source-archive.tar.gz"
+          archive_two="$RUNNER_TEMP/source-archive-repeat.tar.gz"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_one"
+          git archive --format=tar.gz --prefix="closeflow-${GITHUB_SHA}/" "$GITHUB_SHA" > "$archive_two"
+          cmp --silent "$archive_one" "$archive_two"
+          cp "$archive_one" "release-material/closeflow-${RELEASE_TAG}-source.tar.gz"
+          npm sbom --sbom-format cyclonedx > release-material/sbom-full.cdx.json
+          npm sbom --sbom-format cyclonedx --omit=dev > release-material/sbom-runtime.cdx.json
+          cd release-material
+          sha256sum "closeflow-${RELEASE_TAG}-source.tar.gz" sbom-full.cdx.json sbom-runtime.cdx.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unsigned-release-material
+          path: release-material/
+          if-no-files-found: error
+          retention-days: 1
+
+  sign-and-publish:
+    needs: build-release-material
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-release-material
+          path: release-material
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify transfer and sign release files
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          cd release-material
+          sha256sum --check SHA256SUMS
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release-signing.yml@refs/tags/${RELEASE_TAG}"
+          for file in "closeflow-${RELEASE_TAG}-source.tar.gz" sbom-full.cdx.json sbom-runtime.cdx.json SHA256SUMS; do
+            cosign sign-blob "$file" --bundle "$file.sigstore.json" --yes
+            cosign verify-blob "$file" \
+              --bundle "$file.sigstore.json" \
+              --certificate-identity "$identity" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          done
+      - name: Upload signed assets to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" release-material/* --clobber

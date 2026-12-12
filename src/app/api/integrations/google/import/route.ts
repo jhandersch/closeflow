@@ -8,6 +8,7 @@ import {
   loadWorkspaceForUser,
 } from "@/lib/supabase/route";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { safeLog } from "@/lib/security/safeLog";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
       to: new Date(now + 365 * DAY_MS),
     });
   } catch (importError) {
-    console.error("Google Calendar import failed:", importError instanceof Error ? importError.message : importError);
+    safeLog.error("Google Calendar import failed:", importError instanceof Error ? importError.message : importError);
     return NextResponse.json(
       { error: "Google Calendar could not be read. Reconnect Google in Settings and try again." },
       { status: 502 },
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
     .select("id");
 
   if (insertError) {
-    console.error("Google Calendar import insert failed:", insertError.message);
+    safeLog.error("Google Calendar import insert failed:", insertError.message);
     return NextResponse.json({ error: "Could not save the imported events." }, { status: 500 });
   }
 

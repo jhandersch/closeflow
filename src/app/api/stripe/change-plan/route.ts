@@ -8,8 +8,8 @@ import {
 import { getWorkspaceUserRole } from "@/lib/supabase/workspaceAuth";
 import { recordAuditEvent } from "@/lib/auditLog";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
-
-type Plan = "pro" | "business" | "free";
+import { safeLog } from "@/lib/security/safeLog";
+import { readJsonObject } from "@/lib/requestValidation";
 
 export async function POST(request: Request) {
     const {
@@ -43,11 +43,11 @@ export async function POST(request: Request) {
         );
     }
 
-    const body = (await request.json().catch(() => null)) as {
-        plan?: Plan;
-    } | null;
-
-    const plan = body?.plan;
+    const body = await readJsonObject(request);
+    if (!body) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    const plan = body.plan;
 
     if (
         plan !== "pro" &&
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     );
 
     if (workspaceError) {
-        console.error("STRIPE PLAN CHANGE WORKSPACE LOAD ERROR:", workspaceError.message);
+        safeLog.error("STRIPE PLAN CHANGE WORKSPACE LOAD ERROR:", workspaceError.message);
         return NextResponse.json(
             { error: "Could not change billing plan." },
             { status: 500 },
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
         .maybeSingle();
 
     if (subscriptionError) {
-        console.error("STRIPE SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
+        safeLog.error("STRIPE SUBSCRIPTION LOAD ERROR:", subscriptionError.message);
         return NextResponse.json(
             {
                 error:
@@ -296,7 +296,7 @@ export async function POST(request: Request) {
                 updatedSubscription.status,
         });
     } catch (error) {
-        console.error(
+        safeLog.error(
             "Stripe plan change error:",
             error,
         );
