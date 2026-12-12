@@ -16,15 +16,15 @@ Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder 
 
 CloseFlow Security-Tracker
 
-0/182 erledigt
+1/182 erledigt
 
 Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 1. Identität und Zugriffsschutz
 
-0/16
+1/16
 
-Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten
+[x] Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten — Production-Abdeckung 1/1 mit verifiziertem TOTP-Faktor; Kontoinhaber bestätigte die MFA-Sitzung. Lokale AAL1/AAL2-Integrationstests für Audit- und Billing-Lesepfade bestanden 6/6; der MFA-Gate-Fix ist auf Production `READY` ausgerollt. Eine separate authentifizierte Production-API-Probe ist wegen des Wartungsmodus weiterhin offen.
 Passkeys oder FIDO2 für Administratoren
 Sichere Passwort-Hashes mit Argon2id
 Schutz vor Brute-Force- und Credential-Stuffing-Angriffen
