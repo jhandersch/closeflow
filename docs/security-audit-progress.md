@@ -397,11 +397,14 @@ Beide Routen prüfen AAL2 jetzt vor Workspace-/Datenabfragen; Audit-Workspacefeh
 zusätzlich fail-closed mit `500` fehl. Nach dem Fix bestehen die lokalen Live-Fälle 6/6, die
 MFA-/Session-/Rollen-Contracts 8/8, gezieltes ESLint und `tsc --noEmit`.
 
-**Release-Abnahme offen:** Der Fix muss noch in Production ausgerollt werden. Der angemeldete
-Dashboard-Tab bleibt für weitere Tests geöffnet. Der Production-Login ist im Wartungsmodus;
-der isolierte lokale End-to-End-Nachweis ersetzt daher nicht die Produktionsabnahme. Punkt 1
-bleibt bis zum grünen Deployment und einer passenden Live-Probe als „umgesetzt, Release-Nachweis
-offen“ markiert.
+**Checklistenpunkt 1 ist erfüllt (1/182).** Production bestätigt 1/1 privilegierte Konten mit
+verifiziertem Faktor; TOTP ist aktiviert und der Kontoinhaber meldet die bestätigte Sitzung.
+Die lokalen AAL1/AAL2-Integrationsfälle bestehen 6/6, und der Gate-Fix ist im Production-
+Deployment `dpl_CpsADSJHnFws3xnXbG5hXBLAXBb4` auf Commit
+`eddc8f279a0369a2568a02be5d61a625b06a3c20` mit Status `READY` und offiziellen Domains
+ausgerollt. Als separates Live-Abnahme-Item bleibt die authentifizierte AAL1/AAL2-API-Probe
+offen, weil Production-Login und API-Zugriff aktuell vom Wartungsmodus blockiert werden. Der
+angemeldete Dashboard-Tab bleibt für weitere Tests geöffnet.
 
 ### hCaptcha: unnötiges Neulösen beim Wechsel des Anmeldemodus
 
