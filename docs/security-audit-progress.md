@@ -292,3 +292,26 @@ MFA für privilegierte Konten noch nicht als vollständig ausgerollt nachgewiese
   Zugangscode bleiben beim Nutzer und werden nicht geteilt.
 - Bis diese Schritte für alle privilegierten Konten erledigt und die relevanten Admin-/Owner-
   Schreibpfade mit AAL1/AAL2 getestet sind, bleibt Punkt 1 offen.
+
+### Nachprüfung privilegierter Lesepfade — 2026-12-12
+
+Bei der anschließenden Prüfung der privilegierten API-Pfade wurden zwei fehlende AAL2-Gates
+gefunden und in `codex/security-checklist-item-1` behoben:
+
+- `GET /api/audit-logs`: erforderte zuvor Owner/Admin-Rolle, las aber Auditdaten bereits mit
+  einer AAL1-Session. Jetzt wird vor der Abfrage AAL2 verlangt.
+- `GET /api/billing`: erforderte zuvor die Owner-Rolle, gab aber Abonnementmetadaten bereits
+  mit einer AAL1-Session zurück. Jetzt wird vor der Abfrage AAL2 verlangt.
+
+Regressionstest `tests/privileged-mfa-routes.test.mjs`: 2/2 bestanden. Zusammen mit den
+MFA-Recovery-, Session-, Workspace-Rollen-, Security-Fehler- und API-Oberflächenverträgen
+bestanden 10/10 Tests. ESLint für beide API-Routen und den neuen Test bestanden. Das sind
+lokale Contract-Tests; ein eingeloggter AAL1/AAL2-Integrationstest steht noch aus.
+
+Der Production-Datenbank-Aggregatcheck bleibt bei 1 privilegiertem Workspace-Konto, 0 mit
+verifiziertem Faktor und 1 ohne Faktor. Die offizielle Domain konnte in diesem Durchlauf wegen
+des für HTTPS gesetzten lokalen Proxyziels `127.0.0.1:9` nicht abgefragt werden. Die lokale
+Supabase-Datenbank auf `127.0.0.1:54321` ist ebenfalls nicht erreichbar. Daher weder
+produktiver AAL1/AAL2-Test noch eine angemeldete Browserprüfung durchgeführt. Punkt 1 bleibt
+offen, bis TOTP für alle privilegierten Konten aktiviert und die AAL1/AAL2-Ablehnungen sowie
+Erfolge live nachgewiesen sind.
