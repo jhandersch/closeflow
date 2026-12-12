@@ -309,9 +309,13 @@ bestanden 10/10 Tests. ESLint für beide API-Routen und den neuen Test bestanden
 lokale Contract-Tests; ein eingeloggter AAL1/AAL2-Integrationstest steht noch aus.
 
 Der Production-Datenbank-Aggregatcheck bleibt bei 1 privilegiertem Workspace-Konto, 0 mit
-verifiziertem Faktor und 1 ohne Faktor. Die offizielle Domain konnte in diesem Durchlauf wegen
-des für HTTPS gesetzten lokalen Proxyziels `127.0.0.1:9` nicht abgefragt werden. Die lokale
-Supabase-Datenbank auf `127.0.0.1:54321` ist ebenfalls nicht erreichbar. Daher weder
-produktiver AAL1/AAL2-Test noch eine angemeldete Browserprüfung durchgeführt. Punkt 1 bleibt
-offen, bis TOTP für alle privilegierten Konten aktiviert und die AAL1/AAL2-Ablehnungen sowie
-Erfolge live nachgewiesen sind.
+verifiziertem Faktor und 1 ohne Faktor. Direkte PowerShell-HTTPS-Aufrufe aus der lokalen
+Sitzung scheiterten am Proxyziel `127.0.0.1:9`; der Vercel-Live-Fetch konnte die offizielle
+Domain und die Production-Deployment-URL erreichen. Beide liefern auf `/api/billing` und
+`/api/audit-logs` HTTP `503` mit dem Wartungsmodus-Response und den Sicherheitsheadern. Damit
+wurden die Production-Routen unter der Wartungssperre erreicht, aber ihre AAL-Prüfungen nicht
+ausgeführt. Auf dem bereitgestellten Preview-Build liefern dieselben Endpunkte ohne Sitzung
+HTTP `401 Unauthorized` und keine Daten. Die lokale Supabase-Datenbank auf `127.0.0.1:54321`
+ist ebenfalls nicht erreichbar. Daher fehlt weiterhin der authentifizierte AAL1/AAL2-Test.
+Punkt 1 bleibt offen, bis TOTP für alle privilegierten Konten aktiviert und die AAL1/AAL2-
+Ablehnungen sowie Erfolge live nachgewiesen sind.
