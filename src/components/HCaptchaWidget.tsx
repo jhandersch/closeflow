@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AppLanguage } from "@/lib/i18n";
 
 type HCaptchaApi = {
     render: (
         container: HTMLElement,
         options: {
             sitekey: string;
+            hl: AppLanguage;
             callback: (token: string) => void;
             "expired-callback": () => void;
             "error-callback": (code: string) => void;
@@ -23,6 +25,7 @@ declare global {
 }
 
 type HCaptchaWidgetProps = {
+    language: AppLanguage;
     onToken: (token: string | null) => void;
     resetKey: number;
 };
@@ -30,22 +33,49 @@ type HCaptchaWidgetProps = {
 const scriptId = "hcaptcha-api";
 const siteKey = process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY?.trim() || "";
 
-const errorMessages: Record<string, string> = {
-    "network-error":
-        "hCaptcha could not reach its service. Check your network, VPN, or browser content blockers and retry.",
-    "invalid-data":
-        "hCaptcha rejected its configuration. Check the sitekey and allowed hostnames.",
-    "challenge-error":
-        "hCaptcha could not initialize the challenge. Retry and check the site configuration if it continues.",
-    "rate-limited":
-        "hCaptcha temporarily rate-limited requests. Wait briefly, then retry.",
-    "internal-error":
-        "hCaptcha encountered an internal error. Retry or check its service status.",
-    "script-error":
-        "The hCaptcha script could not load. Check your network or browser content blockers.",
+const messages: Record<AppLanguage, Record<string, string>> = {
+    en: {
+        "network-error":
+            "hCaptcha could not reach its service. Check your network, VPN, or browser content blockers and retry.",
+        "invalid-data":
+            "hCaptcha rejected its configuration. Check the sitekey and allowed hostnames.",
+        "challenge-error":
+            "hCaptcha could not initialize the challenge. Retry and check the site configuration if it continues.",
+        "rate-limited":
+            "hCaptcha temporarily rate-limited requests. Wait briefly, then retry.",
+        "internal-error":
+            "hCaptcha encountered an internal error. Retry or check its service status.",
+        "script-error":
+            "The hCaptcha script could not load. Check your network or browser content blockers.",
+        expired: "The hCaptcha verification expired. Please complete it again.",
+        fallback: "hCaptcha encountered an error. Retry and check your network connection.",
+        initialize: "hCaptcha could not initialize the challenge. Reload the page and retry.",
+        notConfigured: "CAPTCHA is not configured for this deployment.",
+        label: "CAPTCHA verification",
+    },
+    de: {
+        "network-error":
+            "hCaptcha konnte den Dienst nicht erreichen. Prüfe deine Netzwerkverbindung, VPN-Einstellungen oder Browser-Blocker und versuche es erneut.",
+        "invalid-data":
+            "hCaptcha hat die Konfiguration abgelehnt. Prüfe den Sitekey und die zugelassenen Hostnamen.",
+        "challenge-error":
+            "hCaptcha konnte die Sicherheitsprüfung nicht starten. Versuche es erneut und prüfe bei wiederholtem Fehler die hCaptcha-Konfiguration.",
+        "rate-limited":
+            "hCaptcha begrenzt Anfragen vorübergehend. Warte kurz und versuche es erneut.",
+        "internal-error":
+            "Bei hCaptcha ist ein interner Fehler aufgetreten. Versuche es erneut oder prüfe den Dienststatus.",
+        "script-error":
+            "Das hCaptcha-Skript konnte nicht geladen werden. Prüfe die Netzwerkverbindung und Browser-Blocker.",
+        expired: "Die hCaptcha-Prüfung ist abgelaufen. Bitte löse sie erneut.",
+        fallback: "Bei hCaptcha ist ein Fehler aufgetreten. Prüfe die Verbindung und versuche es erneut.",
+        initialize: "hCaptcha konnte die Prüfung nicht starten. Lade die Seite neu und versuche es erneut.",
+        notConfigured: "CAPTCHA ist für diese Bereitstellung nicht konfiguriert.",
+        label: "CAPTCHA-Verifizierung",
+    },
 };
 
 export default function HCaptchaWidget({
+    language,
     onToken,
     resetKey,
 }: HCaptchaWidgetProps) {
@@ -53,11 +83,17 @@ export default function HCaptchaWidget({
     const widgetIdRef = useRef<number | null>(null);
     const renderAttemptedRef = useRef(false);
     const onTokenRef = useRef(onToken);
+    const initialLanguageRef = useRef(language);
+    const languageRef = useRef(language);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     useEffect(() => {
         onTokenRef.current = onToken;
     }, [onToken]);
+
+    useEffect(() => {
+        languageRef.current = language;
+    }, [language]);
 
     useEffect(() => {
         if (!siteKey || !containerRef.current) {
@@ -84,13 +120,20 @@ export default function HCaptchaWidget({
                     containerRef.current,
                     {
                         sitekey: siteKey,
-                        callback: (token) => onTokenRef.current(token),
-                        "expired-callback": () => onTokenRef.current(null),
+                        hl: initialLanguageRef.current,
+                        callback: (token) => {
+                            setErrorMessage(null);
+                            onTokenRef.current(token);
+                        },
+                        "expired-callback": () => {
+                            onTokenRef.current(null);
+                            setErrorMessage(messages[languageRef.current].expired);
+                        },
                         "error-callback": (code) => {
                             onTokenRef.current(null);
                             setErrorMessage(
-                                errorMessages[code] ??
-                                    "hCaptcha encountered an error. Retry and check your network connection.",
+                                messages[languageRef.current][code] ??
+                                    messages[languageRef.current].fallback,
                             );
                         },
                     }
@@ -98,9 +141,7 @@ export default function HCaptchaWidget({
             } catch (error) {
                 onTokenRef.current(null);
                 console.error("hCaptcha widget failed to render.", error);
-                setErrorMessage(
-                    "hCaptcha could not initialize the challenge. Reload the page and retry.",
-                );
+                setErrorMessage(messages[languageRef.current].initialize);
             }
         };
 
@@ -121,7 +162,7 @@ export default function HCaptchaWidget({
                     "error",
                     () => {
                         if (!cancelled) {
-                            setErrorMessage(errorMessages["script-error"]);
+                            setErrorMessage(messages[languageRef.current]["script-error"]);
                         }
                     },
                     { once: true }
@@ -156,13 +197,13 @@ export default function HCaptchaWidget({
     if (!siteKey) {
         return (
             <p className="text-sm text-rose-300">
-                CAPTCHA is not configured for this deployment.
+                {messages[language].notConfigured}
             </p>
         );
     }
 
     return (
-        <div className="space-y-2" aria-label="CAPTCHA verification">
+        <div className="space-y-2" aria-label={messages[language].label}>
             <div ref={containerRef} />
             {errorMessage ? (
                 <p className="text-sm text-rose-300">

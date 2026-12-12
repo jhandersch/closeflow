@@ -67,6 +67,8 @@ export const dictionary: DictionaryNode = {
         authenticatorRequiredForPasswordReset: "Use your authenticator app to verify this password reset.",
         backToLogin: "Back to login",
         cancelReset: "Cancel reset",
+        captchaNotConfigured: "CAPTCHA is not configured for this deployment.",
+        captchaRequired: "Complete the CAPTCHA verification before continuing.",
         confirmPassword: "Confirm new password",
         connectionFailed: "Could not connect. Please check your connection and try again.",
         continueWithGoogle: "Continue with Google",

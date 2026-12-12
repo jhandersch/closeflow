@@ -358,5 +358,29 @@ nicht. Neue CSRF-Tests decken diese Grenze ab. Direkt ausgeführte Tests: CSRF `
 `14/14`, CSP `4/4`, Redirects `2/2`; ESLint bestanden. Der gebündelte Node-Testlauf scheitert in
 der Windows-Sandbox am Starten von Unterprozessen (`spawn EPERM`). `npm run build` läuft bis zum
 Font-Schritt und scheitert dort, weil die Sandbox `fonts.googleapis.com` nicht erreichen kann.
-Der Fix ist noch nicht ausgerollt; erneuter Browser-Live-Test und Nachweis der korrekten Ursache
-stehen aus.
+Der in diesem Abschnitt beschriebene Diagnosestand wurde inzwischen durch PR #28 ergänzt. Die
+enge Behandlung des Browser-Literals `Origin: null` ist seit Commit
+`48bd147ab48ed015a70fedcac907e79e370a3f74` in Production. Danach hat der Nutzer den
+Wartungszugang live abgeschickt und erfolgreich das angemeldete Dashboard erreicht. Damit ist
+der Production-Zugang bestätigt; der konkrete rohe `Origin`-Header wurde nicht erhoben, daher
+ist `Origin: null` eine plausible, aber nicht bewiesene Ursache. Der Fix erlaubt diesen Wert nur
+bei `Sec-Fetch-Site: same-origin` und offiziellem Zielhost.
+
+Der letzte dokumentierte Produktions-Datenbank-Aggregatstand für MFA ist weiterhin 1
+privilegiertes Workspace-Konto, 0 verifizierte Faktoren, 1 ohne Faktor. Ein erfolgreicher
+Login erfüllt Punkt 1 (MFA für privilegierte Konten) noch nicht. Nächster Abnahmeschritt ist die
+TOTP-Einrichtung durch den Kontoinhaber in CloseFlow; Seed und Einmalcode bleiben ausschließlich
+beim Nutzer. Danach folgen Live-Tests von AAL1-Ablehnung und AAL2-Erfolg.
+
+### hCaptcha: unnötiges Neulösen beim Wechsel des Anmeldemodus
+
+Die bisherige UI löschte und resettete das hCaptcha bei jedem Wechsel zwischen Anmeldung,
+Registrierung, Magic Link und Passwort-Reset. Die Änderung in PR #29 erhält ein noch ungenutztes
+Token über diese Moduswechsel. Nach einer abgeschickten Auth-Anfrage wird das Widget weiterhin
+zurückgesetzt, und bei Ablauf oder Fehler wird das Token verworfen. Das ist nötig, weil hCaptcha
+Tokens nur einmal geprüft werden dürfen und standardmäßig nach 120 Sekunden ablaufen
+([hCaptcha Developer Guide](https://docs.hcaptcha.com/)). Alle sichtbaren Widget-/CAPTCHA-Fehler,
+Ablauf- und Konfigurationsmeldungen sowie die eingebettete Challenge werden anhand der App-Sprache
+auf Deutsch oder Englisch angezeigt. Contract-Tests `5/5`, TypeScript und targeted ESLint sind
+bestanden; ein bestehender OAuth-Effect-Lint-Hinweis bleibt. Die Production-Abnahme steht nach
+Deployment und Browser-Test noch aus.
