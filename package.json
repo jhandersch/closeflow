@@ -11,7 +11,7 @@
     "verify:release": "node scripts/verify-release.mjs",
     "test:ai-cost": "node --experimental-strip-types --test tests/ai-cost.test.mjs tests/ai-injection-guard.test.mjs",
     "test:ai-routes": "node --test tests/ai-route-contract.test.mjs",
-    "test:maintenance": "node --experimental-strip-types --test tests/maintenance.test.mjs",
+    "test:maintenance": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test-isolation=none --test tests/maintenance.test.mjs",
     "test:input-limits": "node --experimental-strip-types --test-isolation=none --test tests/input-limits.test.mjs",
     "test:workspace-file-policy": "node --experimental-strip-types --test-isolation=none --test tests/workspace-file-policy.test.mjs",
     "test:file-storage-boundary-contract": "node --test-isolation=none --test tests/file-storage-boundary-contract.test.mjs",

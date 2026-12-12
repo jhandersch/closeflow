@@ -14,7 +14,11 @@ const tryResolve = (base) => {
 
 export async function resolve(specifier, context, nextResolve) {
   let base = null;
-  if (
+  if (specifier === "next/server") {
+    // Node's native ESM resolver does not expand Next's extensionless package
+    // subpath the way the Next.js bundler does.
+    return nextResolve("next/server.js", context);
+  } else if (
     specifier === "server-only" &&
     (context.parentURL?.includes("/src/lib/supabase/admin.ts") ||
       context.parentURL?.includes("/src/lib/integrations/crypto.ts"))

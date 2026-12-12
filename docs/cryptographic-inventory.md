@@ -27,7 +27,7 @@ Stand: 2026-12-11. Dieses Inventar deckt die im Repository gefundenen Anwendungs
 | `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth vertraulicher Client | Vercel/providerkonfiguriert | Secret-/OAuth-App-Rotation und Review der Google-Konsolenrechte fehlen |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe API-Client und Webhook-Signaturprüfung | Serverumgebung/Stripe | Getrennte Rotations-/Rollbackprobe fehlt |
 | `RESEND_API_KEY` | Serverseitiger E-Mail-API-Schlüssel | Serverumgebung/Resend | Least-privilege- und Rotationsbeleg fehlt |
-| `CRON_SECRET`, `MAINTENANCE_BYPASS_SECRET` | Cron-Endpunkte und Wartungszugang | Serverumgebung/Vercel | Besitzer-/Ablauf-/Rotationstermine und Recovery-Drill fehlen |
+| `CRON_SECRET`, `MAINTENANCE_BYPASS_SECRET` | Cron-Endpunkte und Wartungszugang; letzterer signiert einen 30-Minuten-`HttpOnly`-Bypass-Cookie per HMAC-SHA-256 und ist zugleich das Wartungsseiten-Passwort | Serverumgebung/Vercel | Besitzer-/Ablauf-/Rotationstermine und Recovery-Drill fehlen; Wartungszugang ist auf 5 Versuche je IP und 15 Minuten rate-limitiert |
 | `AZURE_OPENAI_API_KEY` | Serverseitiger AI-Provider | Serverumgebung/Azure | Zugriffs-/Rotationsbeleg und Provider-Key-Scope fehlen |
 | Supabase JWT keys | JWT-Signatur und Alt-Key-Verifikation | Supabase Auth Control Plane | HS256-Alt-Key wird bis Ablauf alter Tokens akzeptiert; Zeitplan für Widerruf fehlt |
 | Provider OAuth-/TLS-/Signing-Keys | Google, Microsoft, Supabase, Stripe und Mailtransport | Jeweilige Anbieter-Kontrollfläche | Vollständige Anbieterinventur, Rotationstermine und attestiere Nachweise fehlen |

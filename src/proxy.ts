@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import {
   BYPASS_COOKIE,
-  BYPASS_HEADER,
+  MAINTENANCE_HEADERS,
   MAINTENANCE_API_BODY,
   ROBOTS_TXT,
   hasBypass,
@@ -36,12 +36,6 @@ function withCsp(request: NextRequest) {
   response.headers.set(headerName, csp);
   return response;
 }
-const hardenedHeaders = {
-  "Cache-Control": "no-store",
-  "Retry-After": "3600",
-  "X-Robots-Tag": "noindex, nofollow",
-};
-
 export async function proxy(request: NextRequest) {
   const maxBodyBytes = apiRequestBodyLimit(request.method, request.nextUrl.pathname);
   if (
@@ -77,7 +71,6 @@ export async function proxy(request: NextRequest) {
   const allowed = await hasBypass(
     {
       cookie: request.cookies.get(BYPASS_COOKIE)?.value,
-      header: request.headers.get(BYPASS_HEADER),
     },
     process.env.MAINTENANCE_BYPASS_SECRET,
   );
@@ -88,17 +81,17 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/robots.txt") {
     return new NextResponse(ROBOTS_TXT, {
       status: 200,
-      headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
+      headers: { ...MAINTENANCE_HEADERS, "Content-Type": "text/plain" },
     });
   }
 
   if (pathname === "/api" || pathname.startsWith("/api/")) {
-    return NextResponse.json(MAINTENANCE_API_BODY, { status: 503, headers: hardenedHeaders });
+    return NextResponse.json(MAINTENANCE_API_BODY, { status: 503, headers: MAINTENANCE_HEADERS });
   }
 
   return new NextResponse(maintenanceHtml(), {
     status: 503,
-    headers: { "Content-Type": "text/html; charset=utf-8", ...hardenedHeaders },
+    headers: { "Content-Type": "text/html; charset=utf-8", ...MAINTENANCE_HEADERS },
   });
 }
 

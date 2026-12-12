@@ -52,6 +52,11 @@ test("reads, non-api paths, bearer calls, webhook and cron are not checked", () 
   assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/stripe/webhook" }), false);
   assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/stripe/webhook-shadow" }), true);
   assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/stripe/webhook/extra" }), true);
+  assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/maintenance/access" }), true);
+  assert.equal(
+    isCrossSiteApiWrite({ ...base, pathname: "/api/maintenance/access", origin: "https://www.closeflowapp.de" }),
+    false,
+  );
   assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/cron/alerts" }), false);
   assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/cron-shadow/alerts" }), true);
   assert.equal(isCrossSiteApiWrite({ ...evil, pathname: "/api/cron" }), true);
