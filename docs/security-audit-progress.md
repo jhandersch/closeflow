@@ -347,3 +347,16 @@ melden und der Zielhost einer der zwei offiziellen Domains entspricht. Fremde Ho
 `14/14`, ESLint bestanden. Eine einzelne weitere Übermittlung zur Anzeige des Diagnosecodes
 ist nach dem nächsten Production-Deployment nötig; bis dahin den Zugangscode nicht erneut
 absenden.
+
+Der Nutzer lieferte anschließend `maintenance-origin-invalid`. Das zeigt, dass am Proxy ein
+vorhandener, aber nicht als URL parsebarer `Origin` ankommt; der konkrete Headerwert wird weder
+im Browser-Fehler noch in Logs ausgegeben. Ein enger zusätzlicher Fall behandelt jetzt nur das
+standardisierte Browser-Literal `Origin: null` als opaken Ursprung. Er ist ausschließlich bei
+`Sec-Fetch-Site: same-origin` und einem exakten offiziellen Zielhost zulässig. Ein beliebiger
+anderer ungültiger Origin bleibt blockiert; `same-site` genügt für `Origin: null` ausdrücklich
+nicht. Neue CSRF-Tests decken diese Grenze ab. Direkt ausgeführte Tests: CSRF `8/8`, Maintenance
+`14/14`, CSP `4/4`, Redirects `2/2`; ESLint bestanden. Der gebündelte Node-Testlauf scheitert in
+der Windows-Sandbox am Starten von Unterprozessen (`spawn EPERM`). `npm run build` läuft bis zum
+Font-Schritt und scheitert dort, weil die Sandbox `fonts.googleapis.com` nicht erreichen kann.
+Der Fix ist noch nicht ausgerollt; erneuter Browser-Live-Test und Nachweis der korrekten Ursache
+stehen aus.
