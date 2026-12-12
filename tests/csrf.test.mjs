@@ -60,6 +60,15 @@ test("maintenance access permits same-site requests with missing Origin only for
   assert.equal(isCrossSiteApiWrite({ ...maintenance, host: "evil.example", secFetchSite: "same-site" }), true);
 });
 
+test("opaque null Origin is accepted only with same-origin metadata and an official host", () => {
+  const maintenance = { ...base, pathname: "/api/maintenance/access", origin: "null" };
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, secFetchSite: "same-origin" }), false);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, secFetchSite: "same-site" }), true);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, secFetchSite: "cross-site" }), true);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, host: "evil.example", secFetchSite: "same-origin" }), true);
+  assert.equal(isCrossSiteApiWrite({ ...maintenance, origin: "not a url", secFetchSite: "same-origin" }), true);
+});
+
 test("maintenance CSRF diagnostics classify only the rejection reason", () => {
   const maintenance = { ...base, pathname: "/api/maintenance/access" };
   assert.equal(getMaintenanceCsrfDiagnostic({ ...maintenance, origin: null, secFetchSite: "cross-site" }), "maintenance-origin-missing");

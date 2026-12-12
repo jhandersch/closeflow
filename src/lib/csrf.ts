@@ -24,11 +24,17 @@ export type MaintenanceCsrfDiagnostic =
 
 export function getMaintenanceCsrfDiagnostic(input: CsrfInput): MaintenanceCsrfDiagnostic | null {
   if (input.pathname !== "/api/maintenance/access") return null;
-  if (!input.origin) {
+  // Browsers serialize an opaque origin as the literal `null`. Some embedded
+  // browsers can submit the same-origin maintenance form from an opaque
+  // document context. Do not treat arbitrary malformed values as absent.
+  if (!input.origin || input.origin === "null") {
     const host = input.host?.toLowerCase().split(":")[0] ?? "";
+    const fetchSiteAllowed = input.origin === "null"
+      ? input.secFetchSite === "same-origin"
+      : input.secFetchSite === "same-origin" || input.secFetchSite === "same-site";
     if (
       MAINTENANCE_ACCESS_HOSTS.has(host) &&
-      (input.secFetchSite === "same-origin" || input.secFetchSite === "same-site")
+      fetchSiteAllowed
     ) {
       return null;
     }
