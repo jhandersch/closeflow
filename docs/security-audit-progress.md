@@ -7,7 +7,7 @@ Stand: 2026-11-12. Original: [`security-audit-handbook.md`](./security-audit-han
 | Teil | Bereich | Status | Bisheriger Abgleich und offene Punkte |
 |---|---|---|---|
 | 1 | Sicherheitsarchitektur und Bedrohungsmodell | 🟡 Repository-Abgleich abgeschlossen; externe Abnahme offen | 13 Datenflüsse, 13 Vertrauensgrenzen, Datenklassen, Secrets-Namen, 72 API-Routen, Admin-Zugänge und THR-001–014 dokumentiert: [`security-architecture-inventory.md`](./security-architecture-inventory.md). Supabase-Projekt `closeflow` bestätigt `eu-central-1`; in der Auth-Konsole sind E-Mail-Bestätigung sowie Google- und Azure-Provider aktiviert. 0 Edge Functions und die übrigen Supabase-Einstellungen müssen noch separat verifiziert werden. Resend bestätigt verifizierte Domain in Ireland und keine Webhooks. Avatar-URL-Ausleitung im Repository blockiert; Deployment und Netzwerktest fehlen. Vercel-Projekt-Datenfreigabe für KI-Modelltraining deaktiviert, gespeichert und nach Reload geprüft; Teamoption unverändert. Stripe-Sandbox/Testansicht geöffnet; Produktionskonto nicht verifiziert. Google Cloud zeigt OAuth extern/„In Produktion“, 1/100 Nutzer und zwei Webclients, aber keine registrierten sensiblen/eingeschränkten Scopes; Integrations-Client und Callback sind bestätigt, produktive Zuordnung und Einwilligung offen. Azure-Ressource `closeflow-openai-de` ist im Tenant sichtbar, aktiv, vom Typ OpenAI, im Resource Group `closeflow-rg`, in `Germany West Central` und im Tarif `Standard`; die Konsole weist `gpt-4.1-mini` als Global Standard aus. Globale Inferenz und ihre Datenschutzfolgen sowie die produktive Endpoint-/Deployment-Zuordnung müssen weiterhin entschieden bzw. verifiziert werden. Vercel-Funktionsregion/Logs, frühere KI-Empfänger/Retention, Azure-/SMTP-Aufbewahrung und Stripe-Live-Konfiguration bleiben offen. |
-| 2 | Identität und Authentifizierung | 🟡 Teilweise | Authentifizierungswege und API-Auth stichprobenartig geprüft; lokaler hCaptcha-Login und lokale Registrierung bis zur Onboarding-Session im isolierten Supabase-Stack getestet. Passwort-Reset und Magic-Link-Zustellung wurden lokal mit synthetischem `.invalid`-Konto und manuell gelöstem hCaptcha bestätigt; beide E-Mails wurden von Mailpit abgefangen. Der frische Magic-Link wurde am 2026-11-17 über den lokalen Auth-Callback geöffnet und führte zur aktiven Onboarding-Seite. Für den Passwort-Reset ist zusätzlich der lokale Recovery-Token registriert. Am 2026-11-17 wurde lokal mit hCaptcha-Test-Sitekey/Test-Secret geprüft: ungültiger Token wurde HTTP 400/`invalid-input-response` abgewiesen, gültiger Test-Token lieferte HTTP 200 und eine lokale Recovery-Mail. Die Test-Konfiguration wurde danach wieder deaktiviert; MFA/E-Mail-Bestätigung, Passkey-Entscheidung und vollständige Anbieter-Abnahme bleiben offen. |
+| 2 | Identität und Authentifizierung | 🟡 Teilweise | Authentifizierungswege und API-Auth stichprobenartig geprüft; lokaler hCaptcha-Login und lokale Registrierung bis zur Onboarding-Session im isolierten Supabase-Stack getestet. Passwort-Reset und Magic-Link-Zustellung wurden lokal mit synthetischem `.invalid`-Konto und manuell gelöstem hCaptcha bestätigt; beide E-Mails wurden von Mailpit abgefangen. Der frische Magic-Link wurde am 2026-11-17 über den lokalen Auth-Callback geöffnet und führte zur aktiven Onboarding-Seite. Für den Passwort-Reset ist zusätzlich der lokale Recovery-Token registriert. Am 2026-11-17 wurde lokal mit hCaptcha-Test-Sitekey/Test-Secret geprüft: ungültiger Token wurde HTTP 400/`invalid-input-response` abgewiesen, gültiger Test-Token lieferte HTTP 200 und eine lokale Recovery-Mail. Die Test-Konfiguration wurde danach wieder deaktiviert. TOTP ist für das einzige derzeit ermittelte privilegierte Konto aktiviert (1/1); AAL1/AAL2-Live-Abnahme, Passkey-Entscheidung, E-Mail-Bestätigungs-End-to-End-Test und vollständige Anbieter-Abnahme bleiben offen. |
 | 3 | Workspace-Isolation und Multi-Tenant-Sicherheit | 🟡 Weit fortgeschritten | RLS- und `SECURITY DEFINER`-Review, lokale RLS-Matrix und Produktionsmatrix durchgeführt. Viewer-RPC-Lücke und `lead_automations`-Workspace-Policy behoben; die zurückgerollte Produktionsmatrix hatte danach 0 FAIL. Am 2026-11-18 wurde Migration `20261118120000_enforce_viewer_read_only_contract.sql` lokal angewandt und die komplette RLS-Matrix sowie der Leak-Check bestanden. Am 2026-11-19 wurde der Produktions-Migrationsverlauf mit dem Live-Schema abgeglichen: 17 bereits vorhandene Migrationseffekte im Ledger nachgetragen und die zwei fehlenden Sicherheitsmigrationen mit Supabase CLI angewandt; alle lokalen Migrationen sind nun im Remote-Ledger verzeichnet. Der Read-only-Katalogcheck bestätigte die MFA-Consume- und E-Mail-Bestätigungs-Guards. Am 2026-11-21 wurden nach Wiederherstellung von Docker/Supabase die lokalen Migrationen `20261027030000_harden_workspace_management_rls.sql` und `20261027020000_restrict_privileged_workspace_invites.sql` abgeglichen. RLS-Matrix, Leak-Check, Rollen-/Workspace-Switching-, Invite-, Lösch- und Onboarding-Integrationen bestanden lokal. Eine neue Produktions-RLS-Negativmatrix wurde nicht ausgeführt; Produktions- und externe Abnahme bleiben offen. |
 | 4 | Next.js 16 und Anwendungssicherheit | 🟡 Weit fortgeschritten | Security-Header, CSRF/SSRF, Request-Limits, Open-Redirect-Fix, Client/Server-Secrets und Nonce-CSP geprüft. Öffentliche Seiten unter CSP lokal getestet; eingeloggte Seiten auf Vercel fehlen. Cache-Sicherheit ist nicht vollständig überprüft. |
 | 5 | API- und Webhook-Sicherheit | 🟡 Weit fortgeschritten | Authentifizierung für 72 API-Routen statisch geprüft; Stripe-Signatur und Webhook-Verhalten geprüft; signierte Feedback-Links laufen nach 30 Tagen ab; Fehler-/CSRF-/SSRF-Kontrollen sowie lokale Schema-/Missbrauchsverträge bestanden. Verteilte Live-Rate-Limit-Prüfung, DAST und externe Abnahme aller Routen bleiben offen. |
@@ -252,10 +252,11 @@ Browser-/UI-Prüfung und jede Produktionsprüfung bleiben offen.
 
 ## Fortschreibung 2026-12-12 — Checklistenpunkt 1: MFA für privilegierte Konten
 
-**Status: OFFEN.** Ein schreibgeschützter Aggregat-Query in der Produktionsdatenbank ergab
-1 Workspace-Konto mit Rolle `owner` oder `admin`; davon hatte 0 einen verifizierten Faktor in
-`auth.mfa_factors`. Die Abfrage gab weder E-Mail-Adressen noch Nutzer-IDs zurück. Damit ist
-MFA für privilegierte Konten noch nicht als vollständig ausgerollt nachgewiesen.
+**Status: MFA-Abdeckung bestätigt; vollständige Live-Abnahme teilweise offen.** Der aktuelle
+schreibgeschützte Produktions-Aggregatstand zeigt 1 Workspace-Konto mit Rolle `owner` oder
+`admin`; davon hat 1 einen verifizierten Faktor in `auth.mfa_factors` und 0 haben keinen. Die
+CloseFlow-Sicherheitsseite zeigt TOTP als aktiviert; der Kontoinhaber meldet, die Sitzung mit
+MFA bestätigt zu haben. Die Abfrage gab weder E-Mail-Adressen noch Nutzer-IDs zurück.
 
 ### Reproduzierbare Nachweise
 
@@ -263,7 +264,7 @@ MFA für privilegierte Konten noch nicht als vollständig ausgerollt nachgewiese
   PostgreSQL 17.6.1.121.
 - Produktions-Abfrage (nur aggregierte Zähler): `workspace_members`-Rollen `owner`/`admin`
   gegen verifizierte Zeilen aus `auth.mfa_factors`: `1` privilegiertes Workspace-Konto,
-  `0` Konten mit verifiziertem Faktor, `1` ohne verifizierten Faktor.
+  `1` Konto mit verifiziertem Faktor, `0` ohne verifizierten Faktor.
 - Vercel-Preview, `GET /api/admin/overview` ohne Session: HTTP `401 Unauthorized`; keine
   Nutzerdaten im Response. Das belegt nur den anonymen Zugriffsschutz, nicht AAL1/AAL2.
 - Production, `GET /login`: HTTP `503` mit der Wartungsseite und dem Passwortformular; die
@@ -285,13 +286,15 @@ MFA für privilegierte Konten noch nicht als vollständig ausgerollt nachgewiese
   API-Integrationstest gestartet.
 - Die MFA-Seite des Supabase-Dashboards blieb bei diesem Durchlauf im Ladezustand. Die frühere
   Dashboard-Notiz zur TOTP-Konfiguration wurde dadurch nicht erneut bestätigt.
-- Für den produktiven End-to-End-Nachweis muss der privilegierte CloseFlow-Kontoinhaber TOTP
-  in CloseFlow aktivieren und selbst den QR-Code sowie den ersten Code in der App bestätigen.
-  Danach sind Login mit AAL1, MFA-Challenge, Wechsel auf AAL2 und Ablehnung sensibler Aktionen
-  bei AAL1 gegen die Produktions- oder freigegebene Staging-Umgebung zu prüfen. OTP und
-  Zugangscode bleiben beim Nutzer und werden nicht geteilt.
-- Bis diese Schritte für alle privilegierten Konten erledigt und die relevanten Admin-/Owner-
-  Schreibpfade mit AAL1/AAL2 getestet sind, bleibt Punkt 1 offen.
+- TOTP wurde seit der vorigen Zählung durch den Kontoinhaber in CloseFlow eingerichtet und
+  aktiviert. Kein Seed, OTP oder Wartungszugangscode wurde ausgelesen, protokolliert oder geteilt.
+- Noch offen ist ein sicherer Live-API-Nachweis: ein AAL1-Aufruf muss an den geschützten
+  Audit-/Billing-Pfaden abgewiesen werden; ein bestätigter AAL2-Aufruf muss erfolgreich sein.
+  Die Browser-Automation bot für diesen Durchlauf keinen `fetch`-Zugriff aus dem Seitenkontext;
+  deshalb wurden keine geschützten Live-Antworten geladen oder ausgewertet. Das ist eine
+  Werkzeuggrenze, kein bestandener oder fehlgeschlagener Endpunkt-Test.
+- Bis diese AAL1/AAL2-Live-Probe abgeschlossen ist, bleibt die technische Live-Abnahme von
+  Punkt 1 offen. OTP und Zugangscode bleiben ausschließlich beim Nutzer.
 
 ### Nachprüfung privilegierter Lesepfade — 2026-12-12
 
@@ -308,17 +311,18 @@ MFA-Recovery-, Session-, Workspace-Rollen-, Security-Fehler- und API-Oberfläche
 bestanden 10/10 Tests. ESLint für beide API-Routen und den neuen Test bestanden. Das sind
 lokale Contract-Tests; ein eingeloggter AAL1/AAL2-Integrationstest steht noch aus.
 
-Der Production-Datenbank-Aggregatcheck bleibt bei 1 privilegiertem Workspace-Konto, 0 mit
-verifiziertem Faktor und 1 ohne Faktor. Direkte PowerShell-HTTPS-Aufrufe aus der lokalen
+Der letzte Production-Datenbank-Aggregatcheck zeigt 1 privilegiertes Workspace-Konto, 1 mit
+verifiziertem Faktor und 0 ohne Faktor (Nachprüfung 2026-12-12 siehe unten). Direkte
+PowerShell-HTTPS-Aufrufe aus der lokalen
 Sitzung scheiterten am Proxyziel `127.0.0.1:9`; der Vercel-Live-Fetch konnte die offizielle
 Domain und die Production-Deployment-URL erreichen. Beide liefern auf `/api/billing` und
 `/api/audit-logs` HTTP `503` mit dem Wartungsmodus-Response und den Sicherheitsheadern. Damit
 wurden die Production-Routen unter der Wartungssperre erreicht, aber ihre AAL-Prüfungen nicht
 ausgeführt. Auf dem bereitgestellten Preview-Build liefern dieselben Endpunkte ohne Sitzung
 HTTP `401 Unauthorized` und keine Daten. Die lokale Supabase-Datenbank auf `127.0.0.1:54321`
-ist ebenfalls nicht erreichbar. Daher fehlt weiterhin der authentifizierte AAL1/AAL2-Test.
-Punkt 1 bleibt offen, bis TOTP für alle privilegierten Konten aktiviert und die AAL1/AAL2-
-Ablehnungen sowie Erfolge live nachgewiesen sind.
+war ebenfalls nicht erreichbar. Daher fehlt weiterhin der authentifizierte AAL1/AAL2-Test.
+Punkt 1 ist bei der Kontenabdeckung inzwischen erfüllt (1/1 Faktoren); die serverseitige
+AAL1-Ablehnung und der AAL2-Erfolg bleiben als Live-Abnahme offen.
 
 ### Wartungszugang: Same-Origin-Request durch CSRF-Proxy blockiert — 2026-12-12
 
@@ -366,11 +370,11 @@ der Production-Zugang bestätigt; der konkrete rohe `Origin`-Header wurde nicht 
 ist `Origin: null` eine plausible, aber nicht bewiesene Ursache. Der Fix erlaubt diesen Wert nur
 bei `Sec-Fetch-Site: same-origin` und offiziellem Zielhost.
 
-Der letzte dokumentierte Produktions-Datenbank-Aggregatstand für MFA ist weiterhin 1
-privilegiertes Workspace-Konto, 0 verifizierte Faktoren, 1 ohne Faktor. Ein erfolgreicher
-Login erfüllt Punkt 1 (MFA für privilegierte Konten) noch nicht. Nächster Abnahmeschritt ist die
-TOTP-Einrichtung durch den Kontoinhaber in CloseFlow; Seed und Einmalcode bleiben ausschließlich
-beim Nutzer. Danach folgen Live-Tests von AAL1-Ablehnung und AAL2-Erfolg.
+Der frühere Produktions-Datenbank-Aggregatstand von 0 verifizierten MFA-Faktoren wurde am
+2026-12-12 durch den Kontoinhaber aktualisiert: TOTP zeigt in CloseFlow `Aktiviert`; der
+aktuelle read-only Aggregatstand ist 1/1 privilegierte Konten mit verifiziertem Faktor. Der
+Kontoinhaber meldet die MFA-Bestätigung der Sitzung. Die AAL1-Ablehnung und der AAL2-Erfolg an
+den geschützten API-Pfaden sind weiterhin live zu testen.
 
 ### hCaptcha: unnötiges Neulösen beim Wechsel des Anmeldemodus
 
@@ -381,6 +385,11 @@ zurückgesetzt, und bei Ablauf oder Fehler wird das Token verworfen. Das ist nö
 Tokens nur einmal geprüft werden dürfen und standardmäßig nach 120 Sekunden ablaufen
 ([hCaptcha Developer Guide](https://docs.hcaptcha.com/)). Alle sichtbaren Widget-/CAPTCHA-Fehler,
 Ablauf- und Konfigurationsmeldungen sowie die eingebettete Challenge werden anhand der App-Sprache
-auf Deutsch oder Englisch angezeigt. Contract-Tests `5/5`, TypeScript und targeted ESLint sind
-bestanden; ein bestehender OAuth-Effect-Lint-Hinweis bleibt. Die Production-Abnahme steht nach
-Deployment und Browser-Test noch aus.
+auf Deutsch oder Englisch angezeigt. Commit `49ecd8517e17964316fed9c0e037fbaa4437fe58` ist als
+Production-Deployment `dpl_CrzexwqZHPfeoTKAzHkwDQ4oZP1c` mit Status `READY` ausgerollt. Die
+erneuten lokalen hCaptcha-/MFA-Regressionstests bestanden zusammen `13/13`; TypeScript und
+gezieltes ESLint waren bereits für PR #29 bestanden. Der Live-Aufruf von `/login` zeigt noch den
+Wartungsmodus mit deaktivierter Anmeldung/Registrierung, daher war dort weder der CAPTCHA-Widget-
+noch der Moduswechseltest möglich. Kein CAPTCHA wurde gelöst, kein Formular abgesendet. Der
+browserseitige Production-Nachweis bleibt offen, bis der Wartungsmodus aufgehoben ist oder eine
+freigegebene Preview mit erreichbarem Login verfügbar ist.
