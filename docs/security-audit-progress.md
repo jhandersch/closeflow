@@ -324,14 +324,14 @@ Ablehnungen sowie Erfolge live nachgewiesen sind.
 
 Der Nutzer meldete beim Absenden des Wartungszugangs `Cross-site request blocked`. Die offene
 CloseFlow-Seite wurde geprüft: Browser-Origin `https://www.closeflowapp.de`, Formularziel
-`/api/maintenance/access` relativ zur aktuellen Origin. Der CSRF-Proxy verglich bislang die
-Origin mit `x-forwarded-host` bzw. `host`, die bei der Vercel-Apex-/`www`-Weiterleitung vom
-Browser-Origin abweichen können. Der Vergleich verwendet jetzt `request.nextUrl.host` aus der
-eingehenden Request-URL; die Ablehnung echter `Sec-Fetch-Site: cross-site`-Schreibzugriffe
-bleibt aktiv.
+`/api/maintenance/access` relativ zur aktuellen Origin. Der zunächst gemergte Fix, den Host aus
+`request.nextUrl` statt aus Proxy-Headers zu lesen, beseitigte den Fehler im Browser nicht.
+Der Endpunkt prüft jetzt die `Origin` gegen eine exakte Allowlist mit `https://closeflowapp.de`
+und `https://www.closeflowapp.de`; fehlende und fremde Origins werden abgelehnt. Diese enge
+Ausnahme gilt nur für den passwortgeschützten Wartungszugang. Andere API-Schreibzugriffe
+prüfen `Sec-Fetch-Site` weiterhin unverändert.
 
-Regression Contracts: CSRF `4/4`, Maintenance-Route und Formular `14/14`, ESLint bestanden.
-Der Live-Submit wurde nicht mit dem Nutzercode durchgeführt. Der Deployment-/Live-Test muss
-noch bestätigen, dass der Browser-Submit nicht mehr fälschlich geblockt wird; bis dahin soll
-der Nutzer den Code nicht mehrfach absenden, damit das gemeinsame Rate-Limit nicht ausgelöst
-wird.
+CSRF-Contracts: `5/5`, Maintenance-Route und Formular: `14/14`, ESLint bestanden. Der
+Nutzercode wurde nicht ausgelesen oder erneut gesendet. Der zweite Fix ist noch nicht live;
+nach Deployment steht ein einzelner Submit-Test aus. Bis dahin den Code nicht erneut senden,
+damit das gemeinsame Rate-Limit nicht ausgelöst wird.
