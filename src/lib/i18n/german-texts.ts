@@ -1,6 +1,30 @@
 // German translations for UI texts that are looked up by their English text.
 // Keys are sorted alphabetically; each text appears exactly once.
 export const germanTextTranslations: Record<string, string> = {
+  "Add passkey": "Passkey hinzufügen",
+  "Could not add passkey": "Passkey konnte nicht hinzugefügt werden.",
+  "Could not remove passkey": "Passkey konnte nicht entfernt werden.",
+  "Could not verify passkeys. Reload this page before changing MFA.":
+    "Passkeys konnten nicht überprüft werden. Laden Sie die Seite neu, bevor Sie die MFA ändern.",
+  "Enable an authenticator app first as a fallback":
+    "Aktivieren Sie zuerst eine Authenticator-App als Rückfallmethode.",
+  "Keep an authenticator app enabled as a fallback":
+    "Lassen Sie eine Authenticator-App als Rückfallmethode aktiviert.",
+  "No passkey enrolled": "Kein Passkey registriert",
+  "Passkey": "Passkey",
+  "Passkey added": "Passkey hinzugefügt",
+  "Passkey removed": "Passkey entfernt",
+  "Passkey sign-in": "Anmeldung mit Passkey",
+  "Passkeys are a first sign-in factor. Keep your authenticator app enabled; privileged actions still require its TOTP code as the second factor.":
+    "Passkeys dienen als erster Anmeldefaktor. Lassen Sie Ihre Authenticator-App aktiviert; für privilegierte Aktionen ist weiterhin ihr TOTP-Code als zweiter Faktor erforderlich.",
+  "Remove passkeys before disabling the authenticator app":
+    "Entfernen Sie zuerst alle Passkeys, bevor Sie die Authenticator-App deaktivieren.",
+  "This browser does not support passkeys or security keys":
+    "Dieser Browser unterstützt keine Passkeys oder Sicherheitsschlüssel.",
+  "Verify your authenticator code before adding a passkey":
+    "Bestätigen Sie zuerst Ihren Authenticator-Code, bevor Sie einen Passkey hinzufügen.",
+  "Verify your authenticator code before removing a passkey":
+    "Bestätigen Sie zuerst Ihren Authenticator-Code, bevor Sie einen Passkey entfernen.",
   ", bis zu 12 Monate): merkt sich, welchen Workspace du zuletzt genutzt hast.":
     ", bis zu 12 Monate): merkt sich, welchen Arbeitsbereich du zuletzt genutzt hast.",
   ", up to 12 months): remembers which workspace you last used.":

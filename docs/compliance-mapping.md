@@ -8,9 +8,9 @@ Kein Zertifikat und keine Konformitätsaussage: ISO 27001 verlangt ein Managemen
 | Kontrolle | Status | Beleg |
 |---|---|---|
 | Authentifizierung über Supabase Auth, bcrypt-Hashes | ✅ | Anbieter |
-| Argon2id für Passwörter | ❌ | Supabase nutzt bcrypt |
+| Argon2id für Passwörter | 🟡 | Gehostetes Supabase erstellt neue Hashes mit bcrypt und liest Argon2-Hashes nur für migrierte Konten. Kein unsicheres paralleles App-Hashing; Anbieterwechsel/Managed-Unterstützung nötig. Lokale Mindestlänge an App-Regel angepasst; Production-Einstellung noch abnehmen. |
 | MFA für Nutzer | ✅ | in der App umgesetzt (Release-Matrix) |
-| Passkeys | ⏳ | Supabase-Support klären |
+| Passkey als erster Faktor + TOTP als zweiter Faktor | 🟡 ☁️ | Lokal end-to-end mit Supabase Auth und Chrome-Virtual-Authenticator geprüft: Passkey-Registrierung und -Anmeldung, TOTP-Challenge danach, AAL1-Ablehnung und AAL2-Zugriff (4/4). Supabase Passkey Auth ist experimentell/Beta ([Dokumentation](https://supabase.com/docs/guides/auth/passkeys)); Production-Schalter, Deployment, echte Geräte und Recovery sind noch nicht abgenommen. WebAuthn als MFA-Zweitfaktor wurde am 2026-12-13 vom Hosted Auth mit HTTP 422 `Enabling of MFA with WebAuthn not currently supported` abgelehnt und ist nicht Teil dieser Variante. |
 | E-Mail-Bestätigung | ✅ | „Confirm email“ in Supabase, Betreiber bestätigt 2026-11-05 |
 | Rollen owner/admin/member, serverseitige Prüfung | ✅ | `workspaceAuth`, Tests `test:workspace-auth` |
 | Mandantentrennung (RLS, Tenancy-Guard) | ✅ | `lint:tenancy`, RLS-Tests |

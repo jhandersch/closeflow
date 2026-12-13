@@ -24,6 +24,33 @@ type NotificationSettings = {
   taskReminders: boolean;
 };
 
+type SettingsMfaFactor = {
+  id: string;
+  status: "verified" | "unverified";
+  friendly_name?: string;
+};
+
+type SettingsPasskey = {
+  id: string;
+  friendly_name?: string;
+  created_at: string;
+  last_used_at?: string;
+};
+
+type SettingsMfaApi = {
+  listFactors?: () => Promise<{
+    data: { totp?: SettingsMfaFactor[]; webauthn?: SettingsMfaFactor[] } | null;
+    error?: { message?: string } | null;
+  }>;
+  getAuthenticatorAssuranceLevel?: () => Promise<{
+    data: { currentLevel?: "aal1" | "aal2" | null } | null;
+    error?: { message?: string } | null;
+  }>;
+  unenroll?: (params: { factorId: string }) => Promise<{
+    error?: { message?: string } | null;
+  }>;
+};
+
 const DEFAULT_TIMEZONE = "Europe/Berlin";
 
 const TIMEZONE_OPTIONS = [
@@ -138,6 +165,11 @@ export default function SettingsPage() {
     "disabled" | "pending" | "enabled"
   >("disabled");
   const [mfaBusy, setMfaBusy] = useState(false);
+  const [passkeys, setPasskeys] = useState<SettingsPasskey[]>([]);
+  const [passkeyListAvailable, setPasskeyListAvailable] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const passkeyAuthEnabled =
+    process.env.NEXT_PUBLIC_PASSKEY_AUTH_ENABLED === "true";
 
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [recoveryRemaining, setRecoveryRemaining] = useState(0);
@@ -183,11 +215,22 @@ export default function SettingsPage() {
   };
 
   const syncMfaState = async () => {
-    const mfaApi = (
-      supabase.auth as unknown as {
-        mfa?: any;
+    if (passkeyAuthEnabled) {
+      setPasskeyListAvailable(false);
+      const { data: passkeyData, error: passkeyError } =
+        await supabase.auth.passkey.list();
+      if (passkeyError) {
+        setPasskeys([]);
+      } else {
+        setPasskeys(passkeyData || []);
+        setPasskeyListAvailable(true);
       }
-    ).mfa;
+    } else {
+      setPasskeys([]);
+      setPasskeyListAvailable(true);
+    }
+
+    const mfaApi = (supabase.auth as unknown as { mfa?: SettingsMfaApi }).mfa;
 
     if (!mfaApi?.listFactors) {
       setMfaAvailable(false);
@@ -208,13 +251,9 @@ export default function SettingsPage() {
 
     const totpFactors = data?.totp || [];
 
-    const verified = totpFactors.find(
-      (factor: any) => factor.status === "verified"
-    );
+    const verified = totpFactors.find((factor) => factor.status === "verified");
 
-    const pending = totpFactors.find(
-      (factor: any) => factor.status === "unverified"
-    );
+    const pending = totpFactors.find((factor) => factor.status === "unverified");
 
     if (verified?.id) {
       setMfaStatus("enabled");
@@ -234,6 +273,74 @@ export default function SettingsPage() {
     setMfaStatus("disabled");
     setMfaFactorId(null);
     setTwoFactorEnabled(false);
+  };
+
+  const registerPasskey = async () => {
+    if (!passkeyAuthEnabled) {
+      toast.error(translateText("Passkey sign-in is not available"));
+      return;
+    }
+    if (mfaStatus !== "enabled") {
+      toast.error(translateText("Enable an authenticator app first as a fallback"));
+      return;
+    }
+    if (typeof window.PublicKeyCredential === "undefined") {
+      toast.error(translateText("This browser does not support passkeys or security keys"));
+      return;
+    }
+    setPasskeyBusy(true);
+    try {
+      const { data: aal, error: aalError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aalError) throw aalError;
+      if (aal.currentLevel !== "aal2") {
+        toast.error(
+          translateText("Verify your authenticator code before adding a passkey")
+        );
+        return;
+      }
+
+      const { error } = await supabase.auth.registerPasskey();
+      if (error) throw error;
+
+      await syncMfaState();
+      toast.success(translateText("Passkey added"));
+    } catch (error) {
+      toast.error(
+        toDisplayMessage(error, "Could not add passkey")
+      );
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const removePasskey = async (passkeyId: string) => {
+    if (!passkeyAuthEnabled || mfaStatus !== "enabled") {
+      toast.error(translateText("Keep an authenticator app enabled as a fallback"));
+      return;
+    }
+
+    setPasskeyBusy(true);
+    try {
+      const { data: aal, error: aalError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aalError) throw aalError;
+      if (aal?.currentLevel !== "aal2") {
+        toast.error(
+          translateText("Verify your authenticator code before removing a passkey")
+        );
+        return;
+      }
+
+      const { error } = await supabase.auth.passkey.delete({ passkeyId });
+      if (error) throw error;
+      await syncMfaState();
+      toast.success(translateText("Passkey removed"));
+    } catch (error) {
+      toast.error(toDisplayMessage(error, "Could not remove passkey"));
+    } finally {
+      setPasskeyBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -702,6 +809,20 @@ export default function SettingsPage() {
 
     if (!mfaApi?.unenroll || !mfaFactorId) {
       toast.error(translateText("No 2FA factor to disable"));
+      return;
+    }
+
+    if (passkeys.length > 0) {
+      toast.error(
+        translateText("Remove passkeys before disabling the authenticator app")
+      );
+      return;
+    }
+
+    if (passkeyAuthEnabled && !passkeyListAvailable) {
+      toast.error(
+        translateText("Could not verify passkeys. Reload this page before changing MFA.")
+      );
       return;
     }
 
@@ -1185,7 +1306,10 @@ export default function SettingsPage() {
             <button
               onClick={() => void disableMfa()}
               disabled={
-                mfaBusy || mfaStatus === "disabled"
+                mfaBusy ||
+                mfaStatus === "disabled" ||
+                passkeys.length > 0 ||
+                (passkeyAuthEnabled && !passkeyListAvailable)
               }
               className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-300 disabled:opacity-50"
             >
@@ -1201,6 +1325,62 @@ export default function SettingsPage() {
               {translateText("Verify 2FA for this session")}</button>
           </div>
         </div>
+
+        {passkeyAuthEnabled ? (
+          <div className="mt-4 rounded-xl border border-border-subtle bg-surface-2/70 p-4">
+            <p className="text-sm font-semibold text-foreground">
+              {translateText("Passkey sign-in")}
+            </p>
+            <p className="mt-1 text-xs text-foreground/60">
+              {translateText("Passkeys are a first sign-in factor. Keep your authenticator app enabled; privileged actions still require its TOTP code as the second factor.")}
+            </p>
+
+            {passkeys.length ? (
+              <ul className="mt-3 space-y-2">
+                {passkeys.map((passkey) => (
+                  <li
+                    key={passkey.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle px-3 py-2"
+                  >
+                    <span className="text-sm text-foreground">
+                      {passkey.friendly_name || translateText("Passkey")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void removePasskey(passkey.id)}
+                      disabled={passkeyBusy || mfaStatus !== "enabled"}
+                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 disabled:opacity-50"
+                    >
+                      {translateText("Remove")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : passkeyListAvailable ? (
+              <p className="mt-3 text-xs text-foreground/60">
+                {translateText("No passkey enrolled")}
+              </p>
+            ) : (
+              <p role="alert" className="mt-3 text-xs text-rose-300">
+                {translateText("Could not verify passkeys. Reload this page before changing MFA.")}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void registerPasskey()}
+              disabled={
+                passkeyBusy ||
+                mfaStatus !== "enabled"
+              }
+              className="mt-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 disabled:opacity-50"
+            >
+              {passkeyBusy
+                ? translateText("Please wait...")
+                : translateText("Add passkey")}
+            </button>
+          </div>
+        ) : null}
 
         <div className="mt-4">
           <label className="text-sm text-foreground/70">

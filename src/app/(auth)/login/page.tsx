@@ -16,6 +16,7 @@ type MfaFactor = {
     id: string;
     status: "verified" | "unverified";
     factor_type?: string;
+    friendly_name?: string;
 };
 
 type MfaApi = {
@@ -72,6 +73,8 @@ export default function LoginPage() {
     const [captchaResetKey, setCaptchaResetKey] = useState(0);
     const captchaSiteKey =
         process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY?.trim() || "";
+    const passkeySignInEnabled =
+        process.env.NEXT_PUBLIC_PASSKEY_AUTH_ENABLED === "true";
 
     function getMfaApi(): MfaApi | null {
         return (supabase.auth as unknown as { mfa?: MfaApi }).mfa || null;
@@ -425,7 +428,6 @@ export default function LoginPage() {
         const verifiedFactor = (factorsData?.totp || []).find(
             (factor) => factor.status === "verified"
         );
-
         if (!verifiedFactor?.id) {
             throw new Error(
                 t(
@@ -450,6 +452,54 @@ export default function LoginPage() {
         );
 
         return true;
+    };
+
+    const signInWithPasskey = async () => {
+        if (!passkeySignInEnabled) return;
+        if (typeof window.PublicKeyCredential === "undefined") {
+            setError(t("auth.webAuthnUnavailable", "Passkeys and security keys are not available in this browser."));
+            return;
+        }
+        if (!captchaSiteKey || !captchaToken) {
+            setError(
+                t(
+                    "auth.captchaRequired",
+                    "Complete the CAPTCHA verification before continuing."
+                )
+            );
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+        setSuccess(null);
+        try {
+            const { error: passkeyError } = await supabase.auth.signInWithPasskey({
+                options: { captchaToken },
+            });
+            if (passkeyError) throw passkeyError;
+
+            const mfaRequired = await startMfaIfRequired();
+            if (!mfaRequired) {
+                await supabase.auth.signOut({ scope: "local" });
+                throw new Error(
+                    t(
+                        "auth.passkeyTotpRequired",
+                        "Passkey sign-in requires a verified authenticator app as the second factor."
+                    )
+                );
+            }
+        } catch (error) {
+            await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+            setError(
+                getUserFacingErrorMessage(
+                    error,
+                    t("auth.passkeySignInFailed", "Could not sign in with a passkey.")
+                )
+            );
+        } finally {
+            setLoading(false);
+        }
     };
 
     const finishLogin = async () => {
@@ -1247,6 +1297,17 @@ export default function LoginPage() {
                                 "auth.cancelReset",
                                 "Cancel reset"
                             )}
+                        </button>
+                    ) : null}
+
+                    {mode === "login" && passkeySignInEnabled ? (
+                        <button
+                            type="button"
+                            onClick={() => void signInWithPasskey()}
+                            disabled={loading || typeof window === "undefined" || typeof window.PublicKeyCredential === "undefined"}
+                            className="w-full rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 font-semibold text-cyan-300 transition hover:bg-cyan-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {t("auth.signInWithPasskey", "Sign in with a passkey")}
                         </button>
                     ) : null}
                 </div>

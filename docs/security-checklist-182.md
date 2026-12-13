@@ -24,9 +24,9 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 1/16
 
-[x] Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten — Production-Abdeckung 1/1 mit verifiziertem TOTP-Faktor; Kontoinhaber bestätigte die MFA-Sitzung. Lokale AAL1/AAL2-Integrationstests für Audit- und Billing-Lesepfade bestanden 6/6; der MFA-Gate-Fix ist auf Production `READY` ausgerollt. Eine separate authentifizierte Production-API-Probe ist wegen des Wartungsmodus weiterhin offen.
-Passkeys oder FIDO2 für Administratoren
-Sichere Passwort-Hashes mit Argon2id
+[x] Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten — Production-Abdeckung 1/1 mit verifiziertem TOTP-Faktor. Der Kontoinhaber bestätigte die Live-Probe im selben Anmeldevorgang: beide geschützten API-Aufrufe werden nach Passwortanmeldung vor MFA abgewiesen und funktionieren nach MFA. Lokale AAL1/AAL2-Integrationstests für Audit- und Billing-Lesepfade bestanden 10/10, einschließlich Supabase-SSR-Cookies; Regression-Contracts bestanden 13/13. Der MFA-Gate-Fix ist auf Production `READY` ausgerollt. Die manuellen HTTP-Statuscodes wurden nicht erfasst; Details und Evidenzgrenze siehe [Fortschritt](security-audit-progress.md).
+Passkeys/FIDO2 für privilegierte Konten — **lokal vollständig end-to-end geprüft; Production-Abnahme offen**. Die implementierte Alternative nutzt den Passkey als ersten Anmeldefaktor und verlangt TOTP als zweiten Faktor; privilegierte APIs blockieren AAL1 und akzeptieren AAL2. Der lokale Chrome-Virtual-Authenticator-Test besteht 4/4. Gehostetes Supabase Passkeys sind experimentell/Beta; Production-Aktivierung und reale Geräte-/Recovery-Probe stehen noch aus. WebAuthn als Supabase-MFA-Zweitfaktor wurde am 2026-12-13 mit HTTP 422 abgelehnt und wird daher nicht verwendet. Production-Feature-Flag und Auth-Schalter bleiben bis zur gesonderten Production-Freigabe aus. Evidenz und Release-Gates siehe [Fortschritt, Punkt 1.2](security-audit-progress.md).
+Sichere Passwort-Hashes mit Argon2id — offen/Anbietergrenze: gehostetes Supabase speichert neue Passwörter mit bcrypt; Argon2-Hashes werden nur beim Import gelesen. Die App darf keine parallele Passwort-Hashdatenbank führen. Lokales Mindestpasswort auf 8 Zeichen an die App-Regel angeglichen; Production-Auth-Konfiguration noch separat abnehmen. Für Argon2id wäre ein Auth-Anbieterwechsel bzw. eine unterstützte Managed-Option nötig.
 Schutz vor Brute-Force- und Credential-Stuffing-Angriffen
 Rate-Limiting für Login und Passwort-Reset
 Sichere Session-Verwaltung und Session-Rotation

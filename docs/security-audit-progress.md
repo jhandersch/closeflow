@@ -7,7 +7,7 @@ Stand: 2026-11-12. Original: [`security-audit-handbook.md`](./security-audit-han
 | Teil | Bereich | Status | Bisheriger Abgleich und offene Punkte |
 |---|---|---|---|
 | 1 | Sicherheitsarchitektur und Bedrohungsmodell | 🟡 Repository-Abgleich abgeschlossen; externe Abnahme offen | 13 Datenflüsse, 13 Vertrauensgrenzen, Datenklassen, Secrets-Namen, 72 API-Routen, Admin-Zugänge und THR-001–014 dokumentiert: [`security-architecture-inventory.md`](./security-architecture-inventory.md). Supabase-Projekt `closeflow` bestätigt `eu-central-1`; in der Auth-Konsole sind E-Mail-Bestätigung sowie Google- und Azure-Provider aktiviert. 0 Edge Functions und die übrigen Supabase-Einstellungen müssen noch separat verifiziert werden. Resend bestätigt verifizierte Domain in Ireland und keine Webhooks. Avatar-URL-Ausleitung im Repository blockiert; Deployment und Netzwerktest fehlen. Vercel-Projekt-Datenfreigabe für KI-Modelltraining deaktiviert, gespeichert und nach Reload geprüft; Teamoption unverändert. Stripe-Sandbox/Testansicht geöffnet; Produktionskonto nicht verifiziert. Google Cloud zeigt OAuth extern/„In Produktion“, 1/100 Nutzer und zwei Webclients, aber keine registrierten sensiblen/eingeschränkten Scopes; Integrations-Client und Callback sind bestätigt, produktive Zuordnung und Einwilligung offen. Azure-Ressource `closeflow-openai-de` ist im Tenant sichtbar, aktiv, vom Typ OpenAI, im Resource Group `closeflow-rg`, in `Germany West Central` und im Tarif `Standard`; die Konsole weist `gpt-4.1-mini` als Global Standard aus. Globale Inferenz und ihre Datenschutzfolgen sowie die produktive Endpoint-/Deployment-Zuordnung müssen weiterhin entschieden bzw. verifiziert werden. Vercel-Funktionsregion/Logs, frühere KI-Empfänger/Retention, Azure-/SMTP-Aufbewahrung und Stripe-Live-Konfiguration bleiben offen. |
-| 2 | Identität und Authentifizierung | 🟡 Teilweise | Authentifizierungswege und API-Auth stichprobenartig geprüft; lokaler hCaptcha-Login und lokale Registrierung bis zur Onboarding-Session im isolierten Supabase-Stack getestet. Passwort-Reset und Magic-Link-Zustellung wurden lokal mit synthetischem `.invalid`-Konto und manuell gelöstem hCaptcha bestätigt; beide E-Mails wurden von Mailpit abgefangen. Der frische Magic-Link wurde am 2026-11-17 über den lokalen Auth-Callback geöffnet und führte zur aktiven Onboarding-Seite. Für den Passwort-Reset ist zusätzlich der lokale Recovery-Token registriert. Am 2026-11-17 wurde lokal mit hCaptcha-Test-Sitekey/Test-Secret geprüft: ungültiger Token wurde HTTP 400/`invalid-input-response` abgewiesen, gültiger Test-Token lieferte HTTP 200 und eine lokale Recovery-Mail. Die Test-Konfiguration wurde danach wieder deaktiviert. TOTP ist für das einzige derzeit ermittelte privilegierte Konto aktiviert (1/1); AAL1/AAL2-Live-Abnahme, Passkey-Entscheidung, E-Mail-Bestätigungs-End-to-End-Test und vollständige Anbieter-Abnahme bleiben offen. |
+| 2 | Identität und Authentifizierung | 🟡 Teilweise | Authentifizierungswege und API-Auth stichprobenartig geprüft; lokaler hCaptcha-Login und lokale Registrierung bis zur Onboarding-Session im isolierten Supabase-Stack getestet. Passwort-Reset und Magic-Link-Zustellung wurden lokal mit synthetischem `.invalid`-Konto und manuell gelöstem hCaptcha bestätigt; beide E-Mails wurden von Mailpit abgefangen. Der frische Magic-Link wurde am 2026-11-17 über den lokalen Auth-Callback geöffnet und führte zur aktiven Onboarding-Seite. Für den Passwort-Reset ist zusätzlich der lokale Recovery-Token registriert. Am 2026-11-17 wurde lokal mit hCaptcha-Test-Sitekey/Test-Secret geprüft: ungültiger Token wurde HTTP 400/`invalid-input-response` abgewiesen, gültiger Test-Token lieferte HTTP 200 und eine lokale Recovery-Mail. Die Test-Konfiguration wurde danach wieder deaktiviert. TOTP ist für das einzige derzeit ermittelte privilegierte Konto aktiviert (1/1). Passkey-als-Erstfaktor-plus-TOTP-Zweitfaktor ist lokal end-to-end 4/4 geprüft; Hosted-Beta-Aktivierung, Production-Live-Abnahme, E-Mail-Bestätigungs-End-to-End-Test und vollständige Anbieter-Abnahme bleiben offen. |
 | 3 | Workspace-Isolation und Multi-Tenant-Sicherheit | 🟡 Weit fortgeschritten | RLS- und `SECURITY DEFINER`-Review, lokale RLS-Matrix und Produktionsmatrix durchgeführt. Viewer-RPC-Lücke und `lead_automations`-Workspace-Policy behoben; die zurückgerollte Produktionsmatrix hatte danach 0 FAIL. Am 2026-11-18 wurde Migration `20261118120000_enforce_viewer_read_only_contract.sql` lokal angewandt und die komplette RLS-Matrix sowie der Leak-Check bestanden. Am 2026-11-19 wurde der Produktions-Migrationsverlauf mit dem Live-Schema abgeglichen: 17 bereits vorhandene Migrationseffekte im Ledger nachgetragen und die zwei fehlenden Sicherheitsmigrationen mit Supabase CLI angewandt; alle lokalen Migrationen sind nun im Remote-Ledger verzeichnet. Der Read-only-Katalogcheck bestätigte die MFA-Consume- und E-Mail-Bestätigungs-Guards. Am 2026-11-21 wurden nach Wiederherstellung von Docker/Supabase die lokalen Migrationen `20261027030000_harden_workspace_management_rls.sql` und `20261027020000_restrict_privileged_workspace_invites.sql` abgeglichen. RLS-Matrix, Leak-Check, Rollen-/Workspace-Switching-, Invite-, Lösch- und Onboarding-Integrationen bestanden lokal. Eine neue Produktions-RLS-Negativmatrix wurde nicht ausgeführt; Produktions- und externe Abnahme bleiben offen. |
 | 4 | Next.js 16 und Anwendungssicherheit | 🟡 Weit fortgeschritten | Security-Header, CSRF/SSRF, Request-Limits, Open-Redirect-Fix, Client/Server-Secrets und Nonce-CSP geprüft. Öffentliche Seiten unter CSP lokal getestet; eingeloggte Seiten auf Vercel fehlen. Cache-Sicherheit ist nicht vollständig überprüft. |
 | 5 | API- und Webhook-Sicherheit | 🟡 Weit fortgeschritten | Authentifizierung für 72 API-Routen statisch geprüft; Stripe-Signatur und Webhook-Verhalten geprüft; signierte Feedback-Links laufen nach 30 Tagen ab; Fehler-/CSRF-/SSRF-Kontrollen sowie lokale Schema-/Missbrauchsverträge bestanden. Verteilte Live-Rate-Limit-Prüfung, DAST und externe Abnahme aller Routen bleiben offen. |
@@ -387,8 +387,10 @@ Der neue `npm run test:local-privileged-mfa`-Integrationstest erstellt ein zufä
 bestätigtes `.invalid`-Auth-Konto, erzeugt über Supabase TOTP erst eine AAL1- und danach eine
 verifizierte AAL2-Session, legt einen eigens markierten Workspace an und testet nur Statuscodes.
 Ergebnisse für **beide** Pfade (`GET /api/audit-logs?limit=1` und `GET /api/billing`): ohne
-Session `401`, AAL1 `403`, AAL2 `200` (**6/6**). Testkonto und Workspace werden anhand der
-jeweils erzeugten IDs bereinigt; keine Antwortinhalte oder Testgeheimnisse werden ausgegeben.
+Session `401`, AAL1 `403`, AAL2 `200`; dieselben Ergebnisse mit Supabase-SSR-Cookies statt
+Bearer-Header (**10/10**). Damit ist auch die cookiebasierte Browser-Sitzung lokal abgedeckt.
+Testkonto und Workspace werden anhand der jeweils erzeugten IDs bereinigt; keine
+Antwortinhalte oder Testgeheimnisse werden ausgegeben.
 
 Der erste Lauf deckte einen echten Reihenfolgefehler auf: RLS verweigerte AAL1 vor dem bisherigen
 `requireAal2`-Aufruf den Workspace-Read. Beim Audit-Endpunkt wurde der Workspace-Fehler als
@@ -402,9 +404,21 @@ verifiziertem Faktor; TOTP ist aktiviert und der Kontoinhaber meldet die bestät
 Die lokalen AAL1/AAL2-Integrationsfälle bestehen 6/6, und der Gate-Fix ist im Production-
 Deployment `dpl_CpsADSJHnFws3xnXbG5hXBLAXBb4` auf Commit
 `eddc8f279a0369a2568a02be5d61a625b06a3c20` mit Status `READY` und offiziellen Domains
-ausgerollt. Als separates Live-Abnahme-Item bleibt die authentifizierte AAL1/AAL2-API-Probe
-offen, weil Production-Login und API-Zugriff aktuell vom Wartungsmodus blockiert werden. Der
-angemeldete Dashboard-Tab bleibt für weitere Tests geöffnet.
+ausgerollt. Die manuelle Production-Live-Abnahme wurde am 2026-12-13 vom Kontoinhaber im selben
+Anmeldevorgang durchgeführt: nach erfolgreicher Passwortanmeldung und vor MFA wurden beide
+geschützten API-Aufrufe mit „Unauthorized“ abgewiesen; nach abgeschlossener MFA lieferten beide
+die erwarteten Audit- und Billing-Antworten. Der Browser steht danach auf dem Dashboard. Die
+exakten HTTP-Statuscodes wurden in dieser manuellen Probe nicht aufgezeichnet; deshalb werden
+für Production keine konkreten Codes behauptet. Die kontrollierten lokalen Integrationstests
+belegen die erwarteten Codes (`401` ohne Sitzung, `403` AAL1, `200` AAL2) für Bearer und
+Supabase-SSR-Cookies auf beiden Routen (**10/10**). Keine Antwortkörper, IDs oder Tokens werden
+als Sicherheitsnachweis gespeichert.
+
+**Abnahme Punkt 1:** MFA-Abdeckung 1/1 privilegierte Konten, Live-Login blockiert privilegierte
+API-Antworten bis zum MFA-Abschluss, beide geschützten API-Pfade funktionieren danach, lokale
+Statuscode-Integration 10/10 und Regression-Contracts 13/13. Punkt 1 ist damit abgeschlossen;
+der fehlende Production-Statuscode ist als Evidenzgrenze festgehalten und ändert den beobachteten
+Allow/Deny-Nachweis nicht.
 
 ### hCaptcha: unnötiges Neulösen beim Wechsel des Anmeldemodus
 
@@ -423,3 +437,61 @@ Wartungsmodus mit deaktivierter Anmeldung/Registrierung, daher war dort weder de
 noch der Moduswechseltest möglich. Kein CAPTCHA wurde gelöst, kein Formular abgesendet. Der
 browserseitige Production-Nachweis bleibt offen, bis der Wartungsmodus aufgehoben ist oder eine
 freigegebene Preview mit erreichbarem Login verfügbar ist.
+
+### Checklistenpunkt 1.2: Passkey zur Anmeldung, TOTP als zweiter Faktor
+
+Hosted Supabase weist WebAuthn als MFA-Zweitfaktor mit HTTP 422 (`Enabling of MFA with WebAuthn not
+currently supported`) zurück. Die umgesetzte Variante verwendet daher Supabase Passkeys als ersten
+Anmeldefaktor und verlangt danach den vorhandenen TOTP-Faktor. Supabase dokumentiert Passkey Auth als
+experimentell/Beta ([Passkey-Dokumentation](https://supabase.com/docs/guides/auth/passkeys)); diese
+Stabilitätsgrenze ist ein Production-Release-Gate.
+
+Die UI ist hinter `NEXT_PUBLIC_PASSKEY_AUTH_ENABLED` geschützt; das Flag ist in Production nicht
+gesetzt. Der Browser-Supabase-Client optiert nur bei gesetztem Flag in `auth.experimental.passkey`
+ein. Die lokale Supabase-Konfiguration aktiviert `[auth.passkey]` und setzt RP-ID `localhost` sowie
+Origin `http://localhost:3000`; WebAuthn als MFA-Zweitfaktor bleibt deaktiviert. Ein Konto muss
+zunächst TOTP verifizieren, bevor es Passkeys hinzufügen kann. Passkeys lassen sich nur aus einer
+AAL2-Sitzung verwalten, und TOTP lässt sich nicht deaktivieren, solange Passkeys registriert sind.
+Nach Passkey-Anmeldung muss ein verifizierter TOTP-Faktor vorhanden sein; ohne TOTP wird die lokale
+Passkey-Sitzung verworfen. Privilegierte Routen verlangen weiterhin AAL2.
+
+Der wiederholbare Test `npm run test:local-passkey-totp` nutzt einen isolierten Chrome-Virtual-
+Authenticator und ein synthetisches `.invalid`-Konto, das einschließlich Workspace und Browserprofil
+im `finally`-Block bereinigt wird. Er besteht **4/4**: TOTP-Fallback erreicht AAL2; Passkey wird lokal
+registriert; Passkey-Anmeldung zeigt den TOTP-Challenge; Billing verweigert Passkey-only AAL1 mit
+403 und erlaubt den Passkey-plus-TOTP-AAL2-Zugriff. Das hCaptcha-Testtoken wird nur über den
+Komponenten-Callback im isolierten lokalen Browser gesetzt. Die lokale Auth-Konfiguration prüft
+kein Captcha; Production wird durch den Test nicht berührt.
+
+**Stand 2026-12-13:** Der lokale Auth-Container musste nach Konfigurationsänderung neu gestartet
+werden, weil er zunächst `passkey_disabled` zurückgab. Danach bestanden alle vier E2E-Fälle. Gezielt
+ESLint meldet 0 Fehler und 9 Warnungen; `tsc --noEmit` besteht. `next build` bleibt wegen der in
+dieser Umgebung nicht erreichbaren Google-Fonts (`fonts.googleapis.com`) offen. Ein unvollständiger
+Build ist damit nicht als Release-Nachweis gewertet.
+
+**Production offen:** Das Dashboard-Feature „Passkeys (Beta)“ und `NEXT_PUBLIC_PASSKEY_AUTH_ENABLED`
+sind noch aus. Die WebAuthn-MFA-Konfiguration wird nicht erneut versucht; die neue Variante müsste
+den Hosted-Passkey-Schalter mit RP-ID `closeflowapp.de` und Origins `https://closeflowapp.de` sowie
+`https://www.closeflowapp.de` konfigurieren. Vor der Umschaltung sind wegen des Beta-Status eine
+separate Freigabe und ein Rückfallplan erforderlich. Danach sind Production-Read-back, Deployment,
+Passkey-Registrierung und -Anmeldung auf echtem Gerät, TOTP-Zwang, AAL1/AAL2-API-Probe, TOTP-Fallback
+und Recovery auf der offiziellen Domain zu dokumentieren. Wartungsmodus, CAPTCHA-Widget und echte
+Gerätezeremonie können nur live nach Freigabe des Betreibers abgenommen werden.
+
+### Checklistenpunkt 1.3: Passwort-Hashes (Argon2id)
+
+Die aktuelle offizielle Supabase-Dokumentation bestätigt, dass gehostetes Supabase Passwörter
+mit bcrypt und zufälligem Salt speichert. Argon2-Hashes werden bei migrierten Konten gelesen,
+neue Passwortkonten erhalten jedoch weiterhin bcrypt. Die Anwendung darf dafür keine eigene
+Passwortdatenbank oder selbst gebaute Hash-Umgehung einführen. Argon2id ist deshalb mit dem
+gewählten Managed-Auth-Anbieter derzeit nicht erfüllbar; für strikte Argon2id-Vorgabe wäre eine
+unterstützte Managed-Option oder ein geplanter Auth-Anbieterwechsel mit sicherer Migration nötig.
+[Supabase Password Security](https://supabase.com/docs/guides/auth/password-security),
+[Supabase Auth0-Migration (Hash-Unterstützung)](https://supabase.com/kb/guides/migrate-from-auth0).
+
+Im Projekt verlangen Registrierung und Passwortänderung bereits mindestens 8 Zeichen. Die lokale
+Supabase-Konfiguration stand noch auf 6; `minimum_password_length` ist jetzt auf 8 angeglichen,
+ohne zusätzliche Zeichenklassen zu erzwingen. Die Production-Einstellung ist über die verfügbaren
+Supabase-Projektdaten nicht sichtbar und wurde nicht geändert. Die Argon2id-Checklistenzeile bleibt
+offen; die lokale Konfigurationsänderung ist noch nicht durch einen CLI-Neustart des Auth-Stacks
+übernommen.
