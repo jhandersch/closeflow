@@ -113,15 +113,33 @@ const makeOwner = async () => {
     userId: created.user.id,
     aal1: signedIn.session.access_token,
     aal2: verified.access_token,
+    aal1Session: signedIn.session,
+    aal2Session: {
+      ...signedIn.session,
+      access_token: verified.access_token,
+      refresh_token: verified.refresh_token,
+      expires_in: verified.expires_in,
+      expires_at: Math.floor(Date.now() / 1000) + verified.expires_in,
+      token_type: verified.token_type,
+      user: verified.user,
+    },
   };
 };
 
-const get = (path, token, workspaceId) => {
+const cookieHeader = (session) => {
+  const name = `sb-${new URL(LOCAL_SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+  const value = "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url");
+  const parts = value.match(/.{1,3000}/g);
+  return parts.length === 1 ? `${name}=${value}` : parts.map((part, index) => `${name}.${index}=${part}`).join("; ");
+};
+
+const get = (path, token, workspaceId, session) => {
   const headers = {};
   if (token) headers.authorization = `Bearer ${token}`;
+  if (session) headers.cookie = cookieHeader(session);
   if (workspaceId) {
     headers["x-closeflow-workspace-id"] = workspaceId;
-    headers.cookie = `closeflow_active_workspace=${workspaceId}`;
+    headers.cookie = [headers.cookie, `closeflow_active_workspace=${workspaceId}`].filter(Boolean).join("; ");
   }
   return fetch(new URL(path, BASE_URL), { method: "GET", headers, cache: "no-store" });
 };
@@ -155,6 +173,12 @@ try {
     });
     await check(`${label}: verified TOTP AAL2 -> 200`, async () => {
       assert.equal((await get(path, owner.aal2, workspace.id)).status, 200);
+    });
+    await check(`${label}: browser SSR cookie AAL1 -> 403`, async () => {
+      assert.equal((await get(path, null, workspace.id, owner.aal1Session)).status, 403);
+    });
+    await check(`${label}: browser SSR cookie verified TOTP AAL2 -> 200`, async () => {
+      assert.equal((await get(path, null, workspace.id, owner.aal2Session)).status, 200);
     });
   }
 } finally {

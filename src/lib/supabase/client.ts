@@ -10,4 +10,10 @@ if (!supabasePublicKey) {
 if (supabasePublicKey.startsWith("sb_secret_")) {
     throw new Error(translateText("Invalid Supabase public key. Use NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY, never an sb_secret key."));
 }
-export const supabase = createBrowserClient(supabaseUrl, supabasePublicKey);
+export const supabase = createBrowserClient(supabaseUrl, supabasePublicKey, {
+    auth: {
+        experimental: {
+            passkey: process.env.NEXT_PUBLIC_PASSKEY_AUTH_ENABLED === "true",
+        },
+    },
+});

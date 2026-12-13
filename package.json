@@ -25,6 +25,8 @@
     "test:mfa-recovery": "node --test tests/mfa-recovery.test.mjs",
     "test:auth-session-security": "node --test tests/auth-session-security.test.mjs",
     "test:local-privileged-mfa": "node tests/local-privileged-mfa-routes.mjs",
+    "test:local-passkey-totp": "node tests/local-webauthn-mfa-browser.mjs",
+    "test:local-webauthn-mfa": "node tests/local-webauthn-mfa-browser.mjs",
     "test:security-error-contract": "node --test tests/security-error-contract.test.mjs",
     "test:session-timeout": "node --test tests/session-timeout.test.mjs",
     "test:invite-email-confirmation": "node --test tests/invite-email-confirmation.test.mjs",
