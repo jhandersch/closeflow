@@ -469,6 +469,10 @@ ESLint meldet 0 Fehler und 9 Warnungen; `tsc --noEmit` besteht. `next build` ble
 dieser Umgebung nicht erreichbaren Google-Fonts (`fonts.googleapis.com`) offen. Ein unvollständiger
 Build ist damit nicht als Release-Nachweis gewertet.
 
+Der gepushte Feature-Branch-Commit `1c913348` wurde danach von Vercel in **23 Sekunden erfolgreich
+als Preview gebaut** (`READY`, Deployment `dpl_S5421RuRyYDi4QNMFbSGMfoDxDFB`). Der Preview-Build
+berührt Production nicht; es wurde nichts promotet und kein Production-Feature-Flag gesetzt.
+
 **Production offen:** Das Dashboard-Feature „Passkeys (Beta)“ und `NEXT_PUBLIC_PASSKEY_AUTH_ENABLED`
 sind noch aus. Die WebAuthn-MFA-Konfiguration wird nicht erneut versucht; die neue Variante müsste
 den Hosted-Passkey-Schalter mit RP-ID `closeflowapp.de` und Origins `https://closeflowapp.de` sowie
