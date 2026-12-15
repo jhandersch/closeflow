@@ -28,6 +28,8 @@ async function syncProfile(supabase: any, user: any) {
     });
 }
 export async function GET(request: NextRequest) {
+    const argon2idAuthEnabled =
+        process.env.NEXT_PUBLIC_ARGON2ID_AUTH_ENABLED === "true";
     const requestUrl = new URL(request.url);
     const code = requestUrl.searchParams.get("code");
     const type = requestUrl.searchParams.get("type");
@@ -71,6 +73,17 @@ export async function GET(request: NextRequest) {
             "Authentication code could not be verified",
         );
     }
+    if (
+        argon2idAuthEnabled &&
+        !user.identities?.some((identity) => identity.provider === "keycloak")
+    ) {
+        await supabase.auth.signOut({ scope: "local" });
+        return toLoginRedirect(
+            request,
+            nextPath,
+            "auth.argon2idProviderRequired",
+        );
+    }
     /*
      * PASSWORD RECOVERY
      *
@@ -104,5 +117,29 @@ export async function GET(request: NextRequest) {
             ? `/onboarding?next=${encodeURIComponent(nextPath)}`
             : "/onboarding";
     }
+
+    if (argon2idAuthEnabled) {
+        const { data: aalData, error: aalError } =
+            await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aalError) {
+            await supabase.auth.signOut({ scope: "local" });
+            return toLoginRedirect(
+                request,
+                nextPath,
+                "auth.mfaStatusFailed",
+            );
+        }
+
+        if (
+            aalData.nextLevel === "aal2" &&
+            aalData.currentLevel !== "aal2"
+        ) {
+            const mfaUrl = new URL("/login", request.url);
+            mfaUrl.searchParams.set("mode", "mfa");
+            mfaUrl.searchParams.set("next", destination);
+            return NextResponse.redirect(mfaUrl);
+        }
+    }
+
     return NextResponse.redirect(new URL(destination, request.url));
 }

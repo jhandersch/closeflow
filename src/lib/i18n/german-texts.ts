@@ -462,6 +462,9 @@ export const germanTextTranslations: Record<string, string> = {
   Cancel: "Abbrechen",
   canceled: "Gekündigt",
   "Change password": "Passwort ändern",
+  "Identity-provider password, active sessions, and 2FA readiness.": "Passwort beim Identitätsanbieter, aktive Sitzungen und 2FA-Status.",
+  "Password is managed by your company identity provider.": "Dein Passwort wird beim Identitätsanbieter deines Unternehmens verwaltet.",
+  "Use your company identity provider to sign in.": "Melde dich über den Identitätsanbieter deines Unternehmens an.",
   "Changing plan...": "Tarif wird geändert …",
   "Checking billing permissions...":
     "Abrechnungsberechtigungen werden geprüft …",
@@ -1619,6 +1622,8 @@ export const germanTextTranslations: Record<string, string> = {
   Passive: "Unentschlossene",
   "Password must be at least 8 characters":
     "Das Passwort muss mindestens acht Zeichen lang sein.",
+  "Password must not exceed 72 UTF-8 bytes":
+    "Das Passwort darf höchstens 72 UTF-8-Bytes umfassen.",
   "Password updated": "Passwort aktualisiert",
   "Password, active sessions, and 2FA readiness.":
     "Passwort, aktive Sitzungen und Zwei-Faktor-Authentifizierung.",

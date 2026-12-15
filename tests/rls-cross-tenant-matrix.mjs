@@ -54,6 +54,15 @@ const report = (ok, msg) => {
 await c.connect();
 try {
   await c.query("begin");
+  if (process.env.CLOSEFLOW_TEST_ACTIVE_MFA_RLS_MIGRATIONS === "YES") {
+    for (const file of [
+      "../supabase/migrations/20261215051424_secure_legacy_table_api_grants.sql",
+      "../supabase/migrations/20261215054154_require_active_mfa_for_workspace_privileges.sql",
+    ]) {
+      await c.query(fs.readFileSync(new URL(file, import.meta.url), "utf8"));
+    }
+    console.log("INFO tested active-MFA and legacy-table migrations transactionally");
+  }
   if (process.env.CLOSEFLOW_TEST_PENDING_RLS_MIGRATION === "YES") {
     const migration = fs.readFileSync(
       new URL(
@@ -96,6 +105,12 @@ try {
     [wa, uv]
   );
 
+  // Owner writes intentionally require an active AAL2 session. Seed short-lived
+  // synthetic Auth sessions so this SQL-level test exercises the same gate.
+  const sessionA = crypto.randomUUID();
+  const sessionViewer = crypto.randomUUID();
+  await c.query("insert into auth.sessions (id, user_id, aal) values ($1,$2,'aal2'), ($3,$4,'aal2')", [sessionA, ua, sessionViewer, uv]);
+
   const { rows: tables } = await c.query(`
     select c.table_name from information_schema.columns c
     join information_schema.tables t on t.table_schema=c.table_schema and t.table_name=c.table_name
@@ -109,17 +124,30 @@ try {
     [wb, ub]
   );
   refs.lead_id = lead.rows[0].id;
+  const ownLead = await c.query(
+    "insert into public.leads (workspace_id,user_id,name,status) values ($1,$2,'CLOSEFLOW-RLS-OWN-LEAD','new') returning id",
+    [wa, ua]
+  );
   const automation = await c.query(
     "insert into public.automations (workspace_id,name,trigger_event) values ($1,'CLOSEFLOW-RLS','lead.created') returning id",
     [wb]
   );
   refs.automation_id = automation.rows[0].id;
   const makeInsert = (cols, workspaceId, userId) => {
+    const userRefs = {
+      ...refs,
+      user_id: userId,
+      owner_id: userId,
+      created_by: userId,
+      actor_user_id: userId,
+      lead_id: workspaceId === wa ? ownLead.rows[0].id : lead.rows[0].id,
+      workspace_id: workspaceId,
+    };
     const names = [];
     const vals = [];
     let hasWorkspaceId = false;
     for (const col of cols) {
-      let v = refs[col.column_name];
+      let v = userRefs[col.column_name];
       if (col.column_name === "workspace_id") {
         v = workspaceId;
         hasWorkspaceId = true;
@@ -185,7 +213,7 @@ try {
   await c.query("set local role authenticated");
   await c.query("select set_config('request.jwt.claim.sub',$1,true)", [ua]);
   await c.query("select set_config('request.jwt.claims',$1,true)", [
-    JSON.stringify({ sub: ua, role: "authenticated" }),
+    JSON.stringify({ sub: ua, role: "authenticated", aal: "aal2", session_id: sessionA }),
   ]);
 
   const attempt = async (sql, params) => {
@@ -274,7 +302,7 @@ try {
   }
   await c.query("select set_config('request.jwt.claim.sub',$1,true)", [uv]);
   await c.query("select set_config('request.jwt.claims',$1,true)", [
-    JSON.stringify({ sub: uv, role: "authenticated" }),
+    JSON.stringify({ sub: uv, role: "authenticated", aal: "aal2", session_id: sessionViewer }),
   ]);
   for (const t of [
     "leads",
@@ -407,6 +435,12 @@ try {
   await c.query("select set_config('request.jwt.claim.sub',$1,true)", [ua]);
   await c.query("select set_config('request.jwt.claims',$1,true)", [
     JSON.stringify({ sub: ua, role: "authenticated" }),
+  ]);
+
+  // Restore the owner claim before owner-only workspace deletion assertions.
+  await c.query("select set_config('request.jwt.claim.sub',$1,true)", [ua]);
+  await c.query("select set_config('request.jwt.claims',$1,true)", [
+    JSON.stringify({ sub: ua, role: "authenticated", aal: "aal2", session_id: sessionA }),
   ]);
 
   const foreignWorkspaceDelete = await attempt(

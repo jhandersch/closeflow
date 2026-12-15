@@ -55,8 +55,9 @@ export function rateLimit(key: string, options: RateLimitOptions): RateLimitResu
 
 /**
  * Shared limiter backed by Postgres (works across serverless instances).
- * Falls back to the in-memory limiter if the database call fails, so an
- * outage of the limiter never blocks legitimate traffic.
+ * Uses an in-memory fallback only outside production. Production fails closed
+ * when the shared limiter is missing or unavailable so serverless instances
+ * cannot silently bypass the configured limit.
  */
 export async function checkRateLimit(key: string, options: RateLimitOptions): Promise<RateLimitResult> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

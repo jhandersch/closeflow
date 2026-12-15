@@ -1,0 +1,60 @@
+# Nachweise: Identität und Zugriffszyklus
+
+Stand: 2026-12-15. Bezug: Sicherheitsliste 1.5 bis 1.16 (die Punkte 1 bis 16 der ersten Kategorie). Ein Punkt gilt erst als abgeschlossen, wenn sein geforderter Schutz und die nötigen Nachweise vorliegen. Lokale Tests und Production-Beobachtungen werden getrennt ausgewiesen. Es wurden keine kostenpflichtigen Funktionen aktiviert.
+
+## Durchgeführte Prüfungen
+
+- Production: Auth-Limits im Dashboard lesend geprüft; öffentliches Auth-Settings-Readback zeigt `mailer_autoconfirm=false` und `disable_signup=false`. Die Inventur ergab ein bestätigtes Auth-Konto, eine Owner-Mitgliedschaft und keine offenen Einladungen. Keine Adressen, Tokens oder CRM-Inhalte wurden in den Nachweis übernommen.
+- Lokal: `tests/local-auth-lifecycle.mjs` prüft mit synthetischen Konten tatsächliche Refresh-Rotation, globale Abmeldung einer zweiten Sitzung, einmalige Recovery-Verwendung, Passwortwechsel, Ablehnung des alten Passworts und E-Mail-Bestätigung. Testkonten werden anschließend gelöscht.
+- Lokal: `tests/local-auth-recovery-limits.ps1` startet kurzlebige GoTrue- und Postgres-Container aus vorhandenen Images ohne Image-Download. Der Recovery-Endpunkt weist abgelaufene Einmal-Tokens ab und liefert bei Überschreiten des Limits HTTP 429; ein zweiter Test-IP-Bucket bleibt unabhängig. Container und Testnetz werden im Cleanup entfernt. Es wird keine externe Mail versendet.
+- Production: Die Migrationen `20261215051424` und `20261215054154` sind angewendet. Der Datenbankkatalog bestätigt die eingeschränkten Tabellenrechte und Richtlinien sowie die Sitzungs- und AAL2-Prüfung für Workspace-Owner und -Admins. Interne Tabellen ohne Client-Nutzung sind für Browserrollen gesperrt. `meetings` und `lead_scores` haben die für den jeweiligen Anwendungspfad nötigen mandantengebundenen Rechte.
+- Lokal: Rollenmatrix, direkte RLS-Matrix über 20 mandantenfähige Tabellen, Leak-Check mit 34 Fremdmandanten-Fixtures, Legacy-Tabellen-Matrix und privilegierte Workspace-Matrix bestanden. Die Live-API-Matrix prüfte zusätzlich Meeting- und Lead-Score-Pfade sowie das Entfernen eines bereits angemeldeten Mitglieds samt Audit-Ereignis. Die entfernte Mitgliedschaft gewährt unmittelbar keinen Workspace-Zugriff mehr.
+- Production wurde nicht mit einem Burst, echten Reset-Mails oder Änderungen am bestehenden Konto getestet. Die lokalen Datenbanktests verwenden synthetische Daten und rollen ihre Transaktionen zurück; API-Testkonten werden bereinigt.
+
+## Einzelstatus
+
+| Punkt | Nachweis | Rest / Entscheidung |
+|---|---|---|
+| 1.5 Login- und Reset-Limits | Production-Limits lesend geprüft; isolierter GoTrue-Test bestätigt HTTP 429 und getrennte IP-Buckets für Token und Recovery. | Abgeschlossen für die Auth-Drosselung. Die tatsächliche Mailzustellung und deren Kontingent sind vor Launch gesondert zu prüfen. |
+| 1.6 Sitzungen und Rotation | Lokale Rotation mit zwei echten Auth-Sitzungen bestanden; SSR nutzt Supabase-Cookies. | Teilweise. Production-JWT-Laufzeit und Rotationseinstellungen lesend bestätigen; Verhalten außerhalb des Wiederverwendungsfensters bleibt unbestätigt. |
+| 1.7 Automatischer Timeout | Der Browser meldet nach 30 Minuten Inaktivität lokal ab; Timeout-Contract bestanden. Production-Workspace-Funktionen prüfen aktive Sitzungen. | Teilweise, kostenabhängig zurückgestellt: Der Browser-Timeout erzwingt keine globale serverseitige Inaktivitätsgrenze. Supabase bietet die verwaltete Zeitbox und Inaktivitätsgrenze in kostenpflichtigen Tarifen an. |
+| 1.8 Widerruf nach Passwortänderung | Reset- und Einstellungsflow rufen nach Passwortwechsel globale Abmeldung auf. Contracts und lokale Auth-Probe mit zweiter Sitzung bestanden. | Teilweise: Production-Auth-Konfiguration und ein kontrollierter Production-Ende-zu-Ende-Nachweis stehen aus. Bereits ausgestellte JWTs können bis zum Ablauf gültig bleiben; geschützte Workspace-Helfer prüfen zusätzlich die aktive Sitzung. |
+| 1.9 E-Mail-Verifizierung | Production meldet `mailer_autoconfirm=false`; lokaler Bestätigungsflow und Ablehnung unbestätigter Anmeldung bestanden. Einladungsannahme verlangt bestätigte E-Mail. | Teilweise: Zustellung und Bestätigung mit einem kontrollierten Production-Postfach vor Launch nachweisen. |
+| 1.10 Passwort-Reset | Lokaler Recovery-Flow mit einmaliger Verwendung und Passwortwechsel bestanden; isolierter GoTrue-Test weist abgelaufene Tokens ab. CAPTCHA, PKCE-Callback und globale Abmeldung sind im Anwendungspfad vorhanden. | Teilweise: Production-OTP-Frist lesend bestätigen und kontrollierte Zustellung, Einmaligkeit und Ablauf vor Launch abnehmen. |
+| 1.11 RBAC | Rollenmatrix und reale lokale API-Tests bestanden. Production-DB verlangt für Owner/Admin eine aktive AAL2-Sitzung; direkte Workspace-Erstellung ist gesperrt, die begrenzte Onboarding-RPC bleibt verfügbar. | Abgeschlossen für die vorhandenen Workspace-Rollen. Bei Rollen- und Richtlinienänderungen erneut prüfen. |
+| 1.12 Minimale Rechte | RLS- und Leak-Matrix sowie Legacy-Tabellen-Matrix bestanden. Production-Grants und Policies wurden nach Migration geprüft; ungenutzte interne Tabellen sind für Clientrollen gesperrt. | Abgeschlossen für die geprüften Pfade. Neue Tabellen, Views, Funktionen, Buckets und Routen in die Matrix aufnehmen. |
+| 1.13 Support und Administration | Workspace-Rollen sind getrennt; es gibt keine dedizierte Support-Rolle und keinen eingerichteten Support-Zugriff. | Teilweise. Vor Supportzugriff erlaubte Felder, Aktionen, Dauer, Zustimmung und Audit festlegen und Mandantentrennung testen. |
+| 1.14 Keine geteilten Admin-Konten | Ein Production-Auth-Konto und eine Owner-Mitgliedschaft inventarisiert. | Teilweise: Eine technische Inventur beweist keine individuelle Nutzung. Betreiber bestätigt persönliche Konten und MFA vor Aufnahme weiterer Personen. |
+| 1.15 Regelmäßige Prüfung | Inventur vom 2026-12-15 und Prüfverfahren unten dokumentiert. | Teilweise: Betreiber muss Plattform-Admin-Allowlist und persönliche Berechtigungen bestätigen. Nächste Prüfung am 2027-03-15. |
+| 1.16 Offboarding | Lokaler API-Test bestätigt sofortigen Workspace-Entzug für ein bereits angemeldetes Mitglied und Audit-Ereignis. Production-Helfer prüfen aktive Sitzung und aktuelle Mitgliedschaft. | Teilweise: Eine plattformweite Kontosperre mit globalem Sitzungswiderruf und Entzug aller Mitgliedschaften ist noch nicht abgenommen. Vor Kundenaufnahme einen getrennten, nur für Plattformadministratoren erlaubten Ablauf testen. |
+
+## Wiederholung lokal
+
+Supabase und den lokalen Next.js-Server starten. `.env.local` muss auf lokale Supabase-URLs und lokale Schlüssel zeigen. Die folgenden Opt-ins gelten nur für die jeweilige PowerShell-Sitzung:
+
+```powershell
+$env:CLOSEFLOW_LOCAL_AUTH_LIFECYCLE = "1"
+node tests/local-auth-lifecycle.mjs
+$env:CLOSEFLOW_LOCAL_DB = "1"
+npm run test:legacy-table-rls
+npm run test:privileged-workspace-rls
+npm run test:rls-matrix
+npm run test:rls-leak
+npm run test:local-permissions
+./tests/local-auth-recovery-limits.ps1
+```
+
+Die Recovery-Probe benötigt Docker und die bereits vorhandenen Images `postgres:17` und GoTrue `v2.199.0`. Bei fehlenden Images wird kein Download ausgelöst. Die Testskripte enthalten zusätzliche Opt-ins für einzelne Datenbankprüfungen; deren Fehlermeldung nennt den benötigten Wert. Keine Production-Zugangsdaten für lokale Tests verwenden.
+
+## Berechtigungsprüfung
+
+Verantwortlich ist der Workspace-Owner, später eine benannte Sicherheitsadministration. Vierteljährlich und nach jeder Aufnahme, Rollenänderung oder Kündigung Auth-Konten, bestätigte E-Mails, Plattform-Admin-Allowlist, Workspace-Rollen, MFA/Passkeys, offene Einladungen und Betreiberzugänge prüfen. Nicht mehr benötigte Rechte entziehen und offene Einladungen entfernen. Datum, prüfende Rolle, aggregierte Zahlen, Entscheidung und nächsten Termin ohne Geheimnisse festhalten.
+
+Die Inventur vom 2026-12-15 ist keine bestätigte Betreiberprüfung. Der Inhalt der Plattform-Admin-Allowlist wurde nicht offengelegt oder mit der individuellen Identität abgeglichen. Nächster Termin: 2027-03-15.
+
+## Quellen
+
+- [Supabase Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+- [Supabase sessions](https://supabase.com/docs/guides/auth/sessions)
+- [Supabase sign out](https://supabase.com/docs/guides/auth/signout)
+- [Supabase Auth testing](https://supabase.com/docs/guides/auth/testing-auth-flows)

@@ -67,12 +67,16 @@ export async function POST(request: Request) {
         }
     }
     if (workspace?.id && lead.id) {
-        await supabase.from("lead_scores").insert({
+        const { error: scoreError } = await supabase.from("lead_scores").insert({
             lead_id: lead.id,
             score,
             confidence,
             reason: costAdjustedReason,
         });
+        if (scoreError) {
+            console.error("AI lead-score persistence failed:", scoreError.message);
+            return NextResponse.json({ error: "Could not save lead score." }, { status: 503 });
+        }
     }
     return NextResponse.json(payload);
 }

@@ -11,6 +11,12 @@ import { translateText } from "@/lib/i18n";
 import HCaptchaWidget from "@/components/HCaptchaWidget";
 
 import { sanitizeNextPath } from "@/lib/safeRedirect";
+import { exceedsManagedPasswordByteLimit } from "@/lib/security/passwordPolicy.mjs";
+import {
+    canUseManagedPasswordAuth,
+    getEnabledOAuthProviders,
+    isArgon2idAuthEnabled,
+} from "@/lib/security/authMode.mjs";
 
 type MfaFactor = {
     id: string;
@@ -57,8 +63,9 @@ export default function LoginPage() {
     const [username, setUsername] = useState("");
     const [passwordConfirm, setPasswordConfirm] = useState("");
 
-    const [mode, setMode] = useState<LoginMode>("login");
-    const modeRef = useRef<LoginMode>("login");
+    const initialMode: LoginMode = searchParams.get("mode") === "mfa" ? "mfa" : "login";
+    const [mode, setMode] = useState<LoginMode>(initialMode);
+    const modeRef = useRef<LoginMode>(initialMode);
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -75,6 +82,9 @@ export default function LoginPage() {
         process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY?.trim() || "";
     const passkeySignInEnabled =
         process.env.NEXT_PUBLIC_PASSKEY_AUTH_ENABLED === "true";
+    const argon2idAuthEnabled = isArgon2idAuthEnabled(
+        process.env.NEXT_PUBLIC_ARGON2ID_AUTH_ENABLED
+    );
 
     function getMfaApi(): MfaApi | null {
         return (supabase.auth as unknown as { mfa?: MfaApi }).mfa || null;
@@ -87,10 +97,17 @@ export default function LoginPage() {
     const mfaPending = mode === "mfa";
 
     const changeMode = useCallback((nextMode: LoginMode) => {
+        if (
+            !canUseManagedPasswordAuth(argon2idAuthEnabled) &&
+            nextMode !== "login" &&
+            nextMode !== "mfa"
+        ) {
+            return;
+        }
         if (nextMode === modeRef.current) return;
         modeRef.current = nextMode;
         setMode(nextMode);
-    }, []);
+    }, [argon2idAuthEnabled]);
 
     useEffect(() => {
         const modeParam = searchParams.get("mode");
@@ -112,6 +129,21 @@ export default function LoginPage() {
                 modeParam === "reset" ||
                 queryType === "recovery" ||
                 hashType === "recovery";
+
+            if (
+                isRecoveryFlow &&
+                !canUseManagedPasswordAuth(argon2idAuthEnabled)
+            ) {
+                await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+                changeMode("login");
+                setError(
+                    t(
+                        "auth.argon2idProviderOnly",
+                        "Manage your password through your company identity provider."
+                    )
+                );
+                return;
+            }
 
             if (!isRecoveryFlow) {
                 return;
@@ -222,7 +254,7 @@ export default function LoginPage() {
         };
 
         void initRecoverySession();
-    }, [changeMode, searchParams, t]);
+    }, [argon2idAuthEnabled, changeMode, searchParams, t]);
 
     /*
      * Only redirect already authenticated users when we are NOT
@@ -278,7 +310,10 @@ export default function LoginPage() {
         return callbackUrl.toString();
     };
 
-    const startOAuth = async (provider: "google" | "azure") => {
+    const startOAuth = async (provider: "google" | "azure" | "keycloak") => {
+        if (!getEnabledOAuthProviders(argon2idAuthEnabled).includes(provider)) {
+            return;
+        }
         setLoading(true);
         setError(null);
         setSuccess(null);
@@ -287,6 +322,9 @@ export default function LoginPage() {
             provider,
             options: {
                 redirectTo: getAuthRedirectPath(),
+                ...(provider === "keycloak"
+                    ? { scopes: "openid email profile" }
+                    : {}),
             },
         });
 
@@ -300,6 +338,16 @@ export default function LoginPage() {
     };
 
     const sendMagicLink = async () => {
+        if (!canUseManagedPasswordAuth(argon2idAuthEnabled)) {
+            setError(
+                t(
+                    "auth.argon2idProviderOnly",
+                    "Manage your password through your company identity provider."
+                )
+            );
+            return;
+        }
+
         if (!email.trim()) {
             setError(
                 t("auth.emailRequired", "Email is required")
@@ -479,6 +527,26 @@ export default function LoginPage() {
             });
             if (passkeyError) throw passkeyError;
 
+            if (argon2idAuthEnabled) {
+                const {
+                    data: { user },
+                    error: userError,
+                } = await supabase.auth.getUser();
+                if (
+                    userError ||
+                    !user?.identities?.some(
+                        (identity) => identity.provider === "keycloak"
+                    )
+                ) {
+                    throw new Error(
+                        t(
+                            "auth.argon2idProviderRequired",
+                            "Sign in with the configured company identity provider."
+                        )
+                    );
+                }
+            }
+
             const mfaRequired = await startMfaIfRequired();
             if (!mfaRequired) {
                 await supabase.auth.signOut({ scope: "local" });
@@ -502,7 +570,7 @@ export default function LoginPage() {
         }
     };
 
-    const finishLogin = async () => {
+    const finishLogin = useCallback(async () => {
         const {
             data: { user },
         } = await supabase.auth.getUser();
@@ -520,7 +588,99 @@ export default function LoginPage() {
 
             router.replace(onboardingTarget);
         }
-    };
+    }, [nextPath, router]);
+
+    useEffect(() => {
+        if (
+            !argon2idAuthEnabled ||
+            searchParams.get("mode") !== "mfa"
+        ) {
+            return;
+        }
+
+        let cancelled = false;
+        const initializeOAuthMfa = async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const {
+                    data: { user },
+                    error: userError,
+                } = await supabase.auth.getUser();
+                if (userError || !user) {
+                    throw new Error(
+                        userError?.message ||
+                            t("auth.authenticationFailed", "Authentication failed")
+                    );
+                }
+
+                const mfaApi = getMfaApi();
+                if (!mfaApi?.getAuthenticatorAssuranceLevel || !mfaApi.listFactors) {
+                    throw new Error(
+                        t("auth.mfaUnavailable", "MFA challenge is not available")
+                    );
+                }
+
+                const { data: aalData, error: aalError } =
+                    await mfaApi.getAuthenticatorAssuranceLevel();
+                if (aalError) throw new Error(aalError.message);
+                if (aalData?.currentLevel === "aal2") {
+                    await finishLogin();
+                    return;
+                }
+                if (aalData?.nextLevel !== "aal2") {
+                    await finishLogin();
+                    return;
+                }
+
+                const { data: factorsData, error: factorsError } =
+                    await mfaApi.listFactors();
+                if (factorsError) throw new Error(factorsError.message);
+                const verifiedFactor = (factorsData?.totp || []).find(
+                    (factor) => factor.status === "verified"
+                );
+                if (!verifiedFactor?.id) {
+                    throw new Error(
+                        t(
+                            "auth.twoFactorNotConfigured",
+                            "2FA is required but no verified TOTP factor is configured"
+                        )
+                    );
+                }
+
+                if (cancelled) return;
+                setMfaFactorId(verifiedFactor.id);
+                setMfaCode("");
+                setMfaRecoveryCode("");
+                setUseRecoveryCode(false);
+                setMfaForPasswordReset(false);
+                changeMode("mfa");
+                setSuccess(
+                    t(
+                        "auth.twoFactorCodeRequired",
+                        "Two-factor code required. Enter your authenticator code."
+                    )
+                );
+            } catch (error) {
+                await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+                if (cancelled) return;
+                changeMode("login");
+                setError(
+                    getUserFacingErrorMessage(
+                        error,
+                        t("auth.mfaStatusFailed", "Could not determine two-factor authentication status")
+                    )
+                );
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
+
+        void initializeOAuthMfa();
+        return () => {
+            cancelled = true;
+        };
+    }, [argon2idAuthEnabled, changeMode, finishLogin, searchParams, t]);
 
     const submit = async () => {
         setLoading(true);
@@ -529,6 +689,18 @@ export default function LoginPage() {
         let captchaAttempted = false;
 
         try {
+            if (
+                !canUseManagedPasswordAuth(argon2idAuthEnabled) &&
+                mode !== "mfa"
+            ) {
+                throw new Error(
+                    t(
+                        "auth.argon2idProviderOnly",
+                        "Manage your password through your company identity provider."
+                    )
+                );
+            }
+
             const captchaRequired =
                 mode === "login" ||
                 mode === "signup" ||
@@ -655,6 +827,15 @@ export default function LoginPage() {
                     );
                 }
 
+                if (exceedsManagedPasswordByteLimit(password)) {
+                    throw new Error(
+                        t(
+                            "auth.passwordMaxBytes",
+                            "Password must not exceed 72 UTF-8 bytes"
+                        )
+                    );
+                }
+
                 if (password !== passwordConfirm) {
                     throw new Error(
                         t(
@@ -690,6 +871,15 @@ export default function LoginPage() {
             }
 
             if (mode === "signup") {
+                if (exceedsManagedPasswordByteLimit(password)) {
+                    throw new Error(
+                        t(
+                            "auth.passwordMaxBytes",
+                            "Password must not exceed 72 UTF-8 bytes"
+                        )
+                    );
+                }
+
                 captchaAttempted = true;
                 const { data, error } = await supabase.auth.signUp({
                     email: email.trim(),
@@ -900,7 +1090,9 @@ export default function LoginPage() {
                 <Logo size={40} className="mb-5" wordmarkClassName="text-xl font-semibold tracking-tight" />
 
                 <h1 className="mt-3 text-3xl font-semibold">
-                    {mode === "login"
+                    {mode === "login" && argon2idAuthEnabled
+                        ? t("auth.argon2idLoginTitle", "Sign in securely")
+                        : mode === "login"
                         ? t("auth.welcomeBack", "Welcome back")
                         : mode === "signup"
                           ? t(
@@ -929,7 +1121,12 @@ export default function LoginPage() {
                 </h1>
 
                 <p className="mt-3 text-sm leading-7 text-foreground/65">
-                    {mode === "login"
+                    {mode === "login" && argon2idAuthEnabled
+                        ? t(
+                              "auth.argon2idLoginDescription",
+                              "Continue with your company identity provider."
+                          )
+                        : mode === "login"
                         ? t(
                               "auth.subtitleLogin",
                               "Sign in to continue with your CRM workspace."
@@ -962,48 +1159,63 @@ export default function LoginPage() {
 
                 {mode === "login" ? (
                     <div className="mt-6 space-y-2">
-                        <button
-                            type="button"
-                            onClick={() => void startOAuth("google")}
-                            disabled={loading}
-                            className="w-full rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3 text-sm font-medium text-foreground transition hover:bg-foreground/5 disabled:opacity-60"
-                        >
-                            {t(
-                                "auth.continueWithGoogle",
-                                "Continue with Google"
-                            )}
-                        </button>
+                        {argon2idAuthEnabled ? (
+                            <button
+                                type="button"
+                                onClick={() => void startOAuth("keycloak")}
+                                disabled={loading}
+                                className="w-full rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-60"
+                            >
+                                {t(
+                                    "auth.continueWithKeycloak",
+                                    "Continue with your company account"
+                                )}
+                            </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => void startOAuth("google")}
+                                    disabled={loading}
+                                    className="w-full rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3 text-sm font-medium text-foreground transition hover:bg-foreground/5 disabled:opacity-60"
+                                >
+                                    {t("auth.continueWithGoogle", "Continue with Google")}
+                                </button>
 
-                        <button
-                            type="button"
-                            onClick={() => void startOAuth("azure")}
-                            disabled={loading}
-                            className="w-full rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3 text-sm font-medium text-foreground transition hover:bg-foreground/5 disabled:opacity-60"
-                        >
-                            {t(
-                                "auth.continueWithMicrosoft",
-                                "Continue with Microsoft"
-                            )}
-                        </button>
+                                <button
+                                    type="button"
+                                    onClick={() => void startOAuth("azure")}
+                                    disabled={loading}
+                                    className="w-full rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3 text-sm font-medium text-foreground transition hover:bg-foreground/5 disabled:opacity-60"
+                                >
+                                    {t("auth.continueWithMicrosoft", "Continue with Microsoft")}
+                                </button>
 
-                        <button
-                            type="button"
-                            onClick={() => {
-                                changeMode("magic");
-                                setError(null);
-                                setSuccess(null);
-                            }}
-                            className="w-full rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-sm font-medium text-cyan-300 transition hover:bg-cyan-500/20"
-                        >
-                            {t(
-                                "auth.continueWithMagicLink",
-                                "Continue with Magic Link"
-                            )}
-                        </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        changeMode("magic");
+                                        setError(null);
+                                        setSuccess(null);
+                                    }}
+                                    className="w-full rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-sm font-medium text-cyan-300 transition hover:bg-cyan-500/20"
+                                >
+                                    {t("auth.continueWithMagicLink", "Continue with Magic Link")}
+                                </button>
+                            </>
+                        )}
                     </div>
                 ) : null}
 
-                {mode !== "reset" && mode !== "mfa" ? (
+                {argon2idAuthEnabled && passkeySignInEnabled && mode === "login" ? (
+                    <HCaptchaWidget
+                        language={language}
+                        onToken={setCaptchaToken}
+                        resetKey={captchaResetKey}
+                    />
+                ) : null}
+
+                {!argon2idAuthEnabled && mode !== "reset" && mode !== "mfa" ? (
                     <div className="mt-6 flex rounded-2xl border border-border-subtle bg-surface-2/70 p-1">
                         <button
                             type="button"
@@ -1039,6 +1251,7 @@ export default function LoginPage() {
                     </div>
                 ) : null}
 
+                {(!argon2idAuthEnabled || mode === "mfa") ? (
                 <div className="mt-6 space-y-3">
                     {mode === "signup" ? (
                         <>
@@ -1095,6 +1308,7 @@ export default function LoginPage() {
                     mode !== "mfa" ? (
                         <input
                             type="password"
+                            maxLength={72}
                             value={password}
                             onChange={(event) =>
                                 setPassword(event.target.value)
@@ -1110,6 +1324,7 @@ export default function LoginPage() {
                     {mode === "reset" ? (
                         <input
                             type="password"
+                            maxLength={72}
                             value={passwordConfirm}
                             onChange={(event) =>
                                 setPasswordConfirm(event.target.value)
@@ -1182,6 +1397,7 @@ export default function LoginPage() {
                         </>
                     ) : null}
                 </div>
+                ) : null}
 
                 {error ? (
                     <div className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
@@ -1195,7 +1411,7 @@ export default function LoginPage() {
                     </div>
                 ) : null}
 
-                <button
+                {(!argon2idAuthEnabled || mode === "mfa") ? <button
                     type="button"
                     onClick={() => {
                         if (mode === "magic") {
@@ -1236,10 +1452,10 @@ export default function LoginPage() {
                                         "auth.updatePassword",
                                         "Update password"
                                     )}
-                </button>
+                </button> : null}
 
                 <div className="mt-4 flex items-center justify-between text-sm">
-                    <button
+                    {!argon2idAuthEnabled ? <button
                         type="button"
                         onClick={() => {
                             if (mode === "magic") {
@@ -1281,7 +1497,7 @@ export default function LoginPage() {
                                   "auth.forgotPassword",
                                   "Forgot password?"
                               )}
-                    </button>
+                    </button> : null}
 
                     {mode === "reset" ? (
                         <button

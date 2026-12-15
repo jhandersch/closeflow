@@ -3,7 +3,7 @@
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses to run unless both targets are loopback. Never reads .env.local.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const { LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL } = process.env;
@@ -31,6 +31,25 @@ const check = async (name, fn) => {
 
 const userIds = [];
 const workspaceIds = [];
+const totpCode = (base32Secret) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const character of base32Secret.replace(/=+$/, "").toUpperCase()) {
+    const value = alphabet.indexOf(character);
+    if (value < 0) throw new Error("Supabase returned an invalid TOTP secret.");
+    bits += value.toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((chunk) => Number.parseInt(chunk, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const value = ((digest[offset] & 0x7f) << 24)
+    | (digest[offset + 1] << 16)
+    | (digest[offset + 2] << 8)
+    | digest[offset + 3];
+  return String(value % 1_000_000).padStart(6, "0");
+};
 const makeUser = async (tag) => {
   const email = `closeflow-local-${tag}-${randomUUID()}@example.invalid`;
   const password = `Cf_${randomUUID()}_R8!`;
@@ -38,9 +57,28 @@ const makeUser = async (tag) => {
   assert.ifError(error);
   userIds.push(data.user.id);
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
-  const { data: session, error: signInError } = await client.auth.signInWithPassword({ email, password });
+  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(signInError);
-  return { id: data.user.id, token: session.session.access_token, db: client };
+  const { data: enrollment, error: enrollmentError } = await client.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: `local-permissions-${tag}-${randomUUID()}`,
+  });
+  assert.ifError(enrollmentError);
+  const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId: enrollment.id });
+  assert.ifError(challengeError);
+  const { data: verified, error: verifyError } = await client.auth.mfa.verify({
+    factorId: enrollment.id,
+    challengeId: challenge.id,
+    code: totpCode(enrollment.totp.secret),
+  });
+  assert.ifError(verifyError);
+  assert.ok(verified.access_token, "Supabase did not return an AAL2 session.");
+  const { error: setSessionError } = await client.auth.setSession({
+    access_token: verified.access_token,
+    refresh_token: verified.refresh_token,
+  });
+  assert.ifError(setSessionError);
+  return { id: data.user.id, token: verified.access_token, db: client };
 };
 const makeWorkspace = async (owner, tag, plan = "business") => {
   const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: owner.id, plan }).select("id").single();
@@ -57,7 +95,10 @@ const call = (user, method, path, body, cookie) =>
     method,
     headers: {
       ...(user ? { authorization: `Bearer ${user.token}` } : {}),
-      ...(cookie ? { cookie: `closeflow_active_workspace=${cookie}` } : {}),
+      ...(cookie ? {
+        cookie: `closeflow_active_workspace=${cookie}`,
+        "x-closeflow-workspace-id": cookie,
+      } : {}),
       "content-type": "application/json",
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -95,6 +136,39 @@ try {
       assert.equal(r.status, expected, `${label}: ${r.status} ${await r.text()}`);
     }
     for (const user of [owner, adminUser, member, viewer]) assert.equal((await call(user, "GET", "/api/leads", undefined, W1)).status, 200);
+  });
+
+  await check("meetings and lead scores enforce workspace access through the live local API", async () => {
+    const seeded = await admin.from("leads").insert({
+      workspace_id: W1, user_id: owner.id, name: "Local RLS meeting lead", status: "new",
+    }).select("id").single();
+    assert.ifError(seeded.error);
+    const leadId = seeded.data.id;
+    const meeting = await owner.db.from("meetings").insert({
+      lead_id: leadId, user_id: owner.id, title: "Local RLS meeting", starts_at: new Date().toISOString(),
+    }).select("id").single();
+    assert.ifError(meeting.error);
+    const visible = await viewer.db.from("meetings").select("id").eq("id", meeting.data.id);
+    assert.ifError(visible.error);
+    assert.equal(visible.data.length, 1, "viewer can read a workspace meeting");
+    const foreign = await outsider.db.from("meetings").select("id").eq("id", meeting.data.id);
+    assert.ok(foreign.error || foreign.data.length === 0, "unrelated workspace cannot read the meeting");
+    const denied = await viewer.db.from("meetings").insert({
+      lead_id: leadId, user_id: viewer.id, title: "Denied", starts_at: new Date().toISOString(),
+    });
+    assert.ok(denied.error, "viewer cannot create a meeting");
+    const score = await call(owner, "POST", "/api/ai/lead-score", {
+      lead: { id: leadId, status: "new", value: 1000, created_at: new Date().toISOString() },
+    }, W1);
+    assert.equal(score.status, 200, `lead score returned ${score.status}`);
+    const stored = await admin.from("lead_scores").select("id").eq("lead_id", leadId);
+    assert.ifError(stored.error);
+    assert.equal(stored.data.length, 1, "authorized score was persisted");
+    const directScores = await owner.db.from("lead_scores").select("id").eq("lead_id", leadId);
+    assert.ok(directScores.error, "direct score reads are not granted");
+    const removed = await owner.db.from("meetings").delete().eq("id", meeting.data.id).select("id");
+    assert.ifError(removed.error);
+    assert.equal(removed.data.length, 1, "owner can delete the meeting");
   });
 
   await check("only the owner may change workspace settings (admin, sales manager, member, viewer cannot)", async () => {
@@ -270,6 +344,25 @@ try {
     const inB = await admin.from("leads").select("id").eq("workspace_id", WB).eq("name", "Switched Write");
     assert.equal(inA.data.length, 0);
     assert.equal(inB.data.length, 1);
+  });
+
+  await check("offboarding removes workspace access from an already signed-in member", async () => {
+    const before = await member.db.from("leads").select("id").eq("workspace_id", W1);
+    assert.ifError(before.error);
+    assert.ok(before.data.length > 0, "member must have a meaningful workspace fixture");
+    const removed = await call(owner, "POST", "/api/workspaces/remove-member", {
+      workspace_id: W1, user_id: member.id,
+    }, W1);
+    assert.equal(removed.status, 200);
+    const after = await member.db.from("leads").select("id").eq("workspace_id", W1);
+    assert.ifError(after.error);
+    assert.equal(after.data.length, 0, "removed member must lose direct workspace access");
+    const api = await call(member, "GET", "/api/leads", undefined, W1);
+    assert.equal(api.status, 403, "removed member must lose API workspace access");
+    const audit = await admin.from("audit_logs").select("id")
+      .eq("workspace_id", W1).eq("event_type", "member.removed").contains("payload", { target_user_id: member.id });
+    assert.ifError(audit.error);
+    assert.equal(audit.data.length, 1, "offboarding must create an audit event");
   });
 } finally {
   for (const id of workspaceIds) await admin.from("workspaces").delete().eq("id", id);
