@@ -11,8 +11,10 @@ import {
 import { supabase } from "@/lib/supabase/client";
 import { LogoMark } from "@/components/Logo";
 import { createSessionIdleMonitor } from "@/lib/sessionIdleMonitor";
+import { createSessionActivityReporter } from "@/lib/sessionActivityReporter";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const SESSION_ACTIVITY_REPORT_INTERVAL_MS = 60 * 1000;
 
 export default function AuthGuard({
   children,
@@ -75,6 +77,23 @@ export default function AuthGuard({
           }
         };
 
+        const reporter = createSessionActivityReporter({
+          now: Date.now,
+          intervalMs: SESSION_ACTIVITY_REPORT_INTERVAL_MS,
+          send: async () => {
+            const { data, error } = await supabase.rpc("touch_active_auth_session");
+            if (error?.code === "PT403") return "expired";
+            if (error) return "unavailable";
+            return data === true ? "active" : "expired";
+          },
+        });
+        const initialActivity = await reporter.report();
+        if (!mounted) return;
+        if (initialActivity === "expired") {
+          await signOutAfterInactivity();
+          return;
+        }
+
         const idle = createSessionIdleMonitor({
           timeoutMs: SESSION_IDLE_TIMEOUT_MS,
           now: Date.now,
@@ -87,9 +106,16 @@ export default function AuthGuard({
         const onVisible = () => {
           if (document.visibilityState === "visible") idle.check();
         };
-        window.addEventListener("pointerdown", idle.activity);
-        window.addEventListener("keydown", idle.activity);
-        window.addEventListener("touchstart", idle.activity);
+        const onActivity = () => {
+          idle.activity();
+          if (signingOut) return;
+          void reporter.report().then(result => {
+            if (mounted && result === "expired") void signOutAfterInactivity();
+          });
+        };
+        window.addEventListener("pointerdown", onActivity);
+        window.addEventListener("keydown", onActivity);
+        window.addEventListener("touchstart", onActivity);
         window.addEventListener("pageshow", idle.check);
         document.addEventListener("visibilitychange", onVisible);
 
@@ -99,9 +125,9 @@ export default function AuthGuard({
 
         cleanupIdle = () => {
           idle.dispose();
-          window.removeEventListener("pointerdown", idle.activity);
-          window.removeEventListener("keydown", idle.activity);
-          window.removeEventListener("touchstart", idle.activity);
+          window.removeEventListener("pointerdown", onActivity);
+          window.removeEventListener("keydown", onActivity);
+          window.removeEventListener("touchstart", onActivity);
           window.removeEventListener("pageshow", idle.check);
           document.removeEventListener("visibilitychange", onVisible);
         };
