@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase/client";
 import { LogoMark } from "@/components/Logo";
 import { createSessionIdleMonitor } from "@/lib/sessionIdleMonitor";
 import { createSessionActivityReporter } from "@/lib/sessionActivityReporter";
+import { listenForSessionActivity } from "@/lib/sessionActivityEvents";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const SESSION_ACTIVITY_REPORT_INTERVAL_MS = 60 * 1000;
@@ -106,16 +107,18 @@ export default function AuthGuard({
         const onVisible = () => {
           if (document.visibilityState === "visible") idle.check();
         };
+        let lastReportCheckAt = Number.NEGATIVE_INFINITY;
         const onActivity = () => {
           idle.activity();
           if (signingOut) return;
+          const time = Date.now();
+          if (time >= lastReportCheckAt && time - lastReportCheckAt < 1000) return;
+          lastReportCheckAt = time;
           void reporter.report().then(result => {
             if (mounted && result === "expired") void signOutAfterInactivity();
           });
         };
-        window.addEventListener("pointerdown", onActivity);
-        window.addEventListener("keydown", onActivity);
-        window.addEventListener("touchstart", onActivity);
+        const stopListening = listenForSessionActivity(window, onActivity);
         window.addEventListener("pageshow", idle.check);
         document.addEventListener("visibilitychange", onVisible);
 
@@ -125,9 +128,7 @@ export default function AuthGuard({
 
         cleanupIdle = () => {
           idle.dispose();
-          window.removeEventListener("pointerdown", onActivity);
-          window.removeEventListener("keydown", onActivity);
-          window.removeEventListener("touchstart", onActivity);
+          stopListening();
           window.removeEventListener("pageshow", idle.check);
           document.removeEventListener("visibilitychange", onVisible);
         };
