@@ -8,6 +8,7 @@ import {
 } from "./google";
 
 export type IntegrationProvider = "google" | "slack";
+type IntegrationStatus = { provider: IntegrationProvider; account_label: string | null; scopes: string[] };
 
 export async function saveIntegration(
   userId: string,
@@ -17,49 +18,37 @@ export async function saveIntegration(
   scopes: string[] = [],
 ) {
   const { error } = await createAdminClient()
-    .from("user_integrations")
-    .upsert({
-      user_id: userId,
-      provider,
-      encrypted_credentials: encryptJson(credentials),
-      account_label: accountLabel,
-      scopes,
-      updated_at: new Date().toISOString(),
+    .rpc("save_user_integration", {
+      p_user: userId, p_provider: provider, p_credentials: encryptJson(credentials),
+      p_label: accountLabel, p_scopes: scopes,
     });
   if (error) throw new Error(error.message);
 }
 
-export async function loadIntegration<T>(userId: string, provider: IntegrationProvider) {
+export async function loadIntegration<T>(userId: string, provider: IntegrationProvider, forRevocation = false) {
   const { data, error } = await createAdminClient()
-    .from("user_integrations")
-    .select("encrypted_credentials, account_label, scopes")
-    .eq("user_id", userId)
-    .eq("provider", provider)
+    .rpc("read_user_integration", { p_user: userId, p_provider: provider, p_for_revocation: forRevocation })
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
+  const row = data as Omit<IntegrationStatus, "provider"> & { encrypted_credentials: string };
   return {
-    credentials: decryptJson<T>(data.encrypted_credentials),
-    accountLabel: data.account_label as string | null,
-    scopes: (data.scopes ?? []) as string[],
+    credentials: decryptJson<T>(row.encrypted_credentials),
+    accountLabel: row.account_label,
+    scopes: row.scopes ?? [],
   };
 }
 
 export async function loadIntegrationStatus(userId: string) {
   const { data, error } = await createAdminClient()
-    .from("user_integrations")
-    .select("provider, account_label, scopes")
-    .eq("user_id", userId);
+    .rpc("list_user_integrations", { p_user: userId });
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []) as IntegrationStatus[];
 }
 
 export async function deleteIntegration(userId: string, provider: IntegrationProvider) {
   const { error } = await createAdminClient()
-    .from("user_integrations")
-    .delete()
-    .eq("user_id", userId)
-    .eq("provider", provider);
+    .rpc("delete_user_integration", { p_user: userId, p_provider: provider });
   if (error) throw new Error(error.message);
 }
 

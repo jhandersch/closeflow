@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { AccountAccessStatus } from "@/lib/accountAccess";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
@@ -31,9 +32,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Platform admin access must be managed separately." }, { status: 403 });
   }
   if (!body.suspended) {
-    const status = await admin.from("account_access_suspensions").select("resumed_at").eq("user_id", body.user_id).maybeSingle();
+    const status = await admin.rpc("get_account_access_status", { p_users: [body.user_id] }).maybeSingle();
     if (status.error) return NextResponse.json({ error: "Could not verify account access." }, { status: 503 });
-    if (!status.data || status.data.resumed_at) {
+    if (!status.data || (status.data as AccountAccessStatus).resumed_at) {
       return NextResponse.json({ suspended: false, changed: false, integration_cleanup: "complete", auth_suspension: "complete" });
     }
     try {
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
   const cleanup = body.suspended ? await cleanSuspendedIntegrations({
     list: () => loadIntegrationStatus(body.user_id as string),
     revokeGoogle: async () => {
-      const integration = await loadIntegration<GoogleCredentials>(body.user_id as string, "google");
+      const integration = await loadIntegration<GoogleCredentials>(body.user_id as string, "google", true);
       if (!integration) return;
       await revokeGoogleToken(integration.credentials.refreshToken);
     },

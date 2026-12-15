@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { AccountAccessStatus } from "@/lib/accountAccess";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
@@ -52,16 +53,17 @@ export async function GET(request: Request) {
 
         const ids = (data.users || []).map((user) => user.id);
         const suspensions = ids.length
-            ? await admin.from("account_access_suspensions").select("user_id, resumed_at, auth_ban_state").in("user_id", ids)
+            ? await admin.rpc("get_account_access_status", { p_users: ids })
             : { data: [], error: null };
         if (suspensions.error) return NextResponse.json({ error: "Could not load access status." }, { status: 503 });
-        const suspendedIds = new Set((suspensions.data || []).filter((row) => !row.resumed_at).map((row) => row.user_id));
-        const authPendingIds = new Set((suspensions.data || []).filter(row => !row.resumed_at && !["managed", "external"].includes(row.auth_ban_state)).map(row => row.user_id));
+        const statuses = (suspensions.data || []) as AccountAccessStatus[];
+        const suspendedIds = new Set(statuses.filter(row => !row.resumed_at).map(row => row.user_id));
+        const authPendingIds = new Set(statuses.filter(row => !row.resumed_at && !["managed", "external"].includes(row.auth_ban_state)).map(row => row.user_id));
         const integrations = suspendedIds.size
-            ? await admin.from("user_integrations").select("user_id").in("user_id", [...suspendedIds])
+            ? await admin.rpc("list_integration_users", { p_users: [...suspendedIds] })
             : { data: [], error: null };
         if (integrations.error) return NextResponse.json({ error: "Could not load cleanup status." }, { status: 503 });
-        const pendingIds = new Set((integrations.data || []).map((row) => row.user_id));
+        const pendingIds = new Set(((integrations.data || []) as { user_id: string }[]).map(row => row.user_id));
         const users = (data.users || []).map((user) => ({
             id: user.id,
             email: user.email || null,

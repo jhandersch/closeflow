@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AccountAccessStatus } from "./accountAccess";
 
 type State = "pending" | "applying" | "managed" | "external" | "clearing" | "cleared";
 type Reason = "offboarding" | "security" | "correction";
@@ -6,10 +7,10 @@ const activeBan = (until?: string | null) => Boolean(until && Date.parse(until) 
 const sameBan = (a?: string | null, b?: string | null) => Boolean(a && b && Date.parse(a) === Date.parse(b));
 
 async function readState(admin: SupabaseClient, target: string) {
-  const { data, error } = await admin.from("account_access_suspensions")
-    .select("auth_ban_state, auth_banned_until").eq("user_id", target).is("resumed_at", null).single();
-  if (error || !data?.auth_ban_state) throw new Error("Auth suspension state unavailable.");
-  return { state: data.auth_ban_state as State, until: data.auth_banned_until as string | null };
+  const { data, error } = await admin.rpc("get_account_access_status", { p_users: [target] }).maybeSingle();
+  const status = data as AccountAccessStatus | null;
+  if (error || !status?.auth_ban_state || status.resumed_at) throw new Error("Auth suspension state unavailable.");
+  return { state: status.auth_ban_state as State, until: status.auth_banned_until };
 }
 
 async function transition(admin: SupabaseClient, target: string, actor: string, reason: Reason,

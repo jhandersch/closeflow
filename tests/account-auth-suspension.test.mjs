@@ -6,16 +6,17 @@ const future = "2099-01-01T00:00:00.000Z";
 const other = "2098-01-01T00:00:00.000Z";
 function fixture(initialBan = null) {
   const f = { state: "pending", until: null, ban: initialBan, writes: [], failUpdate: false };
-  const query = { eq: () => query, is: () => query, single: async () => ({
-    data: { auth_ban_state: f.state, auth_banned_until: f.until }, error: null,
-  }) };
   f.admin = {
-    from: () => ({ select: () => query }),
-    rpc: async (_name, args) => {
+    rpc: (name, args) => {
+      if (name === "get_account_access_status") return { maybeSingle: async () => ({
+        data: { auth_ban_state: f.state, auth_banned_until: f.until, resumed_at: null }, error: null,
+      }) };
+      return (async () => {
       if (f.state !== args.p_expected) return { data: false, error: null };
       f.state = args.p_state;
       f.until = args.p_until;
       return { data: true, error: null };
+      })();
     },
     auth: { admin: {
       getUserById: async () => ({ data: { user: { banned_until: f.ban } }, error: null }),

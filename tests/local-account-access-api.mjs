@@ -107,8 +107,12 @@ try {
   assert.ifError(activeRpc.error);
   assert.equal(activeRpc.data, true);
   // An unsupported synthetic provider stays pending without calling an external service.
-  const integration = await admin.from("user_integrations").insert({ user_id: target.id, provider: "slack", encrypted_credentials: "synthetic", scopes: [] });
+  const integration = await admin.rpc("save_user_integration", { p_user: target.id, p_provider: "slack", p_credentials: "synthetic", p_label: null, p_scopes: [] });
   assert.ifError(integration.error);
+  assert.ok((await admin.from("user_integrations").select("user_id")).error, "direct service table access is denied");
+  const status = await admin.rpc("list_user_integrations", { p_user: target.id });
+  assert.ifError(status.error);
+  assert.deepEqual(Object.keys(status.data[0]).sort(), ["account_label", "provider", "scopes"]);
   const suspended = await call("/api/admin/account-access", aal2, suspend);
   assert.equal(suspended.status, 200);
   const suspensionResult = await suspended.json();
@@ -117,8 +121,10 @@ try {
   const suspendedLogin = createClient(url, publicKey, options);
   assert.ok((await suspendedLogin.auth.signInWithPassword({ email: target.email, password: target.password })).error,
     "Auth must reject a new login during suspension");
-  const blockedWrite = await admin.from("user_integrations").update({ account_label: "blocked" }).eq("user_id", target.id);
+  const blockedWrite = await admin.rpc("save_user_integration", { p_user: target.id, p_provider: "slack", p_credentials: "synthetic", p_label: "blocked", p_scopes: [] });
   assert.ok(blockedWrite.error, "suspended integration writes must be rejected");
+  assert.ok((await admin.rpc("read_user_integration", { p_user: target.id, p_provider: "slack", p_for_revocation: false })).error);
+  assert.ifError((await admin.rpc("read_user_integration", { p_user: target.id, p_provider: "slack", p_for_revocation: true })).error);
   assert.equal((await call("/api/admin/account-access", aal2, { user_id: target.id, suspended: false, reason: "correction" })).status, 409);
   assert.equal((await call("/api/leads", target.token)).status, 401);
   const hidden = await target.client.from("leads").select("id").eq("id", lead.data.id);
@@ -138,10 +144,14 @@ try {
   assert.ifError(login.error);
   assert.equal((await call("/api/leads", login.data.session.access_token)).status, 200);
   assert.ifError((await fresh.storage.from("closeflow-files").download(filePath)).error);
-  const events = await admin.from("platform_access_events").select("action, provider, actor_user_id").eq("target_user_id", target.id);
-  assert.ifError(events.error);
-  assert.deepEqual(events.data.filter(row => row.action !== "auth_ban_state_changed").map(row => row.action).sort(), ["integration_revoked", "resumed", "suspended"]);
-  assert.equal(events.data.filter(row => row.action === "auth_ban_state_changed").length, 4);
+  const auditDb = new pg.Client({ host: "127.0.0.1", port: 54322, user: "postgres", password: "postgres", database: "postgres" });
+  await auditDb.connect();
+  let events;
+  try {
+    events = (await auditDb.query("select action, provider, actor_user_id from public.platform_access_events where target_user_id=$1", [target.id])).rows;
+  } finally { await auditDb.end(); }
+  assert.deepEqual(events.filter(row => row.action !== "auth_ban_state_changed").map(row => row.action).sort(), ["integration_revoked", "resumed", "suspended"]);
+  assert.equal(events.filter(row => row.action === "auth_ban_state_changed").length, 4);
   // An independently imposed Auth ban must survive a CloseFlow suspension and restore attempt.
   const external = await createUser(`closeflow-external-ban-${randomUUID()}@example.invalid`);
   assert.ifError((await admin.auth.admin.updateUserById(external.id, { ban_duration: "1h" })).error);
@@ -166,8 +176,8 @@ try {
   assert.equal(seed.data.user_id, newcomer.id);
   assert.equal(Number(seed.data.value), 125);
   assert.equal((await call("/api/onboarding", newcomer.token, onboardingBody)).status, 200);
-  assert.ok(events.data.every(row => row.actor_user_id === actor.id));
-  assert.equal(events.data.find(row => row.action === "integration_revoked")?.provider, "slack");
+  assert.ok(events.every(row => row.actor_user_id === actor.id));
+  assert.equal(events.find(row => row.action === "integration_revoked")?.provider, "slack");
   console.log("PASS local admin MFA, suspension, existing session, restoration, fresh login and audit");
 } finally {
   server.kill();

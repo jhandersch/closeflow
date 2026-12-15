@@ -83,7 +83,7 @@ Die lokale Umsetzung setzt zusätzlich eine Supabase-Auth-Sperre für 876000 Stu
 
 Die Migration `20261215152142_enforce_account_access_suspension.sql` wurde lokal angewandt. Die bestehenden öffentlichen RLS-Tabellen erhalten eine zusätzliche Sitzungsprüfung. Bei neuen Tabellen und Storage-Buckets muss diese Regel bei der Migration erneut berücksichtigt werden. Der Server verlangt die Datenbankmigration vor dem Anwendungscode.
 
-Die lokalen Tests prüfen die Rollengrenzen, neun definierte Funktionsrechte, die privaten Zugriffstabellen und den privaten Bucket. Der HTTP-Test prüft MFA, abgewiesene unberechtigte Aktionen, Sperre einer bestehenden Sitzung, Datei- und Datenzugriff, Wiederfreigabe, neue Anmeldung und Audit. Die Testkonten und die Testdatei werden bereinigt. Die lokale Mandantenprüfung mit synthetischen Fremddaten bestand für 36/36 Tabellen mit vorbereiteten Testzeilen.
+Die lokalen Tests prüfen die Rollengrenzen, definierte Funktionsrechte, die privaten Zugriffstabellen und den privaten Bucket. Der HTTP-Test prüft MFA, abgewiesene unberechtigte Aktionen, Sperre einer bestehenden Sitzung, Datei- und Datenzugriff, Wiederfreigabe, neue Anmeldung und Audit. Die Testkonten und die Testdatei werden bereinigt. Die lokale Mandantenprüfung mit synthetischen Fremddaten bestand für 36/36 Tabellen mit vorbereiteten Testzeilen.
 
 Die Migration `20261215162754_enforce_account_access_for_data_api.sql` ergänzt die PostgREST-Vorabprüfung für angemeldete Konten. Sie setzt die projektweite Einstellung `pgrst.db_pre_request` und bricht bei einem bereits abweichenden Datenbank-Hook ab. Storage wird durch eigene Richtlinien geprüft. Realtime und andere Dienste benötigen gegebenenfalls eigene Kontrollen. Die Migration `20261215163159_protect_suspended_account_integrations.sql` schützt das Speichern von Integrationen und verhindert die Wiederfreigabe bei verbliebenen Verbindungen. Bestätigte Trennungen erhalten einen Audit-Eintrag. Der lokale HTTP-Test simuliert eine offene Integration und deren Bestätigung. Echte Google-Tokens wurden nicht verwendet.
 
@@ -98,6 +98,14 @@ Bei einem unterbrochenen Auth-Aufruf bleibt der Zustand `applying` oder `clearin
 Nach einem unklaren `applying` kann der Betreiber die Sperre als `external` erfassen. Ist beim Anbieter keine Sperre aktiv, kann er anschließend über `pending` erneut sperren lassen. Bei `clearing` wird nur bei bestätigter Aufhebung `cleared` erfasst. Eine weiterhin aktive oder nicht zuordenbare Sperre bleibt zur gesonderten Klärung `external`. Die Zustandsänderung verlangt die bisherige Zustandskennung und wird mit dem handelnden Konto protokolliert.
 
 Für die Produktionsabnahme gehören die Migrationen `20261215152142`, `20261215162754`, `20261215163159`, `20261215165820` und `20261215170153` in diese Reihenfolge. Vorher sind der bisherige Data-API-Hook, eine wiederherstellbare Sicherung und der Rückfallweg zu prüfen. Bei einem Anwendungs-Rollback müssen Sperrprüfungen und bestehende Auth-Sperren erhalten bleiben. Eine Rückkehr zu einer Version ohne diese Prüfungen erfordert eine Wartungssperre bis zur Wiederherstellung des Schutzes.
+
+## Begrenzung direkter Serverrechte vom 15.12.2026
+
+Die lokal angewandten Migrationen `20261215172002` und `20261215172143` entziehen der Service Role direkte Tabellenrechte auf `user_integrations`, `account_access_suspensions` und `platform_access_events`. Der Anwendungscode verwendet dafür sechs geschützte Funktionen. Der lokale Test bestätigt die Tabellen- und Funktionsrechte. Der HTTP-Test bestätigt Sperre, Integrationsbereinigung, Wiederfreigabe und Audit mit synthetischen Konten. Der Produktionsbuild ist bestanden.
+
+Die Migrationen benötigen den zugehörigen Anwendungscode. Vor einem Produktionsrollout die bisherigen Migrationen und Sicherung prüfen, ein Wartungsfenster einplanen und die beiden Migrationen nach den vorherigen anwenden. Anschließend den passenden Code ausrollen und die freigegebenen Funktionstests wiederholen. Für einen Rollback auf älteren Code wären die früheren Tabellenrechte gezielt wiederherzustellen. Die bisherigen Sperrkontrollen müssen dabei erhalten bleiben. Production wurde für diese Änderungen noch nicht abgenommen.
+
+Die Service Role hat weiterhin weitreichende Rechte auf andere Objekte und Zugriff auf die Auth-Verwaltung. Die Begrenzung dieser drei Tabellen allein schließt Punkt 1.12 deshalb nicht ab. Die übrigen privilegierten Aufrufe und ihre benötigten Rechte müssen einzeln geprüft werden.
 
 ## Quellen
 

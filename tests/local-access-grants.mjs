@@ -15,6 +15,12 @@ const functions = [
   ["public.set_account_access_suspension(uuid,uuid,boolean,text)", false],
   ["public.finish_account_integration_revocation(uuid,uuid,text,text)", false],
   ["public.record_account_auth_ban_state(uuid,uuid,text,text,timestamptz,text)", false],
+  ["public.save_user_integration(uuid,text,text,text,text[])", false],
+  ["public.read_user_integration(uuid,text,boolean)", false],
+  ["public.list_user_integrations(uuid)", false],
+  ["public.list_integration_users(uuid[])", false],
+  ["public.delete_user_integration(uuid,text)", false],
+  ["public.get_account_access_status(uuid[])", false],
 ];
 await db.connect();
 try {
@@ -30,11 +36,17 @@ try {
     has_function_privilege('authenticated','public.enforce_account_access()','execute') as authenticated,
     has_function_privilege('service_role','public.enforce_account_access()','execute') as service`)).rows[0];
   assert.deepEqual(gate, { anon: true, authenticated: true, service: true });
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const privilege of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
+      const row = (await db.query("select has_table_privilege($1,'public.user_integrations',$2) as allowed", [role, privilege])).rows[0];
+      assert.equal(row.allowed, false, `user_integrations ${role} ${privilege}`);
+    }
+  }
   for (const table of ["public.account_access_suspensions", "public.platform_access_events"]) {
     for (const role of ["anon", "authenticated", "service_role"]) {
       for (const privilege of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
         const row = (await db.query("select has_table_privilege($1,$2,$3) as allowed", [role,table,privilege])).rows[0];
-        assert.equal(row.allowed, role === "service_role" && privilege === "SELECT", `${table} ${role} ${privilege}`);
+        assert.equal(row.allowed, false, `${table} ${role} ${privilege}`);
       }
     }
   }
