@@ -2,6 +2,8 @@
 
 Stand 2026-12-15. Die Nummern entsprechen den Kategorien und Positionen der [Sicherheitsliste](security-checklist-182.md). Ein Haken bezeichnet die jeweils genannte Kontrolle im dokumentierten Umfang. Offene Betriebsnachweise bleiben sichtbar. Die Liste ist keine Zertifizierung und kein vollständiger Produktionsfreigabenachweis.
 
+Die ursprüngliche Zählung von 37 Haken vermischte Testnachweise mit Anbieterzusagen und dokumentierten Plänen. Nach erneuter Einordnung sind 12 Kontrollen im jeweiligen dokumentierten Umfang getestet. Die übrigen 25 wurden auf teilweise geprüft zurückgesetzt. Die 12 Nachweise umfassen auch lokale und frühere Tests und bestätigen keine vollständige Live-Abnahme aller Pfade.
+
 ## 3 und 4 Anwendung und API
 
 | Kontrolle | Nachweis und Grenze |
@@ -14,7 +16,7 @@ Stand 2026-12-15. Die Nummern entsprechen den Kategorien und Positionen der [Sic
 
 ## 5 Infrastruktur und Hosting
 
-5.9 ist für die verifizierte Webdomain dokumentiert. Vercel bestätigt die Domain-Zuordnung und übernimmt die Ausstellung und Erneuerung der Zertifikate. Die öffentliche HTTPS-Antwort wurde erfolgreich gelesen. [Vercel zu SSL-Zertifikaten](https://vercel.com/docs/domains/working-with-ssl) und [Vercel zur Erneuerung](https://vercel.com/docs/domains/working-with-domains).
+5.9 ist für die verifizierte Webdomain teilweise belegt. Vercel bestätigt die Domain-Zuordnung und übernimmt die Ausstellung und Erneuerung der Zertifikate. Die öffentliche HTTPS-Antwort wurde erfolgreich gelesen. Eine tatsächliche Erneuerung wurde noch nicht beobachtet. [Vercel zu SSL-Zertifikaten](https://vercel.com/docs/domains/working-with-ssl) und [Vercel zur Erneuerung](https://vercel.com/docs/domains/working-with-domains).
 
 5.1 ist teilweise belegt. Lokale Entwicklung und ein Vercel-Projekt mit separaten Vorschauen sind vorhanden. Eine eigenständige Staging-Umgebung ist nicht abgenommen. Bei 5.15 schließt `.gitignore` lokale Umgebungsdateien aus und die Git-Dateiliste enthält keine solchen Dateien oder Dockerfiles. Die vollständige Prüfung aller Artefakte und Secret-Werte bleibt offen.
 

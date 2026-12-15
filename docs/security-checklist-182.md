@@ -16,13 +16,13 @@ Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder 
 
 CloseFlow Security-Tracker
 
-37/182 erledigt
+12/182 mit dokumentiertem Testnachweis im jeweiligen Prüfumfang
 
-Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
+`[x]` kennzeichnet Kontrollen mit bestandenem Test im dokumentierten Umfang. Historische und lokale Tests sind in den Nachweisen gekennzeichnet. `[~]` kennzeichnet teilweise umgesetzte oder dokumentierte Kontrollen mit offenen Prüfungen. `[ ]` kennzeichnet offene Kontrollen. Die Haken bescheinigen keine vollständige Live-Abnahme der gesamten Anwendung.
 
 1. Identität und Zugriffsschutz
 
-6/16
+5/16
 
 [x] Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten — Production-Abdeckung 1/1 mit verifiziertem TOTP-Faktor. Der Kontoinhaber bestätigte die Live-Probe im selben Anmeldevorgang: beide geschützten API-Aufrufe werden nach Passwortanmeldung vor MFA abgewiesen und funktionieren nach MFA. Lokale AAL1/AAL2-Integrationstests für Audit- und Billing-Lesepfade bestanden 10/10, einschließlich Supabase-SSR-Cookies; Regression-Contracts bestanden 13/13. Der MFA-Gate-Fix ist auf Production `READY` ausgerollt. Die manuellen HTTP-Statuscodes wurden nicht erfasst; Details und Evidenzgrenze siehe [Fortschritt](security-audit-progress.md).
 [x] Passkeys/FIDO2 für privilegierte Konten — **abgeschlossen und lokal sowie live getestet**. Passkey ist der erste Faktor, TOTP der zweite. Auf Production wurde ein Passkey registriert und Passkey-Login bis zur TOTP-Abfrage durchgeführt; die Billing-Leseroute wurde vor TOTP abgewiesen und nach TOTP autorisiert. Der genaue HTTP-Status wurde im Browser nicht erfasst; lokale E2E-Tests bestanden 4/4 einschließlich AAL1-403 und AAL2-Zugriff. Passwort-plus-TOTP-Fallback wurde live geprüft. Hosted Supabase Passkeys bleiben Beta; Recovery bei Verlust beider Faktoren wurde nicht live erprobt. Details und Betriebsrisiko siehe [Fortschritt, Punkt 1.2](security-audit-progress.md).
@@ -35,7 +35,7 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 [~] E-Mail-Verifizierung — Production meldet `mailer_autoconfirm=false`; ein bestätigtes Auth-Konto inventarisiert. Lokale Bestätigungsprobe und Ablehnung unbestätigter Anmeldung bestanden. Zustellung und Bestätigung mit kontrolliertem Production-Postfach stehen aus. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [~] Sicherer Passwort-Reset mit kurzlebigen Einmal-Tokens — CAPTCHA, Supabase Recovery, PKCE-Callback und globale Abmeldung sind implementiert. Lokale Einmaligkeit, Passwortwechsel und Ablaufprüfung bestanden. Production-OTP-Frist und Zustellung bleiben zu bestätigen. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [x] RBAC (Role-Based Access Control) — Owner/Admin/Manager/Rep/Member/Viewer-Rollen werden serverseitig geprüft. Production-DB verlangt für Owner/Admin eine aktive AAL2-Sitzung; lokale Rollen-, RLS- und API-Matrizen bestanden. Details siehe [Zugangszyklus](security-access-lifecycle.md).
-[x] Least-Privilege-Prinzip — RLS- und Leak-Matrix für 20 mandantenfähige Tabellen sowie Legacy-Tabellen-Matrix bestanden. Production-Grants und Policies nach Einschränkung geprüft; interne Tabellen sind für Clientrollen gesperrt. Details siehe [Zugangszyklus](security-access-lifecycle.md).
+[~] Least-Privilege-Prinzip — Die vorhandenen Tests decken ausgewählte Rechtepfade ab. Die vollständige Rechteprüfung bleibt offen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Getrennte Rollen für Nutzer, Support und Administratoren — Workspace-Nutzer- und Admin-Rollen sind getrennt; es gibt aktuell keine dedizierte Support-Rolle oder Support-Konto-Abgrenzung. Supportzugriff bleibt bis zu einer expliziten Daten-/Befugnisdefinition deaktiviert. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [~] Keine gemeinsam genutzten Admin-Konten — Production-Read-only-Abfrage ergab ein Auth-Konto und eine Owner-Mitgliedschaft; gemeinsame Nutzung persönlicher Zugangsdaten lässt sich technisch nicht ausschließen. Einzelkonten und Verbot geteilter Zugangsdaten sind in der Zugangsrichtlinie festgehalten. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [~] Regelmäßige Überprüfung von Berechtigungen — erste aggregierte Production-Inventur am 2026-12-15: 1 Auth-Konto, 1 bestätigte E-Mail, 1 Owner-Profil/-Mitgliedschaft, 0 offene Einladungen. Die Vercel-Allowlist `CLOSEFLOW_ADMIN_EMAILS` ist vorhanden, ihr Inhalt wurde nicht offengelegt oder abgeglichen. Quartalsweiser Ablauf und nächster Termin 2027-03-15 dokumentiert; vollständige Admin-Rezertifizierung bleibt offen. Details siehe [Zugangszyklus](security-access-lifecycle.md).
@@ -43,9 +43,9 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 2. Datenbanksicherheit
 
-4/16
+3/16
 
-[x] Verschlüsselung ruhender Daten (Encryption at Rest) — Supabase bestätigt AES-256 für gehostete Datenträger und HSM-geschützte Schlüssel. Lokale Exporte benötigen separat verschlüsselte Medien. [Nachweise](security-database-controls.md)
+[~] Verschlüsselung ruhender Daten (Encryption at Rest) — Anbieterzusage vorhanden. Die Verschlüsselung des verwalteten Datenträgers wurde nicht eigenständig getestet. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] TLS für sämtliche Datenbankverbindungen — Remote-Skripte prüfen CA und Hostname. Lokaler TLS-Test bestanden. SSL-Erzwingung auf dem Production-Server noch bestätigen. [Nachweise](security-database-controls.md)
 [x] Strikte Datenbank-Berechtigungen — Production-Grants und RLS eingeschränkt, lokale Rollen- und Legacy-Matrix bestanden. [Nachweise](security-database-controls.md)
 [~] Separate Datenbankkonten für Anwendungen und Administration — Anbieterrollen getrennt, eingeschränkte Konten für alle Direktzugriffe noch offen. [Nachweise](security-database-controls.md)
@@ -64,7 +64,7 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 3. Anwendungssicherheit
 
-4/19
+1/19
 
 [~] OWASP ASVS 5.0.0 als technische Prüfbasis — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Schutz vor Cross-Site-Scripting (XSS)
@@ -73,22 +73,22 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 [ ] Schutz vor Injection-Angriffen
 [ ] Sichere Datei-Uploads und Dateityp-Prüfungen
 [ ] Ausgabe-Encoding an allen relevanten Stellen
-[x] Content Security Policy (CSP) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Content Security Policy (CSP) — CSP-Nonce lokal am Produktionsbuild geprüft. Die vollständige laufende Production-Anwendung wurde noch nicht geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [x] HTTP Strict Transport Security (HSTS) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Sichere CORS-Konfiguration
-[x] Security-Header konsequent setzen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Security-Header konsequent setzen — Header lokal und an der öffentlichen Wartungsseite geprüft. Die vollständige Production-Pfadabdeckung bleibt offen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Sichere Fehlerbehandlung ohne Stacktraces für Nutzer — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Keine sensiblen Informationen in URLs
 [~] Schutz vor IDOR und unberechtigtem Objektzugriff — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Server-seitige Autorisierung bei jeder kritischen Aktion — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Sichere Weiterleitungen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Schutz vor Clickjacking — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Schutz vor Clickjacking — Clickjacking-Header lokal und an der Wartungsseite geprüft. Die vollständige Production-Abdeckung bleibt offen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Sichere Verwendung von Cookies (HttpOnly, Secure, SameSite)
 [ ] Keine Geheimnisse im Frontend oder Client-Bundle
 
 4. API-Sicherheit
 
-1/16
+0/16
 
 [~] Authentifizierung für sämtliche geschützten Endpunkte — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Autorisierung pro Endpunkt und Objekt — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
@@ -101,7 +101,7 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 [ ] Keine dauerhaften Secrets in URLs
 [ ] Replay-Schutz bei kritischen Aktionen
 [ ] Idempotenz für sensible Schreiboperationen
-[x] Signaturprüfung bei Webhooks — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Signaturprüfung bei Webhooks — Die Stripe-SDK-Prüfung bestand lokal mit synthetischen Signaturen. Der vollständige HTTP-Webhook-Ablauf bleibt zu bestätigen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Webhook-Replay-Schutz — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Webhook-Timeouts und sichere Retry-Logik
 [ ] Deaktivierung nicht benötigter Endpunkte
@@ -109,7 +109,7 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 5. Infrastruktur und Hosting
 
-1/19
+0/19
 
 [~] Produktions-, Staging- und Entwicklungsumgebung trennen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Netzwerksegmentierung
@@ -119,7 +119,7 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 [ ] WAF (Web Application Firewall)
 [ ] Sichere DNS-Konfiguration
 [ ] DNSSEC, soweit unterstützt und sinnvoll
-[x] TLS-Zertifikate automatisiert verwalten — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] TLS-Zertifikate automatisiert verwalten — Vercel bestätigt die Domain-Zuordnung und automatische Verwaltung. Eine tatsächliche Erneuerung wurde nicht beobachtet. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Server-Hardening
 [ ] Unnötige Dienste und Ports deaktivieren
 [ ] Regelmäßige Betriebssystem- und Paketupdates
@@ -133,20 +133,20 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 6. DevSecOps und Software-Lieferkette
 
-5/18
+0/18
 
 [~] Geschützte Git-Repositories — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] MFA für Repository-Administratoren
 [~] Branch Protection Rules — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Code Reviews vor Produktionsdeployments — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Keine direkten ungeprüften Änderungen an Production — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] SAST (Static Application Security Testing) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] SAST (Static Application Security Testing) — Ein früherer CodeQL-Lauf war erfolgreich. Der aktuelle Commit wurde noch nicht in CI geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] DAST (Dynamic Application Security Testing)
-[x] SCA (Software Composition Analysis) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Dependency Vulnerability Scanning — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] SCA (Software Composition Analysis) — Ein früherer CI-Lauf war erfolgreich. Der aktuelle Commit wurde noch nicht in CI geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Dependency Vulnerability Scanning — Ein früherer CI-Lauf war erfolgreich. Der aktuelle Commit wurde noch nicht in CI geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Secret Scanning
-[x] Lizenzprüfung von Abhängigkeiten — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] SBOM (Software Bill of Materials) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Lizenzprüfung von Abhängigkeiten — Ein früherer CI-Lauf war erfolgreich. Der aktuelle Commit wurde noch nicht in CI geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] SBOM (Software Bill of Materials) — Ein früherer CI-Lauf war erfolgreich. Der aktuelle Commit wurde noch nicht in CI geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Signierte Releases und Artefakte
 [ ] Reproduzierbare Build-Prozesse
 [ ] Getrennte CI/CD-Berechtigungen
@@ -175,7 +175,7 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 8. Backup und Wiederherstellung
 
-3/11
+0/11
 
 [ ] Automatisierte tägliche oder häufigere Backups nach RPO
 [~] Verschlüsselte Backups — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
@@ -184,9 +184,9 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 [~] Zugriff auf Backups strikt beschränken — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Point-in-Time-Recovery, wenn unterstützt — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Regelmäßige Wiederherstellungstests — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Dokumentierter Disaster-Recovery-Plan — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Definierte RPO- und RTO-Ziele — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Dokumentierte Wiederanlaufreihenfolge — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Dokumentierter Disaster-Recovery-Plan — Der Plan ist dokumentiert. Ein vollständiger Wiederanlauf wurde noch nicht geübt. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Definierte RPO- und RTO-Ziele — RPO und RTO sind Planwerte. Eine vollständige Wiederherstellung innerhalb dieser Ziele ist unbestätigt. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Dokumentierte Wiederanlaufreihenfolge — Die Reihenfolge ist dokumentiert. Ein vollständiger Wiederanlauf wurde noch nicht geübt. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Geografisch getrennte Sicherungen, wenn erforderlich
 
 9. Datenschutz und DSGVO
@@ -211,13 +211,13 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 10. Organisation und Governance
 
-1/15
+0/15
 
 [ ] Verantwortliche Person für Informationssicherheit benennen
 [~] Asset-Inventar pflegen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Datenklassifizierung einführen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Regelmäßige Risikoanalyse — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Security Policies dokumentieren — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Security Policies dokumentieren — Die Policy ist dokumentiert. Die regelmäßige betriebliche Anwendung ist noch nicht vollständig nachgewiesen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Mitarbeiterschulungen
 [ ] Sicherheitsanforderungen für Dienstleister
 [ ] Vertraulichkeitsvereinbarungen
@@ -231,38 +231,38 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 11. Incident Response
 
-6/11
+0/11
 
-[x] Dokumentierter Incident-Response-Plan — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Dokumentierter Incident-Response-Plan — Der Plan ist dokumentiert. Eine vollständige Incident-Übung steht aus. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Klare Eskalationswege — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Verantwortlichkeiten und Vertretungen festlegen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Prozess zur Einstufung von Sicherheitsvorfällen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Prozess zur Eindämmung betroffener Systeme — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Prozess zur Beweissicherung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Prozess zur Einstufung von Sicherheitsvorfällen — Die Einstufung ist dokumentiert. Eine vollständige Incident-Übung steht aus. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Prozess zur Eindämmung betroffener Systeme — Die Eindämmung ist dokumentiert. Eine vollständige Incident-Übung steht aus. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Prozess zur Beweissicherung — Die Beweissicherung ist dokumentiert. Eine praktische Übung steht aus. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Kommunikationsplan für Betroffene und Kunden — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Prozess für Credential- und Secret-Rotation — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Wiederherstellungs- und Nachanalyseprozess — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Prozess für Credential- und Secret-Rotation — Die Rotation ist dokumentiert. Eine vollständige praktische Übung steht aus. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Wiederherstellungs- und Nachanalyseprozess — Wiederherstellung und Nachbereitung sind dokumentiert. Eine vollständige Übung steht aus. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Regelmäßige Incident-Response-Übungen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Kontaktliste für relevante Dienstleister und Experten — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 
 12. Qualitätssicherung und Penetrationstests
 
-6/12
+3/12
 
 [~] Security-Anforderungen vor jedem Release prüfen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Automatisierte Security-Tests in CI/CD — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Automatisierte Security-Tests in CI/CD — Frühere CI-Läufe waren erfolgreich. Der aktuelle Commit wurde noch nicht in CI geprüft. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [x] Tests für Zugriffskontrollen und Mandantentrennung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
-[x] Tests für Authentifizierung und Session-Verwaltung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Tests für Authentifizierung und Session-Verwaltung — Lokale Auth- und Sitzungstests liegen vor. Mehrere Production-Sitzungsgrenzen bleiben offen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [x] Tests für API-Autorisierung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Tests für Datei-Uploads — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [x] Tests für Backup und Restore — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [ ] Regelmäßige Schwachstellenscans
 [ ] Externe Penetrationstests vor größeren Releases und regelmäßig
 [ ] Behebung kritischer und hoher Schwachstellen vor Go-live
-[x] Nachtests nach Sicherheitskorrekturen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Nachtests nach Sicherheitskorrekturen — Gezielte Nachtests für TLS und Restore bestanden. Die vollständige Zuordnung aller Sicherheitskorrekturen zu Nachtests ist offen. [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 [~] Dokumentierter Security-Abschlussbericht — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 
-20,3 % abgehakt
+6,6 % mit dokumentiertem Testnachweis
 
 Zurücksetzen
 
