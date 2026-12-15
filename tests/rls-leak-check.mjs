@@ -2,6 +2,7 @@
 // authenticated user must see no rows outside their own disposable workspace,
 // in every public table (including tables without workspace_id).
 import pg from "pg";
+import { verifiedPostgresTls } from "./lib/verified-postgres-tls.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
 
@@ -40,7 +41,7 @@ if (useLocal) {
     user: "postgres",
     password: env.SUPABASE_DB_PASSWORD,
     database: "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: verifiedPostgresTls(),
   });
 }
 

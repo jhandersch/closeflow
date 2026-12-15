@@ -4,13 +4,15 @@ Stand: 2026-10-27. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-B
 
 ## Backup erstellen
 
-Voraussetzungen: Docker Desktop läuft, Zielmedium ist verschlüsselt (BitLocker To Go), Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“.
+Voraussetzungen sind ein laufendes Docker Desktop, ein verschlüsseltes Zielmedium (BitLocker To Go), Host und Benutzer aus der Supabase-Verbindung „Session pooler“ sowie das Projekt-CA-Zertifikat aus **Database Settings → SSL Configuration**.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>"
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>" -DbRootCertificate "<PFAD-ZUR-CA.crt>"
 ```
 
 Das Passwort wird verdeckt abgefragt. Das Skript schreibt `backup-<Zeitstempel>` mit `public.sql`, `public-privileges.sql` (Schema mit Rechten, für den Restore), `auth-data.sql`, `storage-metadata.sql`, `migrations-ledger.sql` und `SHA256SUMS.txt`.
+
+Die entfernte Verbindung prüft das Zertifikat und den Hostnamen. Für Backup und beide Restore-Skripte kann der CA-Pfad auch über `CLOSEFLOW_DB_ROOT_CERT` gesetzt werden. Details stehen in [Datenbanksicherheit](security-database-controls.md).
 
 `auth-data.sql` enthält Passwort-Hashes und MFA-Daten. Nie ins Repository legen und nur auf verschlüsselten Medien speichern.
 

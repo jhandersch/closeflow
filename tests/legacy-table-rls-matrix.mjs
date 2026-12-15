@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import pg from "pg";
+import { verifiedPostgresTls } from "./lib/verified-postgres-tls.mjs";
 
 const useLocal = process.env.CLOSEFLOW_LOCAL_DB === "1";
 const allowRemote = process.env.CLOSEFLOW_ALLOW_REMOTE_RLS_TEST === "YES";
@@ -47,7 +48,7 @@ if (useLocal) {
     user: `postgres.${ref}`,
     password: env.SUPABASE_DB_PASSWORD,
     database: "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: verifiedPostgresTls(),
   });
 }
 

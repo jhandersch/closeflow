@@ -9,10 +9,14 @@ param(
     [Parameter(Mandatory)][string]$DbHost,
     [Parameter(Mandatory)][string]$DbUser,
     [string]$DbPort = '5432',
-    [string]$OutDir = 'F:\CloseFlow-Backups'
+    [string]$OutDir = 'F:\CloseFlow-Backups',
+    [string]$DbRootCertificate
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'closeflow-db-tls.ps1')
+$tlsMount = Set-CloseFlowDatabaseTls -DatabaseHost $DbHost -RootCertificate $DbRootCertificate
+$tlsMountArgument = if ($tlsMount) { '--mount "' + $tlsMount + '"' } else { '' }
 if ($OutDir -match '\s') { throw 'OutDir darf keine Leerzeichen enthalten.' }
 if (-not (Test-Path -LiteralPath $OutDir)) { throw "Zielordner nicht gefunden: $OutDir" }
 docker info --format '{{.ServerVersion}}' | Out-Null
@@ -26,11 +30,10 @@ $env:PGHOST = $DbHost
 $env:PGPORT = $DbPort
 $env:PGUSER = $DbUser
 $env:PGDATABASE = 'postgres'
-$env:PGSSLMODE = 'require'
 $secure = Read-Host 'Supabase-Datenbankpasswort' -AsSecureString
 $env:PGPASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
 
-$dockerBase = 'docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE postgres:17'
+$dockerBase = "docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGSSLROOTCERT $tlsMountArgument postgres:17"
 
 # Ausgabe per cmd-Umleitung, weil Docker-Bind-Mounts auf dieses USB-Laufwerk nicht zuverlaessig schreiben und PowerShell-Umleitung UTF-16 erzeugt.
 function Invoke-Dump([string]$Name, [string]$DumpArgs) {

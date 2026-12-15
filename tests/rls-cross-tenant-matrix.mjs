@@ -1,6 +1,7 @@
 // Rolled-back RLS matrix: user A (member of workspace A only) must not read,
 // update, delete or insert into workspace B for every table with workspace_id.
 import pg from "pg";
+import { verifiedPostgresTls } from "./lib/verified-postgres-tls.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
 
@@ -41,7 +42,7 @@ if (useLocal) {
     user: "postgres",
     password: env.SUPABASE_DB_PASSWORD,
     database: "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: verifiedPostgresTls(),
   });
 }
 

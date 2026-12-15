@@ -16,7 +16,7 @@ Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder 
 
 CloseFlow Security-Tracker
 
-6/182 erledigt
+37/182 erledigt
 
 Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
@@ -43,226 +43,226 @@ Markiere die bereits implementierten und nachweislich getesteten Maßnahmen.
 
 2. Datenbanksicherheit
 
-0/16
+4/16
 
-Verschlüsselung ruhender Daten (Encryption at Rest)
-TLS für sämtliche Datenbankverbindungen
-Strikte Datenbank-Berechtigungen
-Separate Datenbankkonten für Anwendungen und Administration
-Keine öffentlich erreichbare Produktionsdatenbank
-Private Netzwerkverbindungen zur Datenbank
-Schutz vor SQL-Injection durch parametrisierte Abfragen
-Input-Validierung auf Server-Seite
-Mandantentrennung bei Multi-Tenant-Systemen
-Row-Level Security, wo sinnvoll
-Verschlüsselung besonders sensibler Felder
-Sichere Verwaltung von Datenbankschlüsseln
-Automatische Datenbank-Backups
-Regelmäßige Restore-Tests
-Protokollierung kritischer Datenbankzugriffe
-Definierte Aufbewahrungs- und Löschfristen
+[x] Verschlüsselung ruhender Daten (Encryption at Rest) — Supabase bestätigt AES-256 für gehostete Datenträger und HSM-geschützte Schlüssel. Lokale Exporte benötigen separat verschlüsselte Medien. [Nachweise](security-database-controls.md)
+[~] TLS für sämtliche Datenbankverbindungen — Remote-Skripte prüfen CA und Hostname. Lokaler TLS-Test bestanden. SSL-Erzwingung auf dem Production-Server noch bestätigen. [Nachweise](security-database-controls.md)
+[x] Strikte Datenbank-Berechtigungen — Production-Grants und RLS eingeschränkt, lokale Rollen- und Legacy-Matrix bestanden. [Nachweise](security-database-controls.md)
+[~] Separate Datenbankkonten für Anwendungen und Administration — Anbieterrollen getrennt, eingeschränkte Konten für alle Direktzugriffe noch offen. [Nachweise](security-database-controls.md)
+[ ] Keine öffentlich erreichbare Produktionsdatenbank — Netzwerkzugriff und benötigte Verbindungen noch zu klären. [Nachweise](security-database-controls.md)
+[ ] Private Netzwerkverbindungen zur Datenbank — In der aktuellen Architektur nicht eingerichtet. [Nachweise](security-database-controls.md)
+[~] Schutz vor SQL-Injection durch parametrisierte Abfragen — Supabase-Abfragen und RPC-Argumente im Einsatz. Vollständige Abnahme individueller SQL-Stellen offen. [Nachweise](security-database-controls.md)
+[~] Input-Validierung auf Server-Seite — Ausgewählte Schreibpfade und Größenlimits geprüft, vollständige Abdeckung offen. [Nachweise](security-database-controls.md)
+[x] Mandantentrennung bei Multi-Tenant-Systemen — Lokale Rollen- und RLS-Matrizen mit 20 Tabellen und 34 Fremdmandanten-Fixtures bestanden. [Nachweise](security-database-controls.md)
+[x] Row-Level Security, wo sinnvoll — Production-Policies und Grants geprüft, lokale RLS- und Legacy-Matrizen bestanden. [Nachweise](security-database-controls.md)
+[~] Verschlüsselung besonders sensibler Felder — Datenträgerverschlüsselung beim Anbieter, Feldklassifizierung und Zusatzmaßnahmen offen. [Nachweise](security-database-controls.md)
+[~] Sichere Verwaltung von Datenbankschlüsseln — Rotation beschrieben, vollständiger Betriebsnachweis offen. [Nachweise](security-database-controls.md)
+[ ] Automatische Datenbank-Backups — Manuelle Sicherungen und Prüfsummen vorhanden. Automatisierung im kostenlosen Betrieb noch offen. [Nachweise](security-database-controls.md)
+[~] Regelmäßige Restore-Tests — Lokale Wiederherstellung am 2026-12-15 mit synthetischen Daten bestanden. Wiederkehrende Prüfung getrennter Sicherungen offen. [Nachweise](security-database-controls.md)
+[~] Protokollierung kritischer Datenbankzugriffe — Kritische Änderungen protokolliert, vollständige Lesepfade offen. [Nachweise](security-database-controls.md)
+[~] Definierte Aufbewahrungs- und Löschfristen — Audit-Logs zwölf Monate, weitere Datenklassen offen. [Nachweise](security-database-controls.md)
 
 3. Anwendungssicherheit
 
-0/19
+4/19
 
-OWASP ASVS 5.0.0 als technische Prüfbasis
-Schutz vor Cross-Site-Scripting (XSS)
-Schutz vor Cross-Site-Request-Forgery (CSRF)
-Schutz vor Server-Side Request Forgery (SSRF)
-Schutz vor Injection-Angriffen
-Sichere Datei-Uploads und Dateityp-Prüfungen
-Ausgabe-Encoding an allen relevanten Stellen
-Content Security Policy (CSP)
-HTTP Strict Transport Security (HSTS)
-Sichere CORS-Konfiguration
-Security-Header konsequent setzen
-Sichere Fehlerbehandlung ohne Stacktraces für Nutzer
-Keine sensiblen Informationen in URLs
-Schutz vor IDOR und unberechtigtem Objektzugriff
-Server-seitige Autorisierung bei jeder kritischen Aktion
-Sichere Weiterleitungen
-Schutz vor Clickjacking
-Sichere Verwendung von Cookies (HttpOnly, Secure, SameSite)
-Keine Geheimnisse im Frontend oder Client-Bundle
+[~] OWASP ASVS 5.0.0 als technische Prüfbasis — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Schutz vor Cross-Site-Scripting (XSS)
+[~] Schutz vor Cross-Site-Request-Forgery (CSRF) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Schutz vor Server-Side Request Forgery (SSRF)
+[ ] Schutz vor Injection-Angriffen
+[ ] Sichere Datei-Uploads und Dateityp-Prüfungen
+[ ] Ausgabe-Encoding an allen relevanten Stellen
+[x] Content Security Policy (CSP) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] HTTP Strict Transport Security (HSTS) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Sichere CORS-Konfiguration
+[x] Security-Header konsequent setzen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Sichere Fehlerbehandlung ohne Stacktraces für Nutzer — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Keine sensiblen Informationen in URLs
+[~] Schutz vor IDOR und unberechtigtem Objektzugriff — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Server-seitige Autorisierung bei jeder kritischen Aktion — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Sichere Weiterleitungen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Schutz vor Clickjacking — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Sichere Verwendung von Cookies (HttpOnly, Secure, SameSite)
+[ ] Keine Geheimnisse im Frontend oder Client-Bundle
 
 4. API-Sicherheit
 
-0/16
+1/16
 
-Authentifizierung für sämtliche geschützten Endpunkte
-Autorisierung pro Endpunkt und Objekt
-API-Rate-Limits
-Request-Größenbegrenzung
-Schema- und Typvalidierung aller Requests
-Strikte CORS-Allowlist
-Versionierung der API
-Ablauf und Rotation von API-Schlüsseln
-Keine dauerhaften Secrets in URLs
-Replay-Schutz bei kritischen Aktionen
-Idempotenz für sensible Schreiboperationen
-Signaturprüfung bei Webhooks
-Webhook-Replay-Schutz
-Webhook-Timeouts und sichere Retry-Logik
-Deaktivierung nicht benötigter Endpunkte
-Keine ausführlichen internen Fehlermeldungen in API-Responses
+[~] Authentifizierung für sämtliche geschützten Endpunkte — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Autorisierung pro Endpunkt und Objekt — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] API-Rate-Limits — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Request-Größenbegrenzung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Schema- und Typvalidierung aller Requests — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Strikte CORS-Allowlist
+[ ] Versionierung der API
+[ ] Ablauf und Rotation von API-Schlüsseln
+[ ] Keine dauerhaften Secrets in URLs
+[ ] Replay-Schutz bei kritischen Aktionen
+[ ] Idempotenz für sensible Schreiboperationen
+[x] Signaturprüfung bei Webhooks — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Webhook-Replay-Schutz — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Webhook-Timeouts und sichere Retry-Logik
+[ ] Deaktivierung nicht benötigter Endpunkte
+[ ] Keine ausführlichen internen Fehlermeldungen in API-Responses
 
 5. Infrastruktur und Hosting
 
-0/19
+1/19
 
-Produktions-, Staging- und Entwicklungsumgebung trennen
-Netzwerksegmentierung
-Firewall-Regeln nach Least Privilege
-Nur notwendige Ports freigeben
-DDoS-Schutz
-WAF (Web Application Firewall)
-Sichere DNS-Konfiguration
-DNSSEC, soweit unterstützt und sinnvoll
-TLS-Zertifikate automatisiert verwalten
-Server-Hardening
-Unnötige Dienste und Ports deaktivieren
-Regelmäßige Betriebssystem- und Paketupdates
-Container-Hardening
-Keine Container mit unnötigen Root-Rechten
-Secrets nicht in Images oder Umgebungsdateien committen
-Cloud-IAM mit minimalen Berechtigungen
-Cloud-Audit-Logs aktivieren
-Geheimnisfreie und reproduzierbare Infrastruktur-Konfiguration
-Infrastructure as Code (IaC) mit Sicherheitsprüfungen
+[~] Produktions-, Staging- und Entwicklungsumgebung trennen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Netzwerksegmentierung
+[ ] Firewall-Regeln nach Least Privilege
+[ ] Nur notwendige Ports freigeben
+[ ] DDoS-Schutz
+[ ] WAF (Web Application Firewall)
+[ ] Sichere DNS-Konfiguration
+[ ] DNSSEC, soweit unterstützt und sinnvoll
+[x] TLS-Zertifikate automatisiert verwalten — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Server-Hardening
+[ ] Unnötige Dienste und Ports deaktivieren
+[ ] Regelmäßige Betriebssystem- und Paketupdates
+[ ] Container-Hardening
+[ ] Keine Container mit unnötigen Root-Rechten
+[~] Secrets nicht in Images oder Umgebungsdateien committen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Cloud-IAM mit minimalen Berechtigungen
+[ ] Cloud-Audit-Logs aktivieren
+[ ] Geheimnisfreie und reproduzierbare Infrastruktur-Konfiguration
+[ ] Infrastructure as Code (IaC) mit Sicherheitsprüfungen
 
 6. DevSecOps und Software-Lieferkette
 
-0/18
+5/18
 
-Geschützte Git-Repositories
-MFA für Repository-Administratoren
-Branch Protection Rules
-Code Reviews vor Produktionsdeployments
-Keine direkten ungeprüften Änderungen an Production
-SAST (Static Application Security Testing)
-DAST (Dynamic Application Security Testing)
-SCA (Software Composition Analysis)
-Dependency Vulnerability Scanning
-Secret Scanning
-Lizenzprüfung von Abhängigkeiten
-SBOM (Software Bill of Materials)
-Signierte Releases und Artefakte
-Reproduzierbare Build-Prozesse
-Getrennte CI/CD-Berechtigungen
-Approval-Gates für Produktionsdeployments
-Rollback-Möglichkeit
-Regelmäßige Überprüfung von Drittanbieterpaketen
+[~] Geschützte Git-Repositories — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] MFA für Repository-Administratoren
+[~] Branch Protection Rules — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Code Reviews vor Produktionsdeployments — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Keine direkten ungeprüften Änderungen an Production — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] SAST (Static Application Security Testing) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] DAST (Dynamic Application Security Testing)
+[x] SCA (Software Composition Analysis) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Dependency Vulnerability Scanning — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Secret Scanning
+[x] Lizenzprüfung von Abhängigkeiten — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] SBOM (Software Bill of Materials) — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Signierte Releases und Artefakte
+[ ] Reproduzierbare Build-Prozesse
+[ ] Getrennte CI/CD-Berechtigungen
+[~] Approval-Gates für Produktionsdeployments — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Rollback-Möglichkeit — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Regelmäßige Überprüfung von Drittanbieterpaketen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 
 7. Monitoring und Erkennung
 
 0/14
 
-Zentralisiertes Logging
-Manipulationsgeschützte Audit-Logs
-Login- und Logout-Ereignisse protokollieren
-Fehlgeschlagene Login-Versuche überwachen
-Änderungen an Rollen und Berechtigungen protokollieren
-Admin-Aktionen protokollieren
-Verdächtige API-Nutzung erkennen
-Anomalieerkennung
-Uptime-Monitoring
-Fehler- und Performance-Monitoring
-Alarmierung bei kritischen Sicherheitsereignissen
-Zeitsynchronisierung über vertrauenswürdige Zeitquellen
-Keine Passwörter, Tokens oder Secrets in Logs
-Definierte Aufbewahrungsfristen für Logs
+[~] Zentralisiertes Logging — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Manipulationsgeschützte Audit-Logs — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Login- und Logout-Ereignisse protokollieren — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Fehlgeschlagene Login-Versuche überwachen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Änderungen an Rollen und Berechtigungen protokollieren — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Admin-Aktionen protokollieren — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Verdächtige API-Nutzung erkennen
+[ ] Anomalieerkennung
+[~] Uptime-Monitoring — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Fehler- und Performance-Monitoring — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Alarmierung bei kritischen Sicherheitsereignissen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Zeitsynchronisierung über vertrauenswürdige Zeitquellen
+[~] Keine Passwörter, Tokens oder Secrets in Logs — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Definierte Aufbewahrungsfristen für Logs — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 
 8. Backup und Wiederherstellung
 
-0/11
+3/11
 
-Automatisierte tägliche oder häufigere Backups nach RPO
-Verschlüsselte Backups
-Backups getrennt von der Produktionsumgebung
-Schutz vor Manipulation und Ransomware
-Zugriff auf Backups strikt beschränken
-Point-in-Time-Recovery, wenn unterstützt
-Regelmäßige Wiederherstellungstests
-Dokumentierter Disaster-Recovery-Plan
-Definierte RPO- und RTO-Ziele
-Dokumentierte Wiederanlaufreihenfolge
-Geografisch getrennte Sicherungen, wenn erforderlich
+[ ] Automatisierte tägliche oder häufigere Backups nach RPO
+[~] Verschlüsselte Backups — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Backups getrennt von der Produktionsumgebung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Schutz vor Manipulation und Ransomware — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Zugriff auf Backups strikt beschränken — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Point-in-Time-Recovery, wenn unterstützt — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Regelmäßige Wiederherstellungstests — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Dokumentierter Disaster-Recovery-Plan — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Definierte RPO- und RTO-Ziele — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Dokumentierte Wiederanlaufreihenfolge — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Geografisch getrennte Sicherungen, wenn erforderlich
 
 9. Datenschutz und DSGVO
 
 0/15
 
-Verzeichnis der Verarbeitungstätigkeiten
-Rechtsgrundlage für jede Verarbeitung
-Datensparsamkeit
-Zweckbindung
-Privacy by Design und Privacy by Default
-Transparente Datenschutzerklärung
-Auftragsverarbeitungsverträge (AVV)
-Prüfung von Unterauftragsverarbeitern
-Prüfung internationaler Datentransfers
-Löschkonzept
-Prozess für Auskunfts- und Betroffenenanfragen
-Datenportabilität, soweit anwendbar
-Datenschutz-Folgenabschätzung, falls erforderlich
-Melde- und Bewertungsprozess für Datenschutzverletzungen
-Trennung von Produktdaten und unnötigen Analysedaten
+[ ] Verzeichnis der Verarbeitungstätigkeiten
+[ ] Rechtsgrundlage für jede Verarbeitung
+[ ] Datensparsamkeit
+[ ] Zweckbindung
+[ ] Privacy by Design und Privacy by Default
+[ ] Transparente Datenschutzerklärung
+[ ] Auftragsverarbeitungsverträge (AVV)
+[ ] Prüfung von Unterauftragsverarbeitern
+[ ] Prüfung internationaler Datentransfers
+[~] Löschkonzept — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Prozess für Auskunfts- und Betroffenenanfragen
+[ ] Datenportabilität, soweit anwendbar
+[ ] Datenschutz-Folgenabschätzung, falls erforderlich
+[~] Melde- und Bewertungsprozess für Datenschutzverletzungen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Trennung von Produktdaten und unnötigen Analysedaten
 
 10. Organisation und Governance
 
-0/15
+1/15
 
-Verantwortliche Person für Informationssicherheit benennen
-Asset-Inventar pflegen
-Datenklassifizierung einführen
-Regelmäßige Risikoanalyse
-Security Policies dokumentieren
-Mitarbeiterschulungen
-Sicherheitsanforderungen für Dienstleister
-Vertraulichkeitsvereinbarungen
-Offboarding-Prozess
-Regelmäßige Berechtigungs-Audits
-Security-Ausnahmen dokumentieren und genehmigen
-Risikoregister pflegen
-Interne Sicherheitsprüfungen
-Externe unabhängige Sicherheitsprüfung
-ISMS nach ISO 27001 aufbauen, falls angestrebt
+[ ] Verantwortliche Person für Informationssicherheit benennen
+[~] Asset-Inventar pflegen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Datenklassifizierung einführen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Regelmäßige Risikoanalyse — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Security Policies dokumentieren — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Mitarbeiterschulungen
+[ ] Sicherheitsanforderungen für Dienstleister
+[ ] Vertraulichkeitsvereinbarungen
+[ ] Offboarding-Prozess
+[ ] Regelmäßige Berechtigungs-Audits
+[ ] Security-Ausnahmen dokumentieren und genehmigen
+[ ] Risikoregister pflegen
+[ ] Interne Sicherheitsprüfungen
+[ ] Externe unabhängige Sicherheitsprüfung
+[ ] ISMS nach ISO 27001 aufbauen, falls angestrebt
 
 11. Incident Response
 
-0/11
+6/11
 
-Dokumentierter Incident-Response-Plan
-Klare Eskalationswege
-Verantwortlichkeiten und Vertretungen festlegen
-Prozess zur Einstufung von Sicherheitsvorfällen
-Prozess zur Eindämmung betroffener Systeme
-Prozess zur Beweissicherung
-Kommunikationsplan für Betroffene und Kunden
-Prozess für Credential- und Secret-Rotation
-Wiederherstellungs- und Nachanalyseprozess
-Regelmäßige Incident-Response-Übungen
-Kontaktliste für relevante Dienstleister und Experten
+[x] Dokumentierter Incident-Response-Plan — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Klare Eskalationswege — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Verantwortlichkeiten und Vertretungen festlegen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Prozess zur Einstufung von Sicherheitsvorfällen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Prozess zur Eindämmung betroffener Systeme — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Prozess zur Beweissicherung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Kommunikationsplan für Betroffene und Kunden — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Prozess für Credential- und Secret-Rotation — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Wiederherstellungs- und Nachanalyseprozess — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Regelmäßige Incident-Response-Übungen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Kontaktliste für relevante Dienstleister und Experten — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 
 12. Qualitätssicherung und Penetrationstests
 
-0/12
+6/12
 
-Security-Anforderungen vor jedem Release prüfen
-Automatisierte Security-Tests in CI/CD
-Tests für Zugriffskontrollen und Mandantentrennung
-Tests für Authentifizierung und Session-Verwaltung
-Tests für API-Autorisierung
-Tests für Datei-Uploads
-Tests für Backup und Restore
-Regelmäßige Schwachstellenscans
-Externe Penetrationstests vor größeren Releases und regelmäßig
-Behebung kritischer und hoher Schwachstellen vor Go-live
-Nachtests nach Sicherheitskorrekturen
-Dokumentierter Security-Abschlussbericht
+[~] Security-Anforderungen vor jedem Release prüfen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Automatisierte Security-Tests in CI/CD — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Tests für Zugriffskontrollen und Mandantentrennung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Tests für Authentifizierung und Session-Verwaltung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Tests für API-Autorisierung — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Tests für Datei-Uploads — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[x] Tests für Backup und Restore — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[ ] Regelmäßige Schwachstellenscans
+[ ] Externe Penetrationstests vor größeren Releases und regelmäßig
+[ ] Behebung kritischer und hoher Schwachstellen vor Go-live
+[x] Nachtests nach Sicherheitskorrekturen — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
+[~] Dokumentierter Security-Abschlussbericht — [Nachweis und Grenzen](security-controls-evidence-20261215.md).
 
-0 % abgehakt
+20,3 % abgehakt
 
 Zurücksetzen
 

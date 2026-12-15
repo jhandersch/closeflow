@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { Client } from "pg";
 import { createClient } from "@supabase/supabase-js";
+import { verifiedPostgresTls } from "./lib/verified-postgres-tls.mjs";
 
 if (process.env.CLOSEFLOW_ALLOW_PRODUCTION_TEST_FIXTURES !== "YES") {
   throw new Error(
@@ -121,7 +122,7 @@ const newPgClient = () =>
     user: decodeURIComponent(poolerUrl.username),
     password: databasePassword,
     database: decodeURIComponent(poolerUrl.pathname.slice(1)) || "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: verifiedPostgresTls(),
     connectionTimeoutMillis: 20000,
     application_name: "closeflow-authorized-seat-race-test",
   });
