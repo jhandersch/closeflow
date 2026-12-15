@@ -112,6 +112,8 @@ try {
     const literal = (dt) =>
       ({ uuid: () => crypto.randomUUID(), text: () => "leak-seed", "character varying": () => "leak-seed", integer: () => 0, bigint: () => 0, numeric: () => 0, "double precision": () => 0, boolean: () => false, "timestamp with time zone": () => new Date(), date: () => new Date(), jsonb: () => "{}", json: () => "{}", ARRAY: () => "{}" })[dt]?.() ?? null;
     const hints = {
+      "platform_access_events.action": "suspended",
+      "platform_access_events.reason": "offboarding",
       "organization_audit_events.event_type": "invite_created",
       "security_events.event_type": "mfa.recovery.started",
       "organization_invites.role": "Sales",

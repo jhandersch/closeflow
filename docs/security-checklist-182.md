@@ -16,13 +16,13 @@ Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder 
 
 CloseFlow Security-Tracker
 
-14/182 mit dokumentiertem Nachweis im jeweiligen Prüfumfang
+15/182 mit dokumentiertem Nachweis im jeweiligen Prüfumfang
 
 `[x]` kennzeichnet Kontrollen mit bestandenem Test im dokumentierten Umfang. Historische und lokale Tests sind in den Nachweisen gekennzeichnet. `[~]` kennzeichnet teilweise umgesetzte oder dokumentierte Kontrollen mit offenen Prüfungen. `[ ]` kennzeichnet offene Kontrollen. Die Haken bescheinigen keine vollständige Live-Abnahme der gesamten Anwendung.
 
 1. Identität und Zugriffsschutz
 
-7/16
+8/16
 
 [x] Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten — Production-Abdeckung 1/1 mit verifiziertem TOTP-Faktor. Der Kontoinhaber bestätigte die Live-Probe im selben Anmeldevorgang: beide geschützten API-Aufrufe werden nach Passwortanmeldung vor MFA abgewiesen und funktionieren nach MFA. Lokale AAL1/AAL2-Integrationstests für Audit- und Billing-Lesepfade bestanden 10/10, einschließlich Supabase-SSR-Cookies; Regression-Contracts bestanden 13/13. Der MFA-Gate-Fix ist auf Production `READY` ausgerollt. Die manuellen HTTP-Statuscodes wurden nicht erfasst; Details und Evidenzgrenze siehe [Fortschritt](security-audit-progress.md).
 [x] Passkeys/FIDO2 für privilegierte Konten — **abgeschlossen und lokal sowie live getestet**. Passkey ist der erste Faktor, TOTP der zweite. Auf Production wurde ein Passkey registriert und Passkey-Login bis zur TOTP-Abfrage durchgeführt; die Billing-Leseroute wurde vor TOTP abgewiesen und nach TOTP autorisiert. Der genaue HTTP-Status wurde im Browser nicht erfasst; lokale E2E-Tests bestanden 4/4 einschließlich AAL1-403 und AAL2-Zugriff. Passwort-plus-TOTP-Fallback wurde live geprüft. Hosted Supabase Passkeys bleiben Beta; Recovery bei Verlust beider Faktoren wurde nicht live erprobt. Details und Betriebsrisiko siehe [Fortschritt, Punkt 1.2](security-audit-progress.md).
@@ -35,11 +35,11 @@ CloseFlow Security-Tracker
 [~] E-Mail-Verifizierung — Production meldet `mailer_autoconfirm=false`; ein bestätigtes Auth-Konto inventarisiert. Lokale Bestätigungsprobe und Ablehnung unbestätigter Anmeldung bestanden. Zustellung und Bestätigung mit kontrolliertem Production-Postfach stehen aus. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [~] Sicherer Passwort-Reset mit kurzlebigen Einmal-Tokens — CAPTCHA, Supabase Recovery, PKCE-Callback und globale Abmeldung sind implementiert. Lokale Einmaligkeit, Passwortwechsel und Ablaufprüfung bestanden. Production-Dashboard zeigt 600 Sekunden E-Mail-OTP-Frist. Zustellung und vollständiger Production-Flow bleiben zu bestätigen. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [x] RBAC (Role-Based Access Control) — Owner/Admin/Manager/Rep/Member/Viewer-Rollen werden serverseitig geprüft. Production-DB verlangt für Owner/Admin eine aktive AAL2-Sitzung; lokale Rollen-, RLS- und API-Matrizen bestanden. Details siehe [Zugangszyklus](security-access-lifecycle.md).
-[~] Least-Privilege-Prinzip — Lokale Rollen-, RLS-, Legacy- und API-Matrizen erneut bestanden. Die Rollenprüfung weist unbekannte Rollen ab und gibt interne Datenbankfehler nicht an Clients weiter. Vollständigkeit über alle Berechtigungen bleibt offen. [Nachweise](security-access-lifecycle.md).
-[~] Getrennte Rollen für Nutzer, Support und Administratoren — Lokaler Rollenresolver trennt bestätigte Plattform-Admin- und Support-Identitäten. Konflikte gewähren keine Rolle. Support erhält keine Workspace-Rechte. Lokale Funktionstests bestanden. Support-Datenzugriff und Production-Rollout bleiben offen. [Nachweise](security-access-lifecycle.md).
+[~] Least-Privilege-Prinzip — Rollenmatrix, acht Funktionsrechte, private Zugriffstabellen und Dateibucket lokal geprüft. RLS- und API-Tests bestanden. Einzelabnahme aller privilegierten Serveraktionen und neuer Objekte bleibt offen. [Berechtigungsmatrix](security-access-matrix.md).
+[x] Getrennte Rollen für Nutzer, Support und Administratoren — Im aktuellen Rollenmodell gibt es keinen Support-Datenzugriff und keine Support-Rolle. Unbekannte Rollen erhalten keine Workspace-Rechte. Plattform-Administration ist getrennt und verlangt MFA. Lokale Rollen- und API-Tests bestanden. Support-Personal darf keine Kundenmitgliedschaften erhalten. [Berechtigungsmatrix](security-access-matrix.md).
 [x] Keine gemeinsam genutzten Admin-Konten — Production-Inventur vom 2026-12-15 bestätigt ein Auth-Konto mit verifiziertem MFA und eine Owner-Mitgliedschaft. Der Betreiber bestätigt die ausschließlich persönliche Nutzung und den alleinigen eigenen Eintrag in der Admin-Liste. [Nachweise](security-access-lifecycle.md).
 [x] Regelmäßige Überprüfung von Berechtigungen — Erste Production-Inventur vom 2026-12-15 und wiederholbare lesende Abfrage dokumentiert. Der Betreiber bestätigt die alleinige eigene Zuordnung in der Plattform-Admin-Liste. Vierteljährliche Wiederholung, nächster Termin 2027-03-15. [Nachweise](security-access-lifecycle.md).
-[~] Sofortige Sperrung ausgeschiedener Benutzer — Lokale API-Tests bestätigen Entzug, Audit und Schutz privilegierter Rollen. Synthetischer Test kombiniert Auth-Sperre mit Entzug in zwei Workspaces. Durchgängige plattformweite Sitzungssperre bleibt offen. [Nachweise](security-access-lifecycle.md).
+[~] Sofortige Sperrung ausgeschiedener Benutzer — Lokale Kontosperre mit MFA, Audit und Wiederfreigabe umgesetzt. HTTP-, RLS- und Storage-Tests bestätigen die Sperre bestehender Sitzungen. Production-Rollout und Betriebsabnahme einschließlich externer Integrationen und bestehender Links bleiben offen. [Nachweise](security-access-lifecycle.md).
 
 2. Datenbanksicherheit
 

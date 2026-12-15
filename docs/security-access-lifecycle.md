@@ -22,11 +22,11 @@ Stand: 2026-12-15. Bezug: Sicherheitsliste 1.5 bis 1.16 (die Punkte 1 bis 16 der
 | 1.9 E-Mail-Verifizierung | Production meldet mailer_autoconfirm=false; das Dashboard bestätigt die aktivierte E-Mail-Bestätigung. Lokaler Bestätigungsflow und Ablehnung unbestätigter Anmeldung bestanden. Einladungsannahme verlangt bestätigte E-Mail. | Teilweise. Zustellung und Bestätigung mit einem kontrollierten Production-Postfach vor Launch nachweisen. |
 | 1.10 Passwort-Reset | Lokaler Recovery-Flow mit einmaliger Verwendung und Passwortwechsel bestanden; isolierter GoTrue-Test weist abgelaufene Tokens ab. CAPTCHA, PKCE-Callback und globale Abmeldung sind im Anwendungspfad vorhanden. Das Production-Dashboard zeigt 600 Sekunden E-Mail-OTP-Ablaufzeit. | Teilweise. Kontrollierte Zustellung, Einmaligkeit und Ablauf im Production-Flow vor Launch abnehmen. Die lokale Testkonfiguration verwendet eigene Fristen. |
 | 1.11 RBAC | Rollenmatrix und reale lokale API-Tests bestanden. Production-DB verlangt für Owner/Admin eine aktive AAL2-Sitzung; direkte Workspace-Erstellung ist gesperrt, die begrenzte Onboarding-RPC bleibt verfügbar. | Abgeschlossen für die vorhandenen Workspace-Rollen. Bei Rollen- und Richtlinienänderungen erneut prüfen. |
-| 1.12 Minimale Rechte | RLS-, Leak-, Legacy- und privilegierte Rollenmatrix sowie lokale Live-API-Matrix erneut bestanden. Die Workspace-Rollenprüfung weist unbekannte Rollen ab und gibt interne Datenbankfehler nicht an Clients weiter. | Teilweise. Die geprüften Pfade sind belegt. Vollständigkeit über alle Rechte sowie neue Tabellen, Views, Funktionen, Buckets und Routen bleiben zu prüfen. |
-| 1.13 Support und Administration | Lokaler Rollenresolver trennt bestätigte Plattform-Admin- und Support-Identitäten. Konflikte gewähren keine Rolle. Support erhält keine Workspace-Mitgliedschaft und keinen Admin-Zugriff. Funktionstests prüfen diese Trennung. | Teilweise. Die Änderung ist lokal. Es gibt keinen eingerichteten Support-Datenzugriff. Vor dessen Einführung Umfang, Zustimmung, Ablaufzeit und Audit festlegen und testen. |
+| 1.12 Minimale Rechte | Rollenobergrenzen, ausgewählte Funktionsrechte, privater Dateibucket, RLS und API-Zugriffe lokal geprüft. Die Zugriffsmatrix und wiederholbare Tests stehen in [Berechtigungen](security-access-matrix.md). | Teilweise. Einzelabnahme aller privilegierten Serveraktionen sowie neuer Tabellen, Views, Funktionen, Buckets und Routen bleibt erforderlich. Die neue Migration ist lokal angewandt. |
+| 1.13 Support und Administration | Die gewählte Betriebsregel schließt Support-Datenzugriff aus. Das Rollenmodell enthält keine Support-Rolle. Unbekannte Rollen erhalten keine Workspace-Rechte. Plattform-Administration benötigt eine bestätigte Allowlist-Identität und MFA. | Abgeschlossen im vorhandenen Rollenmodell und lokal getestet. Vor einer späteren Einführung von Support-Zugriff Umfang, Zustimmung, Befristung und Audit festlegen und testen. Support-Personal darf keine Kundenmitgliedschaften erhalten. |
 | 1.14 Keine geteilten Admin-Konten | Production-Inventur am 2026-12-15 mit einem bestätigten Auth-Konto, verifiziertem MFA und einer Owner-Mitgliedschaft. Der Betreiber bestätigte am selben Tag, dass er sein Admin-Konto ausschließlich selbst nutzt und nur seine eigene Adresse in der Admin-Liste steht. | Abgeschlossen im aktuellen Kontenumfang auf Basis von Inventur und Betreiberbestätigung. Bei weiteren Admin-Konten erneut prüfen. |
 | 1.15 Regelmäßige Prüfung | Wiederholbare, rein lesende Inventur in `scripts/access-review.sql` und lokalem Runner. Production am 2026-12-15 mit 1 Konto, 1 bestätigter E-Mail, 1 Konto mit verifiziertem MFA, 1 Owner-Mitgliedschaft und 0 offenen Einladungen. Der Betreiber bestätigte die alleinige eigene Zuordnung in der Plattform-Admin-Liste. | Erste Prüfung abgeschlossen. Vierteljährlich und bei Rollenänderungen wiederholen. Nächste Prüfung am 2027-03-15. |
-| 1.16 Offboarding | Lokale API prüft sofortigen Workspace-Entzug, Schutz von Ownern und Admins, Audit-Ereignisse und getrennte Mitgliedschaften. Ein synthetischer Test kombiniert Auth-Sperre mit Entzug in zwei Workspaces. | Teilweise. Ein einheitlicher, freigegebener plattformweiter Ablauf inklusive Sitzungskontrolle für sämtliche Zugriffspfade fehlt. Die Auth-Sperre allein widerruft vorhandene JWTs nicht sofort. |
+| 1.16 Offboarding | Lokale Kontosperre mit MFA-geschützter Administration und atomarem Audit umgesetzt. API, RLS und privater Dateibucket weisen gesperrte Sitzungen ab. Nach Freigabe bleiben alte Sitzungen gesperrt. Lokale HTTP- und Datenbanktests bestanden. | Teilweise. Production-Rollout und Betriebsabnahme fehlen. Supabase-Auth-Anmeldung, bereits ausgestellte signierte Links, bestehende externe Integrationen und laufende Hintergrundjobs sind durch die Anwendungssperre allein nicht widerrufen. |
 
 ## Wiederholung lokal
 
@@ -63,19 +63,27 @@ In Vercel unter **Project → Settings → Environment Variables** die Produktio
 
 ## Rollen und Support
 
-`CLOSEFLOW_ADMIN_EMAILS` und die optionale serverseitige Variable `CLOSEFLOW_SUPPORT_EMAILS` werden nur für bestätigte E-Mail-Identitäten ausgewertet. Bei Überschneidungen wird keine Plattformrolle vergeben. Die Support-Liste bleibt bis zur Freigabe leer. Die Rollenzuordnung selbst gewährt keinen Zugriff auf Workspace-Daten. Die bestehenden Admin-Routen verlangen zusätzlich AAL2. Der lokale Rollenresolver ist noch nicht in Production ausgerollt.
+`CLOSEFLOW_ADMIN_EMAILS` wird nur für bestätigte E-Mail-Identitäten ausgewertet. Es gibt keine Support-Allowlist und keine Support-Datenroute. Die Plattformrolle gewährt keine Workspace-Mitgliedschaft. Die bestehenden Admin-Routen verlangen zusätzlich AAL2.
 
 Vor Einführung eines Support-Datenzugriffs müssen die erlaubten Felder und Aktionen, die Zustimmung des betroffenen Owners, eine Befristung sowie Protokollierung und Entzug festgelegt und mit getrennten Mandanten getestet werden.
 
 ## Offboarding
 
-1. Identität und Zuständigkeit prüfen. Vor einer Sperre klären, welche Workspaces und Plattformrechte betroffen sind. Für Owner zuerst eine gesondert geprüfte Übergabe organisieren. Die bestehende Entfernen-Funktion schützt Owner.
-2. Eine erforderliche Auth-Sperre nur durch berechtigte Administration setzen und ihre Dauer dokumentieren. Eine Supabase-Sperre verhindert neue Anmeldungen während ihrer Laufzeit. Bereits ausgestellte Access-Tokens bleiben grundsätzlich bis zu ihrem Ablauf gültig.
-3. Die zuständigen Owner oder Admins entfernen die Mitgliedschaft in jedem betroffenen Workspace. Admins dürfen andere Admins und Owner nicht entfernen. Bei Plattform-Admins zusätzlich die serverseitige Allowlist prüfen und gegebenenfalls den Eintrag entfernen.
-4. Für jeden Workspace den Entzug und das zugehörige `member.removed`-Ereignis kontrollieren. Fehlende Audit-Ereignisse oder verbleibende Zugriffe als offenen Vorfall behandeln. Vorhandene Sitzungen und weitere persönliche Zugriffspfade gesondert prüfen.
-5. Den Vorgang mit Zeitpunkt, Verantwortlichem und Ergebnis dokumentieren. Der lokale synthetische Test deckt eine gesperrte Nicht-Owner-Identität in zwei Workspaces ab. Ein durchgängiger plattformweiter Sperr- und Sitzungswiderruf ist damit noch nicht nachgewiesen.
+Die neue Anwendungssperre wird lokal über **Admin → Registered Users → Zugriff beim Ausscheiden sperren** ausgelöst. Die Aktion verlangt Plattform-Admin und MFA. Eigene Konten und andere Plattform-Admins können über diese Funktion nicht gesperrt werden. Einträge in der Plattform-Admin-Liste werden gesondert verwaltet.
 
-Bei fehlender Übergabemöglichkeit oder unvollständiger Sperre den Vorgang eskalieren. Keine Konten oder Kundendaten als Ersatz für den Entzug löschen.
+1. Identität und Zuständigkeit prüfen. Betroffene Workspaces und Eigentümerübergaben klären. Bei dringendem Sperrbedarf die Anwendungssperre setzen und eine fehlende Owner-Übergabe anschließend gesondert behandeln.
+2. Die Sperre verhindert geschützte Anwendungszugriffe über die geprüften APIs, RLS-Regeln und den privaten Dateibucket. Die Sperre und das Plattform-Audit werden in einer Datenbanktransaktion geschrieben.
+3. Für dauerhaftes Ausscheiden zusätzlich Mitgliedschaften durch berechtigte Owner oder Admins entfernen. Externe Integrationen, geplante Aktionen, bestehende signierte Links und deren Ablaufzeiten gesondert prüfen. Die Anwendungssperre beendet keine bereits ausgegebenen externen Zugangsdaten.
+4. Bei einer irrtümlichen Sperre kann ein Plattform-Admin mit MFA den Zugriff wieder freigeben. Alte Sitzungen bleiben gesperrt. Die betroffene Person benötigt eine neue Anmeldung.
+5. Zeitpunkt, Verantwortlichen und Ergebnis dokumentieren. Bei unvollständigem Entzug den Vorgang eskalieren. Konten oder Kundendaten nicht als Ersatz für die Sperre löschen.
+
+Die Anwendungssperre beendet die Supabase-Auth-Anmeldung selbst nicht. Falls auch Anmeldungen beim Anbieter unterbunden werden müssen, eine gesonderte Auth-Sperre setzen. Bereits ausgestellte signierte Links und externe Sitzungen haben eigene Gültigkeitsregeln. Privilegierte Datenbankfunktionen und Hintergrundjobs benötigen bei Nutzung eine eigene Sperrprüfung. Die Production-Migration und der Anwendungscode sind noch nicht ausgerollt.
+
+## Lokale Abnahme der neuen Sperre
+
+Die Migration `20261215152142_enforce_account_access_suspension.sql` wurde lokal angewandt. Die bestehenden öffentlichen RLS-Tabellen erhalten eine zusätzliche Sitzungsprüfung. Bei neuen Tabellen und Storage-Buckets muss diese Regel bei der Migration erneut berücksichtigt werden. Der Server verlangt die Datenbankmigration vor dem Anwendungscode.
+
+Die lokalen Tests prüfen die Rollengrenzen, acht definierte Funktionsrechte, die privaten Zugriffstabellen und den privaten Bucket. Der HTTP-Test prüft MFA, abgewiesene unberechtigte Aktionen, Sperre einer bestehenden Sitzung, Datei- und Datenzugriff, Wiederfreigabe, neue Anmeldung und Audit. Die Testkonten und die Testdatei werden bereinigt.
 
 ## Quellen
 

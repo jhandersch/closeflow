@@ -1,0 +1,135 @@
+// Local-only end-to-end test. Requires a local Next.js production build.
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
+import { createClient } from "@supabase/supabase-js";
+import pg from "pg";
+
+if (process.env.CLOSEFLOW_LOCAL_ACCESS_API_TEST !== "1") throw new Error("Local test opt-in required.");
+process.loadEnvFile(".env.local");
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)
+  || !publicKey || !serviceKey) throw new Error("Local Supabase configuration required.");
+const port = 3002;
+const reservation = createServer();
+await new Promise((resolve, reject) => reservation.once("error", reject).listen(port, "127.0.0.1", resolve));
+await new Promise(resolve => reservation.close(resolve));
+const actorEmail = `closeflow-access-admin-${randomUUID()}@example.invalid`;
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)], {
+  windowsHide: true, stdio: "ignore",
+  env: { ...process.env, CLOSEFLOW_ADMIN_EMAILS: actorEmail, MAINTENANCE_MODE: "false", NEXT_TELEMETRY_DISABLED: "1" },
+});
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(url, serviceKey, options);
+const users = [];
+let workspaceId;
+let filePath;
+const db = new pg.Client({ host: "127.0.0.1", port: 54322, user: "postgres", password: "postgres", database: "postgres" });
+const endpoint = `http://127.0.0.1:${port}`;
+async function createUser(email) {
+  const password = `Cf_${randomUUID()}_R8!`;
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  assert.ifError(created.error);
+  users.push(created.data.user.id);
+  const client = createClient(url, publicKey, options);
+  const login = await client.auth.signInWithPassword({ email, password });
+  assert.ifError(login.error);
+  return { id: created.data.user.id, email, password, client, token: login.data.session.access_token };
+}
+function totp(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...secret.toUpperCase()].map(c => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g).map(chunk => parseInt(chunk, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac("sha1", key).update(counter).digest();
+  const offset = hash.at(-1) & 15;
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+async function call(path, token, body) {
+  return fetch(endpoint + path, {
+    method: body ? "POST" : "GET",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json",
+      ...(workspaceId ? { "x-closeflow-workspace-id": workspaceId } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+try {
+  let ready = false;
+  for (let i = 0; i < 120; i++) {
+    if (server.exitCode !== null) throw new Error("Local Next.js server exited.");
+    try { await fetch(endpoint + "/login"); ready = true; break; } catch { await delay(500); }
+  }
+  if (!ready) throw new Error("Local Next.js server did not start.");
+  const actor = await createUser(actorEmail);
+  const target = await createUser(`closeflow-access-user-${randomUUID()}@example.invalid`);
+  const aal1 = actor.token;
+  const enrollment = await actor.client.auth.mfa.enroll({ factorType: "totp" });
+  assert.ifError(enrollment.error);
+  const challenge = await actor.client.auth.mfa.challenge({ factorId: enrollment.data.id });
+  assert.ifError(challenge.error);
+  const verified = await actor.client.auth.mfa.verify({
+    factorId: enrollment.data.id, challengeId: challenge.data.id, code: totp(enrollment.data.totp.secret),
+  });
+  assert.ifError(verified.error);
+  const aal2 = verified.data.access_token;
+  const workspace = await admin.from("workspaces").insert({ name: "LOCAL access API", owner_id: actor.id, plan: "free" }).select("id").single();
+  assert.ifError(workspace.error);
+  workspaceId = workspace.data.id;
+  const members = await admin.from("workspace_members").upsert([
+    { workspace_id: workspaceId, user_id: actor.id, role: "owner" },
+    { workspace_id: workspaceId, user_id: target.id, role: "member" },
+  ]);
+  assert.ifError(members.error);
+  const lead = await admin.from("leads").insert({ workspace_id: workspaceId, user_id: actor.id, name: "LOCAL access fixture", status: "new" }).select("id").single();
+  assert.ifError(lead.error);
+  filePath = `${workspaceId}/local-access-fixture.txt`;
+  const uploaded = await target.client.storage.from("closeflow-files").upload(filePath, Buffer.from("local access fixture"), { contentType: "text/plain" });
+  assert.ifError(uploaded.error);
+  const file = await target.client.storage.from("closeflow-files").download(filePath);
+  assert.ifError(file.error);
+  const suspend = { user_id: target.id, suspended: true, reason: "offboarding" };
+  assert.equal((await call("/api/admin/account-access", aal1, suspend)).status, 403);
+  assert.equal((await call("/api/admin/account-access", target.token, suspend)).status, 403);
+  assert.equal((await call("/api/admin/account-access", aal2, { ...suspend, user_id: actor.id })).status, 403);
+  assert.equal((await call("/api/leads", target.token)).status, 200);
+  assert.equal((await call("/api/admin/account-access", aal2, suspend)).status, 200);
+  assert.equal((await call("/api/leads", target.token)).status, 401);
+  const hidden = await target.client.from("leads").select("id").eq("id", lead.data.id);
+  assert.ifError(hidden.error);
+  assert.equal(hidden.data.length, 0);
+  assert.ok((await target.client.storage.from("closeflow-files").download(filePath)).error);
+  const restore = await call("/api/admin/account-access", aal2, { user_id: target.id, suspended: false, reason: "correction" });
+  assert.equal(restore.status, 200);
+  assert.equal((await call("/api/leads", target.token)).status, 401);
+  const fresh = createClient(url, publicKey, options);
+  const login = await fresh.auth.signInWithPassword({ email: target.email, password: target.password });
+  assert.ifError(login.error);
+  assert.equal((await call("/api/leads", login.data.session.access_token)).status, 200);
+  assert.ifError((await fresh.storage.from("closeflow-files").download(filePath)).error);
+  const events = await admin.from("platform_access_events").select("action").eq("target_user_id", target.id);
+  assert.ifError(events.error);
+  assert.deepEqual(events.data.map(row => row.action).sort(), ["resumed", "suspended"]);
+  console.log("PASS local admin MFA, suspension, existing session, restoration, fresh login and audit");
+} finally {
+  server.kill();
+  let cleanupFailed = false;
+  const clean = async (operation) => {
+    try { if ((await operation())?.error) cleanupFailed = true; }
+    catch { cleanupFailed = true; }
+  };
+  if (filePath) await clean(() => admin.storage.from("closeflow-files").remove([filePath]));
+  if (workspaceId) await clean(() => admin.from("workspaces").delete().eq("id", workspaceId));
+  await clean(async () => {
+    await db.connect();
+    try {
+      if (users.length) await db.query("delete from public.platform_access_events where target_user_id = any($1::uuid[]) or actor_user_id = any($1::uuid[])", [users]);
+    } finally { await db.end(); }
+  });
+  for (const id of users) await clean(() => admin.auth.admin.deleteUser(id));
+  if (cleanupFailed) throw new Error("Local synthetic fixture cleanup failed.");
+}

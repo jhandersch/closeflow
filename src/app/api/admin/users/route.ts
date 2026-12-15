@@ -50,6 +50,12 @@ export async function GET(request: Request) {
             );
         }
 
+        const ids = (data.users || []).map((user) => user.id);
+        const suspensions = ids.length
+            ? await admin.from("account_access_suspensions").select("user_id, resumed_at").in("user_id", ids)
+            : { data: [], error: null };
+        if (suspensions.error) return NextResponse.json({ error: "Could not load access status." }, { status: 503 });
+        const suspendedIds = new Set((suspensions.data || []).filter((row) => !row.resumed_at).map((row) => row.user_id));
         const users = (data.users || []).map((user) => ({
             id: user.id,
             email: user.email || null,
@@ -63,6 +69,7 @@ export async function GET(request: Request) {
                 company_name: user.user_metadata?.company_name || null,
             },
             is_platform_admin: isPlatformAdminUser(user),
+            is_suspended: suspendedIds.has(user.id),
         }));
 
         return NextResponse.json({

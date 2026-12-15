@@ -2,7 +2,7 @@
 
 Stand 2026-12-15. Die Nummern entsprechen den Kategorien und Positionen der [Sicherheitsliste](security-checklist-182.md). Ein Haken bezeichnet die jeweils genannte Kontrolle im dokumentierten Umfang. Offene Betriebsnachweise bleiben sichtbar. Die Liste ist keine Zertifizierung und kein vollständiger Produktionsfreigabenachweis.
 
-Die ursprüngliche Zählung von 37 Haken vermischte Testnachweise mit Anbieterzusagen und dokumentierten Plänen. Nach erneuter Einordnung sind 12 Kontrollen im jeweiligen dokumentierten Umfang getestet. Die übrigen 25 wurden auf teilweise geprüft zurückgesetzt. Die 12 Nachweise umfassen auch lokale und frühere Tests und bestätigen keine vollständige Live-Abnahme aller Pfade.
+Die ursprüngliche Zählung von 37 Haken vermischte Testnachweise mit Anbieterzusagen und dokumentierten Plänen. Nach erneuter Einordnung waren zunächst 12 Kontrollen im jeweiligen dokumentierten Umfang belegt. Die übrigen 25 wurden auf teilweise geprüft zurückgesetzt. Der aktuelle Stand und die Grenzen der späteren Nachweise stehen in der [Sicherheitsliste](security-checklist-182.md). Lokale und frühere Tests bestätigen keine vollständige Live-Abnahme aller Pfade.
 
 ## 3 und 4 Anwendung und API
 

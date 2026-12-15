@@ -1,6 +1,13 @@
 // German translations for UI texts that are looked up by their English text.
 // Keys are sorted alphabetically; each text appears exactly once.
 export const germanTextTranslations: Record<string, string> = {
+  "Access suspended": "Zugriff gesperrt",
+  "Account access": "Kontozugriff",
+  "Could not change account access.": "Der Kontozugriff konnte nicht geändert werden.",
+  "Restore access": "Zugriff wiederherstellen",
+  "Restore this account? A new sign-in will be required.": "Dieses Konto wieder freigeben? Eine erneute Anmeldung ist erforderlich.",
+  "Suspend access for offboarding": "Zugriff beim Ausscheiden sperren",
+  "Suspend this account for offboarding? Existing CloseFlow access will stop.": "Dieses Konto wegen Ausscheidens sperren? Bestehende CloseFlow-Zugriffe werden beendet.",
   "Add passkey": "Passkey hinzufügen",
   "Could not add passkey": "Passkey konnte nicht hinzugefügt werden.",
   "Could not remove passkey": "Passkey konnte nicht entfernt werden.",

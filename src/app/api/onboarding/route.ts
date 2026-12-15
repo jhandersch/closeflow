@@ -1,14 +1,12 @@
 import { translateText } from "@/lib/i18n";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { slugifyWorkspaceName, loadWorkspaceForUser, } from "@/lib/supabase/route";
+import { getRouteUser, slugifyWorkspaceName, loadWorkspaceForUser, } from "@/lib/supabase/route";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 type QuickStartMode = "lead" | "demo";
 export async function POST(request: Request) {
-    const supabase = await createClient();
-    const { data: { user }, error: userError, } = await supabase.auth.getUser();
+    const { supabase, user, error: userError } = await getRouteUser(request);
     if (userError || !user) {
         console.error("ONBOARDING AUTH ERROR:", userError);
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
