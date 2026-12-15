@@ -35,7 +35,7 @@ Die Tabelle beschreibt allgemeine Rechte. Einladungen, Rollenänderungen und Lö
 
 ## Serverrechte
 
-Die Migration `20261215174143` beschränkt direkte Tabellenrechte der Service Role auf die für Hintergrundjobs und Plattform-Administration benötigten Operationen. `20261215211700` berücksichtigt fünf ältere Tabellen in Production. Die übrigen Anwendungstabellen erhalten keine direkten Rechte. Die Datenbanktests vergleichen alle vorhandenen öffentlichen Tabellen mit der erlaubten Matrix. Neue Tabellen mit zusätzlichen Service-Role-Rechten lassen den Test fehlschlagen. `scripts/verify-backend-grants.sql` prüft den Vertrag lesend. Am 15.12.2026 bestanden in Production 434 Prüfungen ohne Abweichung. Die angemeldete Betriebsabnahme der Anwendung steht noch aus.
+Die Migration `20261215174143` beschränkt direkte Tabellenrechte der Service Role auf die für Hintergrundjobs und Plattform-Administration benötigten Operationen. `20261215211700` berücksichtigt fünf ältere Tabellen in Production. Die übrigen Anwendungstabellen erhalten keine direkten Rechte. Die Datenbanktests vergleichen alle vorhandenen öffentlichen Tabellen mit der erlaubten Matrix. Neue Tabellen mit zusätzlichen Service-Role-Rechten lassen den Test fehlschlagen. `scripts/verify-backend-grants.sql` prüft den Vertrag lesend. Am 15.12.2026 bestanden in Production 434 Prüfungen ohne Abweichung. Punkt 1.12 ist für diesen dokumentierten Umfang abgeschlossen. Der vollständige angemeldete Produktionsdurchlauf bleibt Teil der allgemeinen Release-Abnahme.
 
 | Zweck | Erlaubte direkte Tabellenoperationen |
 |---|---|
