@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { isEncryptionConfigured, verifyOAuthState } from "@/lib/integrations/crypto";
-import { exchangeGoogleCode, getGoogleConfig, GOOGLE_SCOPES } from "@/lib/integrations/google";
+import { exchangeGoogleCode, getGoogleConfig, GOOGLE_SCOPES, revokeGoogleToken } from "@/lib/integrations/google";
 import { saveIntegration } from "@/lib/integrations/store";
 import { getRouteUser } from "@/lib/supabase/route";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -32,7 +32,14 @@ export async function GET(request: Request) {
 
   try {
     const credentials = await exchangeGoogleCode(config, code);
-    await saveIntegration(user.id, "google", credentials, credentials.email, credentials.scopes);
+    try {
+      await saveIntegration(user.id, "google", credentials, credentials.email, credentials.scopes);
+    } catch (saveError) {
+      await revokeGoogleToken(credentials.refreshToken).catch(() => {
+        console.error("Google revocation after failed integration storage was not confirmed.");
+      });
+      throw saveError;
+    }
     const hasGmail = credentials.scopes.includes(GOOGLE_SCOPES.gmail);
     const hasCalendar = credentials.scopes.includes(GOOGLE_SCOPES.calendar);
     if (!hasGmail || !hasCalendar) {

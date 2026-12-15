@@ -13,6 +13,7 @@ const functions = [
   ["public.create_workspace_with_limit(text,text,text,text)", true],
   ["public.check_rate_limit(text,integer,integer)", false],
   ["public.set_account_access_suspension(uuid,uuid,boolean,text)", false],
+  ["public.finish_account_integration_revocation(uuid,uuid,text,text)", false],
 ];
 await db.connect();
 try {
@@ -24,6 +25,10 @@ try {
       has_function_privilege('service_role', $1::regprocedure, 'execute') as service`, [signature])).rows[0];
     assert.deepEqual(row, { anon: false, authenticated, service: true }, signature);
   }
+  const gate = (await db.query(`select has_function_privilege('anon','public.enforce_account_access()','execute') as anon,
+    has_function_privilege('authenticated','public.enforce_account_access()','execute') as authenticated,
+    has_function_privilege('service_role','public.enforce_account_access()','execute') as service`)).rows[0];
+  assert.deepEqual(gate, { anon: true, authenticated: true, service: true });
   for (const table of ["public.account_access_suspensions", "public.platform_access_events"]) {
     for (const role of ["anon", "authenticated", "service_role"]) {
       for (const privilege of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {

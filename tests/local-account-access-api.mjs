@@ -97,23 +97,41 @@ try {
   assert.equal((await call("/api/admin/account-access", target.token, suspend)).status, 403);
   assert.equal((await call("/api/admin/account-access", aal2, { ...suspend, user_id: actor.id })).status, 403);
   assert.equal((await call("/api/leads", target.token)).status, 200);
-  assert.equal((await call("/api/admin/account-access", aal2, suspend)).status, 200);
+  const activeRpc = await target.client.rpc("has_active_auth_session");
+  assert.ifError(activeRpc.error);
+  assert.equal(activeRpc.data, true);
+  // An unsupported synthetic provider stays pending without calling an external service.
+  const integration = await admin.from("user_integrations").insert({ user_id: target.id, provider: "slack", encrypted_credentials: "synthetic", scopes: [] });
+  assert.ifError(integration.error);
+  const suspended = await call("/api/admin/account-access", aal2, suspend);
+  assert.equal(suspended.status, 200);
+  assert.equal((await suspended.json()).integration_cleanup, "pending");
+  const blockedWrite = await admin.from("user_integrations").update({ account_label: "blocked" }).eq("user_id", target.id);
+  assert.ok(blockedWrite.error, "suspended integration writes must be rejected");
+  assert.equal((await call("/api/admin/account-access", aal2, { user_id: target.id, suspended: false, reason: "correction" })).status, 409);
   assert.equal((await call("/api/leads", target.token)).status, 401);
   const hidden = await target.client.from("leads").select("id").eq("id", lead.data.id);
-  assert.ifError(hidden.error);
-  assert.equal(hidden.data.length, 0);
+  assert.ok(hidden.error, "suspended Data API requests must be rejected");
+  assert.ok((await target.client.rpc("has_active_auth_session")).error, "suspended RPC requests must be rejected");
   assert.ok((await target.client.storage.from("closeflow-files").download(filePath)).error);
+  // Simulate provider confirmation for the local fixture. No external API is called.
+  assert.ifError((await admin.rpc("finish_account_integration_revocation", {
+    p_target_user_id: target.id, p_actor_user_id: actor.id, p_provider: "slack", p_reason: "offboarding",
+  })).error);
   const restore = await call("/api/admin/account-access", aal2, { user_id: target.id, suspended: false, reason: "correction" });
   assert.equal(restore.status, 200);
   assert.equal((await call("/api/leads", target.token)).status, 401);
+  assert.ok((await target.client.rpc("has_active_auth_session")).error, "old sessions stay blocked after restoration");
   const fresh = createClient(url, publicKey, options);
   const login = await fresh.auth.signInWithPassword({ email: target.email, password: target.password });
   assert.ifError(login.error);
   assert.equal((await call("/api/leads", login.data.session.access_token)).status, 200);
   assert.ifError((await fresh.storage.from("closeflow-files").download(filePath)).error);
-  const events = await admin.from("platform_access_events").select("action").eq("target_user_id", target.id);
+  const events = await admin.from("platform_access_events").select("action, provider, actor_user_id").eq("target_user_id", target.id);
   assert.ifError(events.error);
-  assert.deepEqual(events.data.map(row => row.action).sort(), ["resumed", "suspended"]);
+  assert.deepEqual(events.data.map(row => row.action).sort(), ["integration_revoked", "resumed", "suspended"]);
+  assert.ok(events.data.every(row => row.actor_user_id === actor.id));
+  assert.equal(events.data.find(row => row.action === "integration_revoked")?.provider, "slack");
   console.log("PASS local admin MFA, suspension, existing session, restoration, fresh login and audit");
 } finally {
   server.kill();

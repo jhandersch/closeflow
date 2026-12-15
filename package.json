@@ -95,6 +95,7 @@
     "test:local-account-access": "node tests/local-account-access-suspension.mjs",
     "test:local-access-grants": "node tests/local-access-grants.mjs",
     "test:local-account-access-api": "node tests/local-account-access-api.mjs",
+    "test:access-governance": "node --experimental-strip-types --test tests/account-access-lookup.test.mjs tests/service-role-inventory.test.mjs",
     "test:local-auth-recovery-limits": "powershell -NoProfile -File tests/local-auth-recovery-limits.ps1",
     "test:database-tls-contract": "node --test tests/database-tls-contract.test.mjs",
     "test:security-headers": "node --experimental-strip-types --test tests/security-headers.test.mjs",

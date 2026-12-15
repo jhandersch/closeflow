@@ -1,4 +1,5 @@
 import { createAdminClient } from "../supabase/admin";
+import { getSuspendedAccountIds } from "../accountAccess";
 import { decryptJson, encryptJson, isEncryptionConfigured } from "./crypto";
 import {
   getGoogleAccessToken,
@@ -66,6 +67,7 @@ export async function deleteIntegration(userId: string, provider: IntegrationPro
 export async function getGoogleAccessForUser(userId: string, scope: string) {
   const config = getGoogleConfig();
   if (!config || !isEncryptionConfigured()) return null;
+  if ((await getSuspendedAccountIds(createAdminClient(), [userId])).has(userId)) return null;
   const integration = await loadIntegration<GoogleCredentials>(userId, "google");
   if (!integration || !integration.credentials.scopes.includes(scope)) return null;
   return getGoogleAccessToken(integration.credentials, config);

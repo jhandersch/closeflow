@@ -56,6 +56,11 @@ export async function GET(request: Request) {
             : { data: [], error: null };
         if (suspensions.error) return NextResponse.json({ error: "Could not load access status." }, { status: 503 });
         const suspendedIds = new Set((suspensions.data || []).filter((row) => !row.resumed_at).map((row) => row.user_id));
+        const integrations = suspendedIds.size
+            ? await admin.from("user_integrations").select("user_id").in("user_id", [...suspendedIds])
+            : { data: [], error: null };
+        if (integrations.error) return NextResponse.json({ error: "Could not load cleanup status." }, { status: 503 });
+        const pendingIds = new Set((integrations.data || []).map((row) => row.user_id));
         const users = (data.users || []).map((user) => ({
             id: user.id,
             email: user.email || null,
@@ -70,6 +75,7 @@ export async function GET(request: Request) {
             },
             is_platform_admin: isPlatformAdminUser(user),
             is_suspended: suspendedIds.has(user.id),
+            integration_cleanup_pending: pendingIds.has(user.id),
         }));
 
         return NextResponse.json({

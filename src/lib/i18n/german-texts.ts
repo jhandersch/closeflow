@@ -2,6 +2,9 @@
 // Keys are sorted alphabetically; each text appears exactly once.
 export const germanTextTranslations: Record<string, string> = {
   "Access suspended": "Zugriff gesperrt",
+  "Access is suspended. Integration cleanup is pending. Please retry.": "Der Zugriff ist gesperrt. Die Trennung der Integrationen steht noch aus. Bitte erneut versuchen.",
+  "Retry integration cleanup": "Integrationstrennung erneut versuchen",
+  "Suspend this account for offboarding? Existing CloseFlow access will stop and connected integrations will be revoked.": "Dieses Konto wegen Ausscheidens sperren? Bestehende CloseFlow-Zugriffe werden beendet und verbundene Integrationen widerrufen.",
   "Account access": "Kontozugriff",
   "Could not change account access.": "Der Kontozugriff konnte nicht geändert werden.",
   "Restore access": "Zugriff wiederherstellen",

@@ -135,11 +135,14 @@ try {
         let ok = true;
         for (const col of own) {
           const isOwnerCol = ["workspace_id", "user_id"].includes(col.col);
-          if (!col.notnull && !isOwnerCol) continue;
+          // Keep the foreign fixture account active while seeding its integrations.
+          const restoredFixture = t === "account_access_suspensions" && col.col === "resumed_at";
+          if (!col.notnull && !isOwnerCol && !restoredFixture) continue;
           if (col.hasdef && !isOwnerCol) continue;
           const fk = fkOf.get(`${t}.${col.col}`);
           let v;
-          if (col.col === "workspace_id") v = wb;
+          if (restoredFixture) v = new Date();
+          else if (col.col === "workspace_id") v = wb;
           else if (hints[`${t}.${col.col}`] !== undefined) v = hints[`${t}.${col.col}`];
           else if (fk && fk.rns === "auth") v = ub;
           else if (fk && fk.rt === "workspaces") v = wb;

@@ -27,8 +27,12 @@ Die Tabelle beschreibt allgemeine Rechte. Einladungen, Rollenänderungen und Lö
 | Sitzungsprüfung und Workspace-Helfer | Ausführung für angemeldete Konten, keine Ausführung für `anon` | `test:local-access-grants` |
 | Kontosperre und Rate-Limit | Datenbankfunktionen nur für den Server mit Service Role | `test:local-access-grants` und lokaler Sperrtest |
 | Sperrstatus und Plattform-Audit | Keine direkten Clientrechte. Server darf lesen, Änderungen erfolgen über die geschützte Funktion. | `test:local-access-grants` |
+| Data API | Angemeldete Aufrufe benötigen eine aktive Sitzung. Die Vorabprüfung gilt auch für RPCs mit erhöhten Rechten. | Lokaler HTTP-Sperrtest |
+| Integrationen | Gesperrte Konten können keine neuen Verbindungen speichern oder Google-Zugangsdaten verwenden. Die Freigabe wartet auf die bestätigte Trennung. | Lokaler HTTP-Test und simulierte Anbieterantworten |
 
 Die Service Role bleibt für den Server hochprivilegiert. Ihr Einsatz muss je Anwendungsfunktion begründet und bei Änderungen erneut geprüft werden. Die Matrix enthält die geprüften Zugriffsgruppen und ersetzt keine vollständige Einzelabnahme aller Serveraktionen oder zukünftiger Datenbankobjekte.
+
+Die [Inventur privilegierter Aufrufstellen](security-service-role-inventory.json) benennt die Zwecke der derzeit direkt erkannten Stellen. `test:access-governance` gleicht die erkannten Referenzen mit dieser Liste ab. Der Test prüft die Liste und ihre Vollständigkeit für die verwendeten Code-Muster. Die Service Role bleibt dabei uneingeschränkt. Die Autorisierung indirekter Aufrufe ist einzeln zu bestätigen. Bei Änderungen sind Zweck, Eingabeprüfung und tatsächliche Datenzugriffe einzeln zu prüfen.
 
 ## Wiederholung
 
@@ -38,6 +42,8 @@ npm run test:workspace-auth
 npm run test:platform-roles
 npm run test:local-access-grants
 npm run test:local-account-access
+npm run test:access-governance
+npm run test:integrations
 npm run test:legacy-table-rls
 npm run test:privileged-workspace-rls
 npm run test:rls-matrix

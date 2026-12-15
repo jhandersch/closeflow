@@ -49,7 +49,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Account cleanup failed" }, { status: 500 });
     }
     if (googleIntegration) {
-        await revokeGoogleToken(googleIntegration.credentials.refreshToken);
+        // Account data has already been removed. Continue deleting the identity
+        // if the provider is unavailable and report the incomplete revocation.
+        await revokeGoogleToken(googleIntegration.credentials.refreshToken).catch(() => {
+            console.error("Google revocation was not confirmed during account deletion.");
+        });
     }
     const { error: deleteUserError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteUserError) {

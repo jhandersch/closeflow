@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Lead } from "@/types";
 import { runWorkflowAutomations } from "./workflowAutomations";
+import { createAdminClient } from "./supabase/admin";
+import { getSuspendedAccountIds } from "./accountAccess";
 
 export const IDLE_EVENTS: Record<string, number> = {
   "lead.idle_7d": 7,
@@ -9,6 +11,10 @@ export const IDLE_EVENTS: Record<string, number> = {
 export const TIME_BASED_EVENTS = [...Object.keys(IDLE_EVENTS), "task.overdue"];
 
 const BATCH_LIMIT = 200;
+
+async function suspendedUsers(userIds: (string | null | undefined)[]) {
+  return getSuspendedAccountIds(createAdminClient(), userIds);
+}
 
 /*
  * Runs one time-based trigger for a workspace. Every (automation, lead/task,
@@ -36,8 +42,10 @@ export async function runTimeBasedEvent(
       .lt("last_activity_at", cutoff)
       .limit(BATCH_LIMIT);
     if (error) throw error;
+    const suspended = await suspendedUsers((leads ?? []).map(lead => lead.user_id));
 
     for (const lead of leads || []) {
+      if (!lead.user_id || suspended.has(lead.user_id)) continue;
       const results = await runWorkflowAutomations(
         client,
         lead.user_id,
@@ -60,6 +68,7 @@ export async function runTimeBasedEvent(
       .lt("due_date", today)
       .limit(BATCH_LIMIT);
     if (error) throw error;
+    const suspended = await suspendedUsers((tasks ?? []).map(task => task.user_id || fallbackUserId));
 
     for (const task of tasks || []) {
       let lead: Lead | null = null;
@@ -81,7 +90,9 @@ export async function runTimeBasedEvent(
       }
 
       const userId = task.user_id || (lead as { user_id?: string }).user_id || fallbackUserId;
-      if (!userId) continue;
+      if (!userId || suspended.has(userId)) continue;
+      if (!task.user_id && !fallbackUserId && (await suspendedUsers([userId])).has(userId)) continue;
+      if (!task.user_id && fallbackUserId && userId !== fallbackUserId && (await suspendedUsers([userId])).has(userId)) continue;
 
       const results = await runWorkflowAutomations(
         client,

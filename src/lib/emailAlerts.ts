@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { createAdminClient } from "./supabase/admin";
 import { sendNotificationEmail } from "./email";
 import { normalizeLanguage } from "./i18n";
+import { getSuspendedAccountIds } from "./accountAccess";
 
 export const hasEmailConsent = (user: User) =>
   (user.user_metadata?.notifications as { emailAlerts?: unknown } | undefined)?.emailAlerts === true;
@@ -20,7 +21,9 @@ export const publicBaseUrl = () => {
  */
 export async function sendEmailAlert(userId: string, item: { title: string; message: string }) {
   try {
-    const { data, error } = await createAdminClient().auth.admin.getUserById(userId);
+    const admin = createAdminClient();
+    if ((await getSuspendedAccountIds(admin, [userId])).has(userId)) return "skipped";
+    const { data, error } = await admin.auth.admin.getUserById(userId);
     const user = data?.user;
     if (error || !user?.email || !hasEmailConsent(user)) return "skipped";
 

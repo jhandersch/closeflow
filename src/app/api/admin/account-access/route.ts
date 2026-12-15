@@ -4,6 +4,9 @@ import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { isUuid, readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { cleanSuspendedIntegrations } from "@/lib/integrations/accountCleanup";
+import { loadIntegration, loadIntegrationStatus } from "@/lib/integrations/store";
+import { revokeGoogleToken, type GoogleCredentials } from "@/lib/integrations/google";
 
 export async function POST(request: Request) {
   const { supabase, user, error } = await getRouteUser(request);
@@ -32,6 +35,26 @@ export async function POST(request: Request) {
     p_suspended: body.suspended,
     p_reason: body.reason,
   });
+  if (result.error?.code === "55000") {
+    return NextResponse.json({ error: "Integration cleanup is required before restoring access." }, { status: 409 });
+  }
   if (result.error) return NextResponse.json({ error: "Could not change account access." }, { status: 503 });
-  return NextResponse.json({ suspended: body.suspended, changed: result.data === true });
+  const cleanup = body.suspended ? await cleanSuspendedIntegrations({
+    list: () => loadIntegrationStatus(body.user_id as string),
+    revokeGoogle: async () => {
+      const integration = await loadIntegration<GoogleCredentials>(body.user_id as string, "google");
+      if (!integration) return;
+      await revokeGoogleToken(integration.credentials.refreshToken);
+    },
+    finish: async (provider) => {
+      const { error } = await admin.rpc("finish_account_integration_revocation", {
+        p_target_user_id: body.user_id,
+        p_actor_user_id: user.id,
+        p_provider: provider,
+        p_reason: body.reason,
+      });
+      if (error) throw new Error("Could not record integration cleanup.");
+    },
+  }) : "complete";
+  return NextResponse.json({ suspended: body.suspended, changed: result.data === true, integration_cleanup: cleanup });
 }
