@@ -546,7 +546,6 @@ export default function LoginPage() {
                     );
                 }
             }
-
             const mfaRequired = await startMfaIfRequired();
             if (!mfaRequired) {
                 await supabase.auth.signOut({ scope: "local" });
