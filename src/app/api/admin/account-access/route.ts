@@ -7,6 +7,7 @@ import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { cleanSuspendedIntegrations } from "@/lib/integrations/accountCleanup";
 import { loadIntegration, loadIntegrationStatus } from "@/lib/integrations/store";
 import { revokeGoogleToken, type GoogleCredentials } from "@/lib/integrations/google";
+import { prepareAccountAuthRestore, suspendAccountAuth } from "@/lib/accountAuthSuspension";
 
 export async function POST(request: Request) {
   const { supabase, user, error } = await getRouteUser(request);
@@ -29,6 +30,23 @@ export async function POST(request: Request) {
   if (isPlatformAdminUser(target.data.user)) {
     return NextResponse.json({ error: "Platform admin access must be managed separately." }, { status: 403 });
   }
+  if (!body.suspended) {
+    const status = await admin.from("account_access_suspensions").select("resumed_at").eq("user_id", body.user_id).maybeSingle();
+    if (status.error) return NextResponse.json({ error: "Could not verify account access." }, { status: 503 });
+    if (!status.data || status.data.resumed_at) {
+      return NextResponse.json({ suspended: false, changed: false, integration_cleanup: "complete", auth_suspension: "complete" });
+    }
+    try {
+      if ((await loadIntegrationStatus(body.user_id)).length) {
+        return NextResponse.json({ error: "Integration cleanup is required before restoring access." }, { status: 409 });
+      }
+    } catch {
+      return NextResponse.json({ error: "Could not verify integration cleanup." }, { status: 503 });
+    }
+    if (!await prepareAccountAuthRestore(admin, body.user_id, user.id)) {
+      return NextResponse.json({ error: "Auth suspension needs review before restoring access." }, { status: 409 });
+    }
+  }
   const result = await admin.rpc("set_account_access_suspension", {
     p_target_user_id: body.user_id,
     p_actor_user_id: user.id,
@@ -39,6 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Integration cleanup is required before restoring access." }, { status: 409 });
   }
   if (result.error) return NextResponse.json({ error: "Could not change account access." }, { status: 503 });
+  const authSuspension = body.suspended ? await suspendAccountAuth(admin, body.user_id, user.id, body.reason as "offboarding" | "security") : "complete";
   const cleanup = body.suspended ? await cleanSuspendedIntegrations({
     list: () => loadIntegrationStatus(body.user_id as string),
     revokeGoogle: async () => {
@@ -56,5 +75,5 @@ export async function POST(request: Request) {
       if (error) throw new Error("Could not record integration cleanup.");
     },
   }) : "complete";
-  return NextResponse.json({ suspended: body.suspended, changed: result.data === true, integration_cleanup: cleanup });
+  return NextResponse.json({ suspended: body.suspended, changed: result.data === true, integration_cleanup: cleanup, auth_suspension: authSuspension });
 }

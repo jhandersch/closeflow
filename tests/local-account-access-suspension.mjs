@@ -30,6 +30,13 @@ try {
   await db.query("begin");
   const installed = (await db.query("select to_regclass('public.account_access_suspensions') is not null as installed")).rows[0].installed;
   if (!installed) await db.query(migration);
+  for (const [signature, file] of [
+    ["public.finish_account_integration_revocation(uuid,uuid,text,text)", "20261215163159_protect_suspended_account_integrations.sql"],
+    ["public.record_account_auth_ban_state(uuid,uuid,text,text,timestamptz,text)", "20261215170153_track_account_auth_suspension.sql"],
+  ]) {
+    const present = (await db.query("select to_regprocedure($1) is not null as present", [signature])).rows[0].present;
+    if (!present) await db.query(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), "utf8"));
+  }
   for (const id of [actor, target, other]) {
     await db.query("insert into auth.users (id,instance_id,aud,role,email) values ($1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',$2)", [id, `local-access-${id}@example.invalid`]);
   }
@@ -73,6 +80,21 @@ try {
   assert.equal(await active(), true);
   assert.equal(await visible(), 1);
   await privileged();
+  // The database requires confirmed Auth cleanup before restoration.
+  await db.query("savepoint pending_restore");
+  try {
+    await db.query("select public.set_account_access_suspension($1,$2,false,'correction')", [target, actor]);
+    assert.fail("pending Auth suspension must prevent restoration");
+  } catch (error) { assert.equal(error.code, "55000"); }
+  finally { await db.query("rollback to savepoint pending_restore"); }
+  for (const [from, to, until] of [
+    ["pending", "applying", null], ["applying", "managed", "2099-01-01T00:00:00Z"],
+    ["managed", "clearing", "2099-01-01T00:00:00Z"], ["clearing", "cleared", null],
+  ]) {
+    const result = await db.query("select public.record_account_auth_ban_state($1,$2,$3,$4,$5,$6) as changed",
+      [target, actor, from, to, until, "correction"]);
+    assert.equal(result.rows[0].changed, true);
+  }
   assert.equal(await change(false, "correction"), true);
   await asUser(target, targetSession);
   assert.equal(await active(), false, "old sessions remain blocked after restoration");
@@ -82,7 +104,7 @@ try {
   assert.equal(await active(), true);
   assert.equal(await visible(), 1);
   await privileged();
-  const events = await db.query("select action from public.platform_access_events where target_user_id=$1 order by created_at, action", [target]);
+  const events = await db.query("select action from public.platform_access_events where target_user_id=$1 and action in ('suspended','resumed') order by created_at, action", [target]);
   assert.deepEqual(events.rows.map(row => row.action).sort(), ["resumed", "suspended"]);
   console.log("PASS suspension, isolation, restoration, old/new sessions and atomic audit");
 } finally {

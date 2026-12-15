@@ -35,6 +35,7 @@ type AdminUser = {
     is_platform_admin: boolean;
     is_suspended: boolean;
     integration_cleanup_pending: boolean;
+    auth_suspension_pending: boolean;
 };
 
 const DEFAULT_TIMEZONE = "Europe/Berlin";
@@ -68,7 +69,7 @@ export default function AdminPage() {
     async function changeAccess(user: AdminUser, retryCleanup = false) {
         const suspended = retryCleanup || !user.is_suspended;
         const confirmation = suspended
-            ? translateText("Suspend this account for offboarding? Existing CloseFlow access will stop and connected integrations will be revoked.")
+            ? translateText("Suspend this account for offboarding? CloseFlow access and new sign-ins will stop, and connected integrations will be revoked.")
             : translateText("Restore this account? A new sign-in will be required.");
         if (!window.confirm(confirmation)) return;
         setAccessChanging(user.id);
@@ -85,10 +86,11 @@ export default function AdminPage() {
                 }),
             });
             if (!response.ok) throw new Error(await readApiError(response, translateText("Could not change account access.")));
-            const result = await response.json() as { integration_cleanup: "complete" | "pending" };
+            const result = await response.json() as { integration_cleanup: "complete" | "pending"; auth_suspension: "complete" | "pending" };
             const pending = result.integration_cleanup !== "complete";
-            setUsers(current => current.map(item => item.id === user.id ? { ...item, is_suspended: suspended, integration_cleanup_pending: pending } : item));
-            if (pending) setAccessError(translateText("Access is suspended. Integration cleanup is pending. Please retry."));
+            const authPending = result.auth_suspension !== "complete";
+            setUsers(current => current.map(item => item.id === user.id ? { ...item, is_suspended: suspended, integration_cleanup_pending: pending, auth_suspension_pending: authPending } : item));
+            if (pending || authPending) setAccessError(translateText("Access is suspended. Some offboarding steps need review."));
         } catch (error) {
             setAccessError(error instanceof Error ? error.message : translateText("Could not change account access."));
         } finally {
@@ -437,15 +439,15 @@ export default function AdminPage() {
                                             </td>
                                             <td className="px-3 py-4">
                                                 {user.is_suspended && <p className="mb-1 text-amber-400">{translateText("Access suspended")}</p>}
-                                                {user.integration_cleanup_pending && (
+                                                {(user.integration_cleanup_pending || user.auth_suspension_pending) && (
                                                     <button type="button" className="mb-1 block text-amber-400 underline"
                                                         disabled={accessChanging !== null} onClick={() => void changeAccess(user, true)}>
-                                                        {translateText("Retry integration cleanup")}
+                                                        {translateText("Retry offboarding steps")}
                                                     </button>
                                                 )}
                                                 {!user.is_platform_admin && (
                                                     <button type="button" className="text-cyan-400 underline"
-                                                        disabled={accessChanging !== null || user.integration_cleanup_pending}
+                                                        disabled={accessChanging !== null || user.integration_cleanup_pending || user.auth_suspension_pending}
                                                         onClick={() => void changeAccess(user)}>
                                                         {translateText(user.is_suspended ? "Restore access" : "Suspend access for offboarding")}
                                                     </button>

@@ -3,8 +3,11 @@
 export const germanTextTranslations: Record<string, string> = {
   "Access suspended": "Zugriff gesperrt",
   "Access is suspended. Integration cleanup is pending. Please retry.": "Der Zugriff ist gesperrt. Die Trennung der Integrationen steht noch aus. Bitte erneut versuchen.",
+  "Access is suspended. Some offboarding steps need review.": "Der Zugriff ist gesperrt. Einige Schritte der Kontosperrung müssen geprüft werden.",
+  "Retry offboarding steps": "Sperrschritte erneut prüfen",
   "Retry integration cleanup": "Integrationstrennung erneut versuchen",
   "Suspend this account for offboarding? Existing CloseFlow access will stop and connected integrations will be revoked.": "Dieses Konto wegen Ausscheidens sperren? Bestehende CloseFlow-Zugriffe werden beendet und verbundene Integrationen widerrufen.",
+  "Suspend this account for offboarding? CloseFlow access and new sign-ins will stop, and connected integrations will be revoked.": "Dieses Konto wegen Ausscheidens sperren? CloseFlow-Zugriffe und neue Anmeldungen werden unterbunden und verbundene Integrationen widerrufen.",
   "Account access": "Kontozugriff",
   "Could not change account access.": "Der Kontozugriff konnte nicht geändert werden.",
   "Restore access": "Zugriff wiederherstellen",

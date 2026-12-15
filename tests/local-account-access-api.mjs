@@ -28,6 +28,7 @@ const admin = createClient(url, serviceKey, options);
 const users = [];
 let workspaceId;
 let filePath;
+const extraWorkspaces = [];
 const db = new pg.Client({ host: "127.0.0.1", port: 54322, user: "postgres", password: "postgres", database: "postgres" });
 const endpoint = `http://127.0.0.1:${port}`;
 async function createUser(email) {
@@ -93,6 +94,11 @@ try {
   const file = await target.client.storage.from("closeflow-files").download(filePath);
   assert.ifError(file.error);
   const suspend = { user_id: target.id, suspended: true, reason: "offboarding" };
+  for (const path of ["/api/admin/overview", "/api/admin/users"]) {
+    assert.equal((await call(path, aal1)).status, 403, `${path} requires MFA`);
+    assert.equal((await call(path, target.token)).status, 403, `${path} requires platform admin`);
+    assert.equal((await call(path, aal2)).status, 200, `${path} permits platform admin with MFA`);
+  }
   assert.equal((await call("/api/admin/account-access", aal1, suspend)).status, 403);
   assert.equal((await call("/api/admin/account-access", target.token, suspend)).status, 403);
   assert.equal((await call("/api/admin/account-access", aal2, { ...suspend, user_id: actor.id })).status, 403);
@@ -105,7 +111,12 @@ try {
   assert.ifError(integration.error);
   const suspended = await call("/api/admin/account-access", aal2, suspend);
   assert.equal(suspended.status, 200);
-  assert.equal((await suspended.json()).integration_cleanup, "pending");
+  const suspensionResult = await suspended.json();
+  assert.equal(suspensionResult.integration_cleanup, "pending");
+  assert.equal(suspensionResult.auth_suspension, "complete");
+  const suspendedLogin = createClient(url, publicKey, options);
+  assert.ok((await suspendedLogin.auth.signInWithPassword({ email: target.email, password: target.password })).error,
+    "Auth must reject a new login during suspension");
   const blockedWrite = await admin.from("user_integrations").update({ account_label: "blocked" }).eq("user_id", target.id);
   assert.ok(blockedWrite.error, "suspended integration writes must be rejected");
   assert.equal((await call("/api/admin/account-access", aal2, { user_id: target.id, suspended: false, reason: "correction" })).status, 409);
@@ -129,7 +140,32 @@ try {
   assert.ifError((await fresh.storage.from("closeflow-files").download(filePath)).error);
   const events = await admin.from("platform_access_events").select("action, provider, actor_user_id").eq("target_user_id", target.id);
   assert.ifError(events.error);
-  assert.deepEqual(events.data.map(row => row.action).sort(), ["integration_revoked", "resumed", "suspended"]);
+  assert.deepEqual(events.data.filter(row => row.action !== "auth_ban_state_changed").map(row => row.action).sort(), ["integration_revoked", "resumed", "suspended"]);
+  assert.equal(events.data.filter(row => row.action === "auth_ban_state_changed").length, 4);
+  // An independently imposed Auth ban must survive a CloseFlow suspension and restore attempt.
+  const external = await createUser(`closeflow-external-ban-${randomUUID()}@example.invalid`);
+  assert.ifError((await admin.auth.admin.updateUserById(external.id, { ban_duration: "1h" })).error);
+  const externalSuspend = await call("/api/admin/account-access", aal2, { ...suspend, user_id: external.id });
+  assert.equal(externalSuspend.status, 200);
+  assert.equal((await externalSuspend.json()).auth_suspension, "complete");
+  const externalRestore = { user_id: external.id, suspended: false, reason: "correction" };
+  assert.equal((await call("/api/admin/account-access", aal2, externalRestore)).status, 409);
+  const stillBanned = await admin.auth.admin.getUserById(external.id);
+  assert.ok(Date.parse(stillBanned.data.user.banned_until) > Date.now());
+  assert.ifError((await admin.auth.admin.updateUserById(external.id, { ban_duration: "none" })).error);
+  assert.equal((await call("/api/admin/account-access", aal2, externalRestore)).status, 200);
+  const newcomer = await createUser(`closeflow-onboarding-api-${randomUUID()}@example.invalid`);
+  const onboardingBody = { companyName: `Local ${randomUUID()}`, quickStartMode: "lead",
+    leadName: "Local Lead", leadCompany: "Local Company", leadStatus: "new", leadValue: "125" };
+  const onboard = await call("/api/onboarding", newcomer.token, onboardingBody);
+  assert.equal(onboard.status, 200);
+  const onboarded = await onboard.json();
+  extraWorkspaces.push(onboarded.workspace_id);
+  const seed = await admin.from("leads").select("user_id, value").eq("workspace_id", onboarded.workspace_id).single();
+  assert.ifError(seed.error);
+  assert.equal(seed.data.user_id, newcomer.id);
+  assert.equal(Number(seed.data.value), 125);
+  assert.equal((await call("/api/onboarding", newcomer.token, onboardingBody)).status, 200);
   assert.ok(events.data.every(row => row.actor_user_id === actor.id));
   assert.equal(events.data.find(row => row.action === "integration_revoked")?.provider, "slack");
   console.log("PASS local admin MFA, suspension, existing session, restoration, fresh login and audit");
@@ -142,6 +178,7 @@ try {
   };
   if (filePath) await clean(() => admin.storage.from("closeflow-files").remove([filePath]));
   if (workspaceId) await clean(() => admin.from("workspaces").delete().eq("id", workspaceId));
+  for (const id of extraWorkspaces) await clean(() => admin.from("workspaces").delete().eq("id", id));
   await clean(async () => {
     await db.connect();
     try {

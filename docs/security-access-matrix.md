@@ -29,6 +29,8 @@ Die Tabelle beschreibt allgemeine Rechte. Einladungen, Rollenänderungen und Lö
 | Sperrstatus und Plattform-Audit | Keine direkten Clientrechte. Server darf lesen, Änderungen erfolgen über die geschützte Funktion. | `test:local-access-grants` |
 | Data API | Angemeldete Aufrufe benötigen eine aktive Sitzung. Die Vorabprüfung gilt auch für RPCs mit erhöhten Rechten. | Lokaler HTTP-Sperrtest |
 | Integrationen | Gesperrte Konten können keine neuen Verbindungen speichern oder Google-Zugangsdaten verwenden. Die Freigabe wartet auf die bestätigte Trennung. | Lokaler HTTP-Test und simulierte Anbieterantworten |
+| Erstsetup | Die angemeldete Person erstellt ausschließlich den eigenen ersten Workspace mit Profil und optionalem Start-Lead in einer Transaktion. Der Serverpfad verwendet dafür keine Service Role mehr. | `test:local-scoped-onboarding` und lokaler HTTP-Test |
+| Auth-Sperre | Nur der Plattform-Admin mit MFA darf die Anwendungssperre auslösen. Auth-Sperrzustände werden mit Vergleich des vorherigen Zustands und Audit gespeichert. | Lokaler HTTP-Test und `test:access-governance` |
 
 Die Service Role bleibt für den Server hochprivilegiert. Ihr Einsatz muss je Anwendungsfunktion begründet und bei Änderungen erneut geprüft werden. Die Matrix enthält die geprüften Zugriffsgruppen und ersetzt keine vollständige Einzelabnahme aller Serveraktionen oder zukünftiger Datenbankobjekte.
 
@@ -44,10 +46,13 @@ npm run test:local-access-grants
 npm run test:local-account-access
 npm run test:access-governance
 npm run test:integrations
+npm run test:local-scoped-onboarding
 npm run test:legacy-table-rls
 npm run test:privileged-workspace-rls
 npm run test:rls-matrix
 npm run test:rls-leak
 ```
+
+Für `test:local-scoped-onboarding` muss zusätzlich `CLOSEFLOW_LOCAL_ONBOARDING_TEST=1` gesetzt sein. Der Test akzeptiert ausschließlich lokale Supabase-URLs und bereinigt seine synthetischen Konten.
 
 Für den HTTP-Test nach einem lokalen `npm run build` zusätzlich `CLOSEFLOW_LOCAL_ACCESS_API_TEST=1` setzen und `npm run test:local-account-access-api` ausführen. Er benötigt eine lokale Supabase-Instanz mit angewandter Migration und einen freien Port 3002. Der Test erstellt und entfernt synthetische Konten und eine Datei.

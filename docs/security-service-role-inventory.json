@@ -9,7 +9,6 @@
   "src/app/api/feedback/route.ts": "Feedback-Eingang nach Prüfung des Workspace-Links; Lesepfad nutzt Benutzerrechte",
   "src/app/api/health/route.ts": "Datenbank-Verfügbarkeitsprüfung ohne Ausgabe von Datensätzen",
   "src/app/api/maintenance/access/route.ts": "Gemeinsames Limit für Wartungszugang",
-  "src/app/api/onboarding/route.ts": "Initialisierung von Profil und Startdaten für den angemeldeten Nutzer",
   "src/app/api/profile/delete/route.ts": "Kontolöschung nach Anmeldung, MFA und Bestätigung",
   "src/app/api/stripe/webhook/route.ts": "Abgleich von Abonnements nach Stripe-Signaturprüfung",
   "src/app/feedback/[workspaceId]/page.tsx": "Workspace-Name nach Prüfung des Feedback-Links",

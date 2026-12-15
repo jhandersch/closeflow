@@ -14,6 +14,7 @@ const functions = [
   ["public.check_rate_limit(text,integer,integer)", false],
   ["public.set_account_access_suspension(uuid,uuid,boolean,text)", false],
   ["public.finish_account_integration_revocation(uuid,uuid,text,text)", false],
+  ["public.record_account_auth_ban_state(uuid,uuid,text,text,timestamptz,text)", false],
 ];
 await db.connect();
 try {

@@ -52,10 +52,11 @@ export async function GET(request: Request) {
 
         const ids = (data.users || []).map((user) => user.id);
         const suspensions = ids.length
-            ? await admin.from("account_access_suspensions").select("user_id, resumed_at").in("user_id", ids)
+            ? await admin.from("account_access_suspensions").select("user_id, resumed_at, auth_ban_state").in("user_id", ids)
             : { data: [], error: null };
         if (suspensions.error) return NextResponse.json({ error: "Could not load access status." }, { status: 503 });
         const suspendedIds = new Set((suspensions.data || []).filter((row) => !row.resumed_at).map((row) => row.user_id));
+        const authPendingIds = new Set((suspensions.data || []).filter(row => !row.resumed_at && !["managed", "external"].includes(row.auth_ban_state)).map(row => row.user_id));
         const integrations = suspendedIds.size
             ? await admin.from("user_integrations").select("user_id").in("user_id", [...suspendedIds])
             : { data: [], error: null };
@@ -76,6 +77,7 @@ export async function GET(request: Request) {
             is_platform_admin: isPlatformAdminUser(user),
             is_suspended: suspendedIds.has(user.id),
             integration_cleanup_pending: pendingIds.has(user.id),
+            auth_suspension_pending: authPendingIds.has(user.id),
         }));
 
         return NextResponse.json({
