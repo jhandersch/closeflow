@@ -67,7 +67,8 @@ function Test-CloseFlowStorageBackup {
     $root = (Resolve-Path -LiteralPath (Join-Path $BackupDir 'storage-files')).ProviderPath.TrimEnd('\')
     $prefix = $root + '\'
     if (((Get-Item -LiteralPath $root -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Storage-Ordner ist eine Verknuepfung.' }
-    $manifest = @(Get-Content -LiteralPath (Join-Path $BackupDir 'storage-files-manifest.json') -Raw | ConvertFrom-Json)
+    $parsedManifest = Get-Content -LiteralPath (Join-Path $BackupDir 'storage-files-manifest.json') -Raw | ConvertFrom-Json
+    $manifest = @($parsedManifest | ForEach-Object { $_ })
     if ($manifest.Count -eq 0) { throw 'Storage-Manifest ist leer.' }
     $seen = @{}
     foreach ($entry in $manifest) {

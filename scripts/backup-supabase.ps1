@@ -59,7 +59,9 @@ try {
         $inventorySql = "select coalesce(json_agg(json_build_object('bucket', bucket_id, 'name', name, 'size', (metadata->>'size')::bigint) order by bucket_id, name), '[]'::json) from storage.objects"
         $inventoryJson = & docker @dockerArgs psql -Atc $inventorySql
         if ($LASTEXITCODE -ne 0) { throw 'Storage-Inventar konnte nicht gelesen werden.' }
-        $inventory = @($inventoryJson | ConvertFrom-Json)
+        # Windows PowerShell 5.1 gibt JSON-Arrays als einzelnes Array aus.
+        $parsedInventory = ConvertFrom-Json -InputObject ($inventoryJson -join "`n")
+        $inventory = @($parsedInventory | ForEach-Object { $_ })
         if ($inventory.Count -ne [int]$objects) { throw 'Storage-Inventar hat sich waehrend der Sicherung geaendert.' }
         Copy-CloseFlowStorageBackup -Inventory $inventory -SourceDir $StorageBackupDir -DestinationDir (Join-Path $runDir 'storage-files')
     }

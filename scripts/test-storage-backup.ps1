@@ -9,10 +9,14 @@ $backup = Join-Path $root 'backup'
 try {
     New-Item -ItemType Directory -Path (Join-Path $source 'bucket\nested'), $backup -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $source 'bucket\nested\sample.txt'), 'test')
-    $inventory = @([pscustomobject]@{ bucket = 'bucket'; name = 'nested/sample.txt'; size = 4 })
+    [IO.File]::WriteAllText((Join-Path $source 'bucket\nested\second.txt'), 'data')
+    $inventoryJson = '[{"bucket":"bucket","name":"nested/sample.txt","size":4},{"bucket":"bucket","name":"nested/second.txt","size":4}]'
+    $parsedInventory = ConvertFrom-Json -InputObject $inventoryJson
+    $inventory = @($parsedInventory | ForEach-Object { $_ })
+    if ($inventory.Count -ne 2) { throw 'JSON-Inventar wurde falsch gezaehlt.' }
     Copy-CloseFlowStorageBackup -Inventory $inventory -SourceDir $source -DestinationDir (Join-Path $backup 'storage-files')
     Test-CloseFlowStorageBackup -BackupDir $backup
-    [IO.File]::WriteAllText((Join-Path $backup 'storage-files\bucket\nested\sample.txt'), 'oops')
+    [IO.File]::WriteAllText((Join-Path $backup 'storage-files\bucket\nested\second.txt'), 'oops')
     $tamperDetected = $false
     try { Test-CloseFlowStorageBackup -BackupDir $backup } catch { $tamperDetected = $true }
     if (-not $tamperDetected) { throw 'Geaenderte Datei wurde nicht erkannt.' }
