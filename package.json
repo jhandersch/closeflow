@@ -37,6 +37,7 @@
     "test:session-timeout": "node --experimental-strip-types --test tests/session-timeout.test.mjs tests/session-idle-monitor.test.mjs tests/session-activity-reporter.test.mjs",
     "test:local-session-idle": "node tests/local-session-idle-timeout.mjs",
     "test:local-auth-mail-lifecycle": "node tests/local-auth-mail-lifecycle.mjs",
+    "test:local-password-session-revocation": "node --experimental-strip-types tests/local-password-session-revocation.mjs",
     "test:invite-email-confirmation": "node --test tests/invite-email-confirmation.test.mjs",
     "test:rate-limit-fail-closed": "node --test tests/rate-limit-fail-closed.test.mjs",
     "test:critical-rate-limit-coverage": "node --test tests/critical-rate-limit-coverage.test.mjs",
