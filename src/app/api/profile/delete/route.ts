@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { revokeGoogleToken, type GoogleCredentials } from "@/lib/integrations/google";
 import { loadIntegration } from "@/lib/integrations/store";
@@ -28,9 +28,7 @@ export async function POST(request: Request) {
     if (!url || !serviceRole) {
         return NextResponse.json({ error: "Deletion backend not configured" }, { status: 500 });
     }
-    const admin = createClient(url, serviceRole, {
-        auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = createAdminClient("account-delete");
     // One transaction: hand shared-workspace rows to the owner, remove solo data, or refuse.
     const googleIntegration = await loadIntegration<GoogleCredentials>(user.id, "google").catch(() => null);
     const { data: cleanupStatus, error: cleanupError } = await admin.rpc("delete_account_data", {

@@ -29,7 +29,7 @@ type AuditInput = {
  */
 export async function recordAuditEvent(input: AuditInput): Promise<boolean> {
   try {
-    const { error } = await createAdminClient().from("audit_logs").insert({
+    const { error } = await createAdminClient("audit-write").from("audit_logs").insert({
       workspace_id: input.workspaceId,
       actor_user_id: input.actorUserId,
       event_type: input.eventType,

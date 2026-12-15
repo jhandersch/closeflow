@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "./supabase/admin";
 import { NextResponse } from "next/server";
 
 type RateLimitEntry = {
@@ -68,9 +68,7 @@ export async function checkRateLimit(key: string, options: RateLimitOptions): Pr
             : rateLimit(key, options);
     }
     try {
-        const admin = createClient(url, serviceRole, {
-            auth: { persistSession: false, autoRefreshToken: false },
-        });
+        const admin = createAdminClient("rate-limit");
         const { data, error } = await admin.rpc("check_rate_limit", {
             p_key: key,
             p_limit: options.limit,

@@ -21,7 +21,7 @@ export const publicBaseUrl = () => {
  */
 export async function sendEmailAlert(userId: string, item: { title: string; message: string }) {
   try {
-    const admin = createAdminClient();
+    const admin = createAdminClient("email-alert");
     if ((await getSuspendedAccountIds(admin, [userId])).has(userId)) return "skipped";
     const { data, error } = await admin.auth.admin.getUserById(userId);
     const user = data?.user;

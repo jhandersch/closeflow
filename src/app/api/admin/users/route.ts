@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     }
 
     try {
-        const admin = createAdminClient();
+        const admin = createAdminClient("admin-users");
 
         const { data, error: usersError } =
             await admin.auth.admin.listUsers({

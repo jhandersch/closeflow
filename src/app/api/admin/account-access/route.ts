@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
   if (body.user_id === user.id) return NextResponse.json({ error: "Cannot change your own access." }, { status: 403 });
-  const admin = createAdminClient();
+  const admin = createAdminClient("admin-access");
   const target = await admin.auth.admin.getUserById(body.user_id);
   if (target.error || !target.data.user) return NextResponse.json({ error: "Account not found." }, { status: 404 });
   if (isPlatformAdminUser(target.data.user)) {

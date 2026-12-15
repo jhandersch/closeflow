@@ -105,7 +105,15 @@ Die lokal angewandten Migrationen `20261215172002` und `20261215172143` entziehe
 
 Die Migrationen benötigen den zugehörigen Anwendungscode. Vor einem Produktionsrollout die bisherigen Migrationen und Sicherung prüfen, ein Wartungsfenster einplanen und die beiden Migrationen nach den vorherigen anwenden. Anschließend den passenden Code ausrollen und die freigegebenen Funktionstests wiederholen. Für einen Rollback auf älteren Code wären die früheren Tabellenrechte gezielt wiederherzustellen. Die bisherigen Sperrkontrollen müssen dabei erhalten bleiben. Production wurde für diese Änderungen noch nicht abgenommen.
 
-Die Service Role hat weiterhin weitreichende Rechte auf andere Objekte und Zugriff auf die Auth-Verwaltung. Die Begrenzung dieser drei Tabellen allein schließt Punkt 1.12 deshalb nicht ab. Die übrigen privilegierten Aufrufe und ihre benötigten Rechte müssen einzeln geprüft werden.
+Die Begrenzung dieser drei Tabellen war ein Zwischenschritt. Die anschließende Migration begrenzt die weiteren direkten Backend-Tabellenrechte. Die Service Role bleibt für die Supabase-Auth-Verwaltung privilegiert.
+
+## Backend-Rechte und Produktionsrollout
+
+Die Migration `20261215174143` begrenzt lokal die direkten Tabellenrechte der Service Role auf die in der [Berechtigungsmatrix](security-access-matrix.md) aufgeführten Operationen. Der Server verwendet zweckgebundene Clients. Die Auth-Verwaltung benötigt weiterhin die privilegierte Supabase-Identität. Die Anwendung begrenzt deren Verwendung je Aufgabe. Die lokalen Rechte-, Funktions- und HTTP-Tests prüfen die angegebenen Grenzen.
+
+Feedback-Links verwenden künftig `FEEDBACK_SIGNING_SECRET` mit mindestens 32 zufälligen Zeichen. Vor dem Rollout muss ein eigener Wert in der Produktionsumgebung hinterlegt werden. Mit dem Wechsel werden bisher mit der Service Role signierte Feedback-Links ungültig. Betroffene Links müssen neu erstellt werden.
+
+Vor der Produktionsmigration den aktuellen Berechtigungsstand und eine wiederherstellbare Sicherung erfassen. Externe Betriebs- und Testskripte mit direktem Service-Role-Zugriff können durch die neuen Rechte ausfallen und benötigen einen gesondert autorisierten Betriebszugang. Der am 15.12.2026 gelesene Produktionsstand endet bei `20261215054154`. Die ausstehenden Migrationen `20261215152142`, `20261215162754`, `20261215163159`, `20261215165820`, `20261215170153`, `20261215172002`, `20261215172143` und `20261215174143` in dieser Reihenfolge prüfen und anwenden. Datenbank und passenden Anwendungscode in einem abgestimmten Wartungsfenster umstellen. Für den Rückfall die zuvor gesicherten Tabellenrechte gezielt wiederherstellen und die passende Anwendungsversion verwenden. Danach die freigegebenen Funktionstests und die Rechteprüfung in Production wiederholen. Die Produktionsabnahme ist noch offen.
 
 ## Quellen
 

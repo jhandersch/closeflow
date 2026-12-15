@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await purgeExpiredAuditLogs(createAdminClient());
+    const result = await purgeExpiredAuditLogs(createAdminClient("cron-retention"));
     return NextResponse.json({ ok: true, retentionMonths: 12, ...result });
   } catch (error) {
     console.error(

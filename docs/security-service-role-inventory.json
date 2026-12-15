@@ -15,7 +15,6 @@
   "src/lib/aiCost.ts": "Erfassung von KI-Nutzung, falls kein Benutzerclient übergeben wurde",
   "src/lib/auditLog.ts": "Schreiben von Audit-Ereignissen",
   "src/lib/emailAlerts.ts": "Versand an zustimmende, nicht gesperrte Konten",
-  "src/lib/feedbackToken.ts": "Signaturprüfung und Erstellung von Feedback-Links",
   "src/lib/integrations/store.ts": "Verschlüsselte Integrationsdaten und Sperrprüfung je Nutzer",
   "src/lib/rateLimit.ts": "Gemeinsames Anfragelimit über die Datenbank",
   "src/lib/supabase/admin.ts": "Zentrale Erstellung des privilegierten Clients",

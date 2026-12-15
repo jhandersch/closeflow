@@ -13,7 +13,7 @@ export const TIME_BASED_EVENTS = [...Object.keys(IDLE_EVENTS), "task.overdue"];
 const BATCH_LIMIT = 200;
 
 async function suspendedUsers(userIds: (string | null | undefined)[]) {
-  return getSuspendedAccountIds(createAdminClient(), userIds);
+  return getSuspendedAccountIds(createAdminClient("account-status"), userIds);
 }
 
 /*

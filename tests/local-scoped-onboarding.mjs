@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only functional test of the narrowly scoped onboarding operation.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -39,19 +40,19 @@ try {
   const suffix = randomUUID();
   const invalid = await a.client.rpc(operation, { ...payload(suffix), p_lead_status: "invalid" });
   assert.ok(invalid.error);
-  const before = await admin.from("workspaces").select("id").eq("owner_id", a.id);
+  const before = await localFixtures.from("workspaces").select("id").eq("owner_id", a.id);
   assert.ifError(before.error);
   assert.equal(before.data.length, 0, "invalid input must leave no workspace");
   const created = await a.client.rpc(operation, payload(suffix));
   assert.ifError(created.error);
   const workspaceId = created.data[0].workspace_id;
-  const membership = await admin.from("workspace_members").select("role").eq("workspace_id", workspaceId).eq("user_id", a.id).single();
+  const membership = await localFixtures.from("workspace_members").select("role").eq("workspace_id", workspaceId).eq("user_id", a.id).single();
   assert.ifError(membership.error);
   assert.equal(membership.data.role, "owner");
-  const profile = await admin.from("profiles").select("company_name").eq("id", a.id).single();
+  const profile = await localFixtures.from("profiles").select("company_name").eq("id", a.id).single();
   assert.ifError(profile.error);
   assert.equal(profile.data.company_name, payload(suffix).p_name);
-  const lead = await admin.from("leads").select("user_id, name, value").eq("workspace_id", workspaceId).single();
+  const lead = await localFixtures.from("leads").select("user_id, name, value").eq("workspace_id", workspaceId).single();
   assert.ifError(lead.error);
   assert.equal(lead.data.user_id, a.id);
   assert.equal(lead.data.name, "Test Lead");
@@ -59,7 +60,7 @@ try {
   assert.ok((await a.client.rpc(operation, payload(randomUUID()))).error, "repeat setup must be rejected");
   const demo = await b.client.rpc(operation, payload(randomUUID(), "demo"));
   assert.ifError(demo.error);
-  const demoLeads = await admin.from("leads").select("id").eq("workspace_id", demo.data[0].workspace_id);
+  const demoLeads = await localFixtures.from("leads").select("id").eq("workspace_id", demo.data[0].workspace_id);
   assert.ifError(demoLeads.error);
   assert.equal(demoLeads.data.length, 0);
   const foreign = await b.client.from("workspaces").select("id").eq("id", workspaceId);
@@ -71,7 +72,7 @@ try {
 } finally {
   let failed = false;
   for (const id of ids) {
-    const removed = await admin.from("workspaces").delete().eq("owner_id", id);
+    const removed = await localFixtures.from("workspaces").delete().eq("owner_id", id);
     if (removed.error) failed = true;
     if ((await admin.auth.admin.deleteUser(id)).error) failed = true;
   }

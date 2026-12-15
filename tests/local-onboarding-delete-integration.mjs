@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only onboarding and account-deletion route tests (two synthetic tenants).
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY,
 // LOCAL_JWT_SECRET, BASE_URL. Refuses non-loopback targets. Never reads .env.local.
@@ -75,13 +76,13 @@ const bearer = (token, body) => ({
 });
 const post = (path, init) => fetch(new URL(path, BASE_URL), init);
 const mkWorkspace = async (owner, name) => {
-  const ws = await admin.from("workspaces").insert({ name, owner_id: owner, plan: "free" }).select("id").single();
+  const ws = await localFixtures.from("workspaces").insert({ name, owner_id: owner, plan: "free" }).select("id").single();
   assert.ifError(ws.error);
-  assert.ifError((await admin.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: owner, role: "owner" })).error);
+  assert.ifError((await localFixtures.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: owner, role: "owner" })).error);
   return ws.data.id;
 };
 const addLead = async (ws, user, name) => {
-  const r = await admin.from("leads").insert({ workspace_id: ws, user_id: user, name, company: "X", status: "new" }).select("id").single();
+  const r = await localFixtures.from("leads").insert({ workspace_id: ws, user_id: user, name, company: "X", status: "new" }).select("id").single();
   assert.ifError(r.error);
   return r.data.id;
 };
@@ -117,7 +118,7 @@ try {
     assert.equal(u.data.user.user_metadata?.onboarding_completed, true, "onboarding_completed was never set");
   });
   await check("onboarding: exactly one workspace and member for user", async () => {
-    const m = await admin.from("workspace_members").select("workspace_id").eq("user_id", U.id);
+    const m = await localFixtures.from("workspace_members").select("workspace_id").eq("user_id", U.id);
     assert.equal(m.data.length, 1);
   });
 
@@ -126,11 +127,11 @@ try {
   const M = await makeUser("member");
   const X = await makeUser("other");
   const wsShared = await mkWorkspace(O.id, "LOCAL-SHARED");
-  assert.ifError((await admin.from("workspace_members").insert({ workspace_id: wsShared, user_id: M.id, role: "member" })).error);
+  assert.ifError((await localFixtures.from("workspace_members").insert({ workspace_id: wsShared, user_id: M.id, role: "member" })).error);
   const wsX = await mkWorkspace(X.id, "LOCAL-OTHER");
   const leadO = await addLead(wsShared, O.id, "Owner Lead");
   const leadM = await addLead(wsShared, M.id, "Member Lead");
-const evM = await admin.from("calendar_events").insert({ workspace_id: wsShared, user_id: M.id, title: "Shared meeting", scheduled_at: new Date().toISOString() }).select("id").single();
+const evM = await localFixtures.from("calendar_events").insert({ workspace_id: wsShared, user_id: M.id, title: "Shared meeting", scheduled_at: new Date().toISOString() }).select("id").single();
 assert.ifError(evM.error);
   const leadX = await addLead(wsX, X.id, "Other Lead");
   const del = async (u, aal2, body) => post("/api/profile/delete", bearer(aal2 ? await aal2Token(u) : u.token, body));
@@ -150,35 +151,35 @@ assert.ifError(evM.error);
     const r = await del(M, true, { confirmation: "DELETE" });
     assert.equal(r.status, 200, await r.text());
     assert.equal(await userExists(M.id), false);
-    const lx = await admin.from("leads").select("id").eq("id", leadX);
+    const lx = await localFixtures.from("leads").select("id").eq("id", leadX);
     assert.equal(lx.data.length, 1, "unrelated tenant lead lost");
   });
   await check("delete member: shared workspace and OWNER's leads survive", async () => {
-    const w = await admin.from("workspaces").select("id").eq("id", wsShared);
+    const w = await localFixtures.from("workspaces").select("id").eq("id", wsShared);
     assert.equal(w.data.length, 1, "shared workspace was destroyed by a member deleting their account");
-    const lo = await admin.from("leads").select("id").eq("id", leadO);
+    const lo = await localFixtures.from("leads").select("id").eq("id", leadO);
     assert.equal(lo.data.length, 1, "owner's lead was lost");
   });
   await check("delete member: member's team-visible leads are retained for the workspace (reported if not)", async () => {
-    const lm = await admin.from("leads").select("id").eq("id", leadM);
+    const lm = await localFixtures.from("leads").select("id").eq("id", leadM);
     assert.equal(lm.data.length, 1, "member's leads in the shared workspace were hard-deleted");
   });
 
   await check("delete member: calendar event in shared workspace retained and reassigned to owner", async () => {
-    const ev = await admin.from("calendar_events").select("id,user_id").eq("id", evM.data.id);
+    const ev = await localFixtures.from("calendar_events").select("id,user_id").eq("id", evM.data.id);
     assert.equal(ev.data.length, 1, "calendar event was cascade-deleted");
     assert.equal(ev.data[0].user_id, O.id);
-    const lm = await admin.from("leads").select("user_id").eq("id", leadM).single();
+    const lm = await localFixtures.from("leads").select("user_id").eq("id", leadM).single();
     assert.equal(lm.data.user_id, O.id);
   });
 
   const M2 = await makeUser("member2");
-  assert.ifError((await admin.from("workspace_members").insert({ workspace_id: wsShared, user_id: M2.id, role: "member" })).error);
+  assert.ifError((await localFixtures.from("workspace_members").insert({ workspace_id: wsShared, user_id: M2.id, role: "member" })).error);
   const leadM2 = await addLead(wsShared, M2.id, "Member2 Lead");
   await check("delete OWNER (aal2): shared workspace with other members must not be silently destroyed", async () => {
     const r = await del(O, true, { confirmation: "DELETE" });
-    const w = await admin.from("workspaces").select("id").eq("id", wsShared);
-    const l2 = await admin.from("leads").select("id").eq("id", leadM2);
+    const w = await localFixtures.from("workspaces").select("id").eq("id", wsShared);
+    const l2 = await localFixtures.from("leads").select("id").eq("id", leadM2);
     assert.ok(
       r.status === 409 && w.data.length === 1 && l2.data.length === 1,
       `status ${r.status}; workspace survives=${w.data.length === 1}; remaining member's lead survives=${l2.data.length === 1}`,
@@ -193,14 +194,13 @@ assert.ifError(evM.error);
     const r = await del(S, true, { confirmation: "DELETE" });
     assert.equal(r.status, 200, await r.text());
     assert.equal(await userExists(S.id), false);
-    assert.equal((await admin.from("leads").select("id").eq("id", leadS)).data.length, 0);
-    assert.equal((await admin.from("workspaces").select("id").eq("id", wsS)).data.length, 0);
-    assert.equal((await admin.from("leads").select("id").eq("id", leadX)).data.length, 1, "other tenant lead lost");
+    assert.equal((await localFixtures.from("leads").select("id").eq("id", leadS)).data.length, 0);
+    assert.equal((await localFixtures.from("workspaces").select("id").eq("id", wsS)).data.length, 0);
+    assert.equal((await localFixtures.from("leads").select("id").eq("id", leadX)).data.length, 1, "other tenant lead lost");
   });
 } finally {
+  if (known.length) await localFixtures.from("workspaces").delete().in("owner_id", known);
   for (const id of known) await admin.auth.admin.deleteUser(id).catch(() => {});
-  await admin.from("workspaces").delete().like("name", "LOCAL-%");
-  await admin.from("workspaces").delete().eq("name", "Agentur Eins");
 }
 console.log(failures ? `FAILED: ${failures}` : "ALL PASS");
 process.exit(failures ? 1 : 0);

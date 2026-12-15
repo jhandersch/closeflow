@@ -33,9 +33,22 @@ Die Tabelle beschreibt allgemeine Rechte. Einladungen, Rollenänderungen und Lö
 | Erstsetup | Die angemeldete Person erstellt ausschließlich den eigenen ersten Workspace mit Profil und optionalem Start-Lead in einer Transaktion. Der Serverpfad verwendet dafür keine Service Role mehr. | `test:local-scoped-onboarding` und lokaler HTTP-Test |
 | Auth-Sperre | Nur der Plattform-Admin mit MFA darf die Anwendungssperre auslösen. Auth-Sperrzustände werden mit Vergleich des vorherigen Zustands und Audit gespeichert. | Lokaler HTTP-Test und `test:access-governance` |
 
-Die Service Role bleibt für den Server hochprivilegiert. Die begrenzten Funktionen sind nur für diese Rolle ausführbar und erlauben weiterhin den Zugriff auf die jeweils übergebene Nutzer-ID. Ihr Einsatz muss je Anwendungsfunktion begründet und bei Änderungen erneut geprüft werden. Die Matrix enthält die geprüften Zugriffsgruppen. Die vollständige Einzelabnahme aller Serveraktionen und zukünftiger Datenbankobjekte steht aus.
+## Serverrechte
 
-Die [Inventur privilegierter Aufrufstellen](security-service-role-inventory.json) benennt die Zwecke der derzeit direkt erkannten Stellen. `test:access-governance` gleicht die erkannten Referenzen mit dieser Liste ab. Der Test prüft die Liste und ihre Vollständigkeit für die verwendeten Code-Muster. Die Service Role bleibt dabei uneingeschränkt. Die Autorisierung indirekter Aufrufe ist einzeln zu bestätigen. Bei Änderungen sind Zweck, Eingabeprüfung und tatsächliche Datenzugriffe einzeln zu prüfen.
+Die lokale Migration `20261215174143` beschränkt direkte Tabellenrechte der Service Role auf die für Hintergrundjobs und Plattform-Administration benötigten Operationen. Die übrigen Anwendungstabellen erhalten keine direkten Rechte. Die lokalen Datenbanktests vergleichen alle vorhandenen öffentlichen Tabellen mit der erlaubten Matrix. Neue Tabellen mit zusätzlichen Service-Role-Rechten lassen den Test fehlschlagen.
+
+| Zweck | Erlaubte direkte Tabellenoperationen |
+|---|---|
+| Plattformübersicht | Lesen von Workspaces, Profilen, Leads, Abonnements, Nutzung und Audit |
+| Automationen | Lesen von Automationen, Leads, Aufgaben und Aktivitäten, Ändern von Leads, Anlegen von Aufgaben und Aktivitäten, Anlegen und Ändern von Ausführungseinträgen |
+| Benachrichtigungen | Lesen von Mitgliedschaften, Leads und Aktivitäten |
+| Abrechnung | Lesen, Anlegen und Ändern von Abonnements |
+| Feedback und Audit | Feedback-Seite liest den Workspace-Namen, Feedback und Audit schreiben Audit-Einträge |
+| Zustandsprüfung | Gesundheitsprüfung liest den Workspace-Status per HEAD. Sperrstatus, Rate-Limits, Kontolöschung, Integrationen und Aufbewahrung verwenden definierte RPCs. |
+
+`src/lib/supabase/serviceScopes.ts` begrenzt die Anwendung zusätzlich nach Aufgabe, HTTP-Methode und Ziel. Workspace-bezogene Hintergrundabfragen und Abrechnung verlangen die vorgesehenen Filter. Die Service Role bleibt als Supabase-Identität für die Auth-Verwaltung hochprivilegiert. Die Transportbegrenzung gilt innerhalb der Anwendung. Die Datenbankrechte gelten unabhängig davon. Die geschützten Funktionen erlauben den Zugriff auf die jeweils übergebene Nutzer-ID.
+
+Die [Inventur privilegierter Aufrufstellen](security-service-role-inventory.json) benennt die Zwecke der derzeit direkt erkannten Stellen. `test:access-governance` gleicht die Referenzen mit dieser Liste ab und prüft die Aufgabengrenzen. Der Quellcode-Abgleich erfasst die verwendeten Muster. Bei Änderungen sind Zweck, Eingabeprüfung und tatsächliche Datenzugriffe einzeln zu prüfen.
 
 ## Wiederholung
 
@@ -48,6 +61,7 @@ npm run test:local-account-access
 npm run test:access-governance
 npm run test:integrations
 npm run test:local-scoped-onboarding
+npm run test:local-service-workflows
 npm run test:legacy-table-rls
 npm run test:privileged-workspace-rls
 npm run test:rls-matrix
@@ -57,3 +71,5 @@ npm run test:rls-leak
 Für `test:local-scoped-onboarding` muss zusätzlich `CLOSEFLOW_LOCAL_ONBOARDING_TEST=1` gesetzt sein. Der Test akzeptiert ausschließlich lokale Supabase-URLs und bereinigt seine synthetischen Konten.
 
 Für den HTTP-Test nach einem lokalen `npm run build` zusätzlich `CLOSEFLOW_LOCAL_ACCESS_API_TEST=1` setzen und `npm run test:local-account-access-api` ausführen. Er benötigt eine lokale Supabase-Instanz mit angewandter Migration und einen freien Port 3002. Der Test erstellt und entfernt synthetische Konten und eine Datei.
+
+Für `test:local-service-workflows` zusätzlich `CLOSEFLOW_LOCAL_SERVICE_TEST=1` setzen. Der Test startet einen lokalen Server und prüft Feedback, Cron-Zugriff und simulierte Stripe-Ereignisse. Lokale Fixtures verwenden eine separate PostgreSQL-Verbindung. Sie benötigen keine zusätzlichen Rechte der Anwendungsrolle.

@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only Stripe billing route authorization tests (paths that never reach Stripe).
 // Server must run WITHOUT STRIPE_PRO_PRICE_ID / STRIPE_BUSINESS_PRICE_ID / STRIPE_SECRET_KEY real values.
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
@@ -48,11 +49,11 @@ try {
   const owner = await makeUser("bill-owner");
   const member = await makeUser("bill-member");
   const outsider = await makeUser("bill-out");
-  const ws = await admin.from("workspaces").insert({ name: "LOCAL-bill", owner_id: owner.id, plan: "free" }).select("id").single();
+  const ws = await localFixtures.from("workspaces").insert({ name: "LOCAL-bill", owner_id: owner.id, plan: "free" }).select("id").single();
   assert.ifError(ws.error);
   const W = ws.data.id;
-  assert.ifError((await admin.from("workspace_members").insert([{ workspace_id: W, user_id: owner.id, role: "owner" }, { workspace_id: W, user_id: member.id, role: "sales_rep" }])).error);
-  await admin.from("subscriptions").delete().eq("workspace_id", W);
+  assert.ifError((await localFixtures.from("workspace_members").insert([{ workspace_id: W, user_id: owner.id, role: "owner" }, { workspace_id: W, user_id: member.id, role: "sales_rep" }])).error);
+  await localFixtures.from("subscriptions").delete().eq("workspace_id", W);
 
   for (const path of ["/api/stripe/create-checkout", "/api/stripe/change-plan", "/api/stripe/create-portal"]) {
     await check(`${path}: unauthenticated -> 401`, async () => assert.equal((await post(path, null, { plan: "pro" })).status, 401));
@@ -72,7 +73,7 @@ try {
   await check("change-plan: owner without Stripe subscription -> 400, plan unchanged", async () => {
     const r = await post("/api/stripe/change-plan", owner.aal2, { plan: "business" }, { "x-closeflow-workspace-id": W });
     assert.ok([400, 500].includes(r.status), String(r.status));
-    assert.equal((await admin.from("workspaces").select("plan").eq("id", W).single()).data.plan, "free");
+    assert.equal((await localFixtures.from("workspaces").select("plan").eq("id", W).single()).data.plan, "free");
   });
   await check("create-checkout: Stripe failure (dummy key, configured price) -> JSON 502, not an empty 500", async () => {
     const r = await post("/api/stripe/create-checkout", owner.aal2, { plan: "pro" }, { "x-closeflow-workspace-id": W });

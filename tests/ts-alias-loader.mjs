@@ -18,7 +18,8 @@ export async function resolve(specifier, context, nextResolve) {
   }
   if (
     specifier === "@supabase/supabase-js" &&
-    context.parentURL?.endsWith("/src/app/api/maintenance/access/route.ts")
+    (context.parentURL?.endsWith("/src/app/api/maintenance/access/route.ts") ||
+      context.parentURL?.endsWith("/src/lib/supabase/admin.ts"))
   ) {
     return { url: new URL("./maintenance-supabase-mock.mjs", import.meta.url).href, shortCircuit: true };
   }

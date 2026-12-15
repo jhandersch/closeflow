@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only end-to-end test. Requires a local Next.js production build.
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
@@ -78,15 +79,15 @@ try {
   });
   assert.ifError(verified.error);
   const aal2 = verified.data.access_token;
-  const workspace = await admin.from("workspaces").insert({ name: "LOCAL access API", owner_id: actor.id, plan: "free" }).select("id").single();
+  const workspace = await localFixtures.from("workspaces").insert({ name: "LOCAL access API", owner_id: actor.id, plan: "free" }).select("id").single();
   assert.ifError(workspace.error);
   workspaceId = workspace.data.id;
-  const members = await admin.from("workspace_members").upsert([
+  const members = await localFixtures.from("workspace_members").upsert([
     { workspace_id: workspaceId, user_id: actor.id, role: "owner" },
     { workspace_id: workspaceId, user_id: target.id, role: "member" },
   ]);
   assert.ifError(members.error);
-  const lead = await admin.from("leads").insert({ workspace_id: workspaceId, user_id: actor.id, name: "LOCAL access fixture", status: "new" }).select("id").single();
+  const lead = await localFixtures.from("leads").insert({ workspace_id: workspaceId, user_id: actor.id, name: "LOCAL access fixture", status: "new" }).select("id").single();
   assert.ifError(lead.error);
   filePath = `${workspaceId}/local-access-fixture.txt`;
   const uploaded = await target.client.storage.from("closeflow-files").upload(filePath, Buffer.from("local access fixture"), { contentType: "text/plain" });
@@ -171,7 +172,7 @@ try {
   assert.equal(onboard.status, 200);
   const onboarded = await onboard.json();
   extraWorkspaces.push(onboarded.workspace_id);
-  const seed = await admin.from("leads").select("user_id, value").eq("workspace_id", onboarded.workspace_id).single();
+  const seed = await localFixtures.from("leads").select("user_id, value").eq("workspace_id", onboarded.workspace_id).single();
   assert.ifError(seed.error);
   assert.equal(seed.data.user_id, newcomer.id);
   assert.equal(Number(seed.data.value), 125);
@@ -187,8 +188,8 @@ try {
     catch { cleanupFailed = true; }
   };
   if (filePath) await clean(() => admin.storage.from("closeflow-files").remove([filePath]));
-  if (workspaceId) await clean(() => admin.from("workspaces").delete().eq("id", workspaceId));
-  for (const id of extraWorkspaces) await clean(() => admin.from("workspaces").delete().eq("id", id));
+  if (workspaceId) await clean(() => localFixtures.from("workspaces").delete().eq("id", workspaceId));
+  for (const id of extraWorkspaces) await clean(() => localFixtures.from("workspaces").delete().eq("id", id));
   await clean(async () => {
     await db.connect();
     try {

@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only test for the hardened legacy accept_organization_invite RPC.
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY.
 // Refuses non-loopback targets. Never reads .env.local.
@@ -29,7 +30,7 @@ const makeUser = async (tag, confirmed = true) => {
 };
 let ownerId;
 const makeInvite = async (org, email, token) => {
-  const r = await admin.from("organization_invites").insert({
+  const r = await localFixtures.from("organization_invites").insert({
     organization_id: org, invited_by: ownerId, email, role: "Sales", status: "pending",
     token_hash: createHash("sha256").update(token).digest("hex"),
     expires_at: new Date(Date.now() + 3600_000).toISOString(),
@@ -37,12 +38,12 @@ const makeInvite = async (org, email, token) => {
   assert.ifError(r.error);
   return r.data.id;
 };
-const members = async (org) => (await admin.from("organization_members").select("member_user_id").eq("organization_id", org)).data || [];
+const members = async (org) => (await localFixtures.from("organization_members").select("member_user_id").eq("organization_id", org)).data || [];
 
 try {
   const owner = await makeUser("owner");
   ownerId = owner.id;
-  const org = await admin.from("organizations").insert({ name: "LOCAL-legacy", slug: `local-${randomUUID()}`, owner_user_id: owner.id }).select("id").single();
+  const org = await localFixtures.from("organizations").insert({ name: "LOCAL-legacy", slug: `local-${randomUUID()}`, owner_user_id: owner.id }).select("id").single();
   assert.ifError(org.error);
   orgIds.push(org.data.id);
   const O = org.data.id;
@@ -87,9 +88,9 @@ try {
     assert.equal(results.filter((r) => r.data === O).length, 1, JSON.stringify(results.map((r) => r.data)));
     const mine = (await members(O)).filter((m) => m.member_user_id === u.id);
     assert.equal(mine.length, 1);
-    const audit = await admin.from("organization_audit_events").select("id").eq("organization_id", O).eq("actor_user_id", u.id);
+    const audit = await localFixtures.from("organization_audit_events").select("id").eq("organization_id", O).eq("actor_user_id", u.id);
     assert.equal(audit.data.length, 1);
-    const inv = await admin.from("organization_invites").select("status,token_hash").eq("id", id).single();
+    const inv = await localFixtures.from("organization_invites").select("status,token_hash").eq("id", id).single();
     assert.equal(inv.data.status, "accepted");
     assert.equal(inv.data.token_hash, null);
   });
@@ -103,7 +104,7 @@ try {
     assert.equal(second.data, null);
   });
   const addMember = async (org, user, role) => {
-    const r = await admin.from("organization_members").insert({ organization_id: org, member_user_id: user.id,     member_email: user.email, role, status: "active" });
+    const r = await localFixtures.from("organization_members").insert({ organization_id: org, member_user_id: user.id,     member_email: user.email, role, status: "active" });
     assert.ifError(r.error);
   };
   const inviteRpc = (u, org, email, role, hours) =>
@@ -139,11 +140,11 @@ try {
     await addMember(O, owner, "Owner");
     const r = await inviteRpc(owner, O, "adm@example.invalid", "Admin", 100000);
     assert.ifError(r.error);
-    const inv = await admin.from("organization_invites").select("expires_at").eq("organization_id", O).eq("email", "adm@example.invalid").single();
+    const inv = await localFixtures.from("organization_invites").select("expires_at").eq("organization_id", O).eq("email", "adm@example.invalid").single();
     assert.ok(new Date(inv.data.expires_at).getTime() < Date.now() + 31 * 86400_000, "expiry not capped");
   });
 } finally {
-  for (const o of orgIds) await admin.from("organizations").delete().eq("id", o);
+  for (const o of orgIds) await localFixtures.from("organizations").delete().eq("id", o);
   for (const id of userIds) await admin.auth.admin.deleteUser(id).catch(() => {});
 }
 console.log(failures ? `${failures} FAILED` : "ALL PASS");

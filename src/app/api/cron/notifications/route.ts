@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const admin = createAdminClient();
+  const admin = createAdminClient("cron-notifications");
   const summary = { users: 0, emails: 0, errors: 0 };
   const baseUrl = publicBaseUrl();
 

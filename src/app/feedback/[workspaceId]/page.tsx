@@ -1,6 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound } from "next/navigation";
-import { verifyFeedbackToken } from "@/lib/feedbackToken";
+import { verifyFeedbackToken, isFeedbackSigningConfigured } from "@/lib/feedbackToken";
 import FeedbackForm from "./FeedbackForm";
 type Props = {
     params: Promise<{
@@ -13,14 +13,10 @@ type Props = {
 export default async function FeedbackPage({ params, searchParams }: Props) {
     const { workspaceId } = await params;
     const { token } = await searchParams;
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceRole || typeof token !== "string" || !verifyFeedbackToken(workspaceId, token, serviceRole)) {
+    if (!isFeedbackSigningConfigured() || typeof token !== "string" || !verifyFeedbackToken(workspaceId, token)) {
         notFound();
     }
-    const admin = createClient(url, serviceRole, {
-        auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = createAdminClient("feedback-page");
     const { data, error } = await admin
         .from("workspaces")
         .select("name")

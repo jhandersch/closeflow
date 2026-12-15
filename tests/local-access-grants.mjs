@@ -50,6 +50,22 @@ try {
       }
     }
   }
+  const backendGrants = {
+    workspaces: ["SELECT"], profiles: ["SELECT"], usage: ["SELECT"], automations: ["SELECT"],
+    workspace_members: ["SELECT"], leads: ["SELECT", "UPDATE"], tasks: ["SELECT", "INSERT"],
+    activities: ["SELECT", "INSERT"], audit_logs: ["SELECT", "INSERT"],
+    automation_runs: ["INSERT", "UPDATE"], subscriptions: ["SELECT", "INSERT", "UPDATE"],
+  };
+  const tables = (await db.query("select tablename from pg_tables where schemaname='public' order by tablename")).rows;
+  for (const { tablename } of tables) {
+    for (const privilege of ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN"]) {
+      const row = (await db.query("select has_table_privilege('service_role', $1, $2) as allowed", [`public.${tablename}`, privilege])).rows[0];
+      assert.equal(row.allowed, (backendGrants[tablename] ?? []).includes(privilege), `${tablename} ${privilege}`);
+    }
+  }
+  const runColumns = (await db.query(`select column_name, has_column_privilege('service_role', 'public.automation_runs', column_name, 'SELECT') as allowed
+    from information_schema.columns where table_schema='public' and table_name='automation_runs'`)).rows;
+  assert.deepEqual(runColumns.filter(row => row.allowed).map(row => row.column_name).sort(), ["automation_id", "dedupe_key"]);
   const bucket = (await db.query("select public from storage.buckets where id='closeflow-files'")).rows[0];
   assert.equal(bucket?.public, false, "CloseFlow files must remain private");
   console.log(`PASS ${functions.length} function grants, private access tables and private file bucket`);

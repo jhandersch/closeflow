@@ -3,12 +3,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const FEEDBACK_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-const getTokenSecret = (secret = process.env.SUPABASE_SERVICE_ROLE_KEY) => {
-  if (!secret) {
+export const isFeedbackSigningConfigured = () => (process.env.FEEDBACK_SIGNING_SECRET?.trim().length ?? 0) >= 32;
+
+const getTokenSecret = (secret?: string) => {
+  if (secret) return secret;
+  if (!isFeedbackSigningConfigured()) {
     throw new Error(translateText("Feedback token signing is not configured"));
   }
-
-  return secret;
+  return process.env.FEEDBACK_SIGNING_SECRET!;
 };
 
 export const createFeedbackToken = (
