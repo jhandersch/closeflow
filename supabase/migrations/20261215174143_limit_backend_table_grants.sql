@@ -7,13 +7,25 @@ revoke all on table
   public.lead_tag_links, public.lead_tags, public.leads, public.meetings,
   public.mfa_recovery_codes, public.notifications, public.organization_audit_events,
   public.organization_invites, public.organization_members, public.organizations,
-  public.platform_access_events, public.platform_admins, public.profiles,
-  public.rate_limit_buckets, public.revenue_events, public.security_events,
+  public.platform_access_events, public.profiles,
+  public.rate_limit_buckets, public.revenue_events,
   public.subscriptions, public.tasks, public.team_members, public.teams,
   public.usage, public.usage_events, public.user_integrations,
   public.workspace_import_locks, public.workspace_invites, public.workspace_members,
   public.workspaces
 from service_role;
+
+-- Some deployments predate these tables. Restrict them when present.
+do $$
+begin
+  if to_regclass('public.platform_admins') is not null then
+    execute 'revoke all on table public.platform_admins from service_role';
+  end if;
+  if to_regclass('public.security_events') is not null then
+    execute 'revoke all on table public.security_events from service_role';
+  end if;
+end;
+$$;
 
 grant select on public.workspaces, public.profiles, public.usage,
   public.automations, public.workspace_members to service_role;
