@@ -23,6 +23,8 @@
     "test:csv": "node --experimental-strip-types --import ./tests/ts-alias-loader.mjs --test tests/csv.test.mjs",
     "test:usage-quota": "node --experimental-strip-types --test tests/usage-quota.test.mjs",
     "test:workspace-auth": "node --experimental-strip-types --test tests/workspace-auth.test.mjs",
+    "test:platform-roles": "node --experimental-strip-types --test tests/platform-roles.test.mjs",
+    "review:access:local": "node scripts/access-review-local.mjs",
     "test:mfa-recovery": "node --test tests/mfa-recovery.test.mjs",
     "test:auth-session-security": "node --experimental-strip-types --test tests/auth-session-security.test.mjs tests/password-change.test.mjs",
     "test:local-privileged-mfa": "node tests/local-privileged-mfa-routes.mjs",

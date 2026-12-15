@@ -78,7 +78,7 @@ const makeUser = async (tag) => {
     refresh_token: verified.refresh_token,
   });
   assert.ifError(setSessionError);
-  return { id: data.user.id, token: verified.access_token, db: client };
+  return { id: data.user.id, token: verified.access_token, db: client, email, password };
 };
 const makeWorkspace = async (owner, tag, plan = "business") => {
   const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: owner.id, plan }).select("id").single();
@@ -346,6 +346,19 @@ try {
     assert.equal(inB.data.length, 1);
   });
 
+  await check("offboarding protects owners and restricts admin removal", async () => {
+    for (const [actor, target] of [[owner, owner], [adminUser, owner], [adminUser, adminUser]]) {
+      const r = await call(actor, "POST", "/api/workspaces/remove-member", {
+        workspace_id: W1, user_id: target.id,
+      }, W1);
+      assert.equal(r.status, 403);
+    }
+    const stored = await admin.from("workspace_members").select("user_id")
+      .eq("workspace_id", W1).in("user_id", [owner.id, adminUser.id]);
+    assert.ifError(stored.error);
+    assert.equal(stored.data.length, 2);
+  });
+
   await check("offboarding removes workspace access from an already signed-in member", async () => {
     const before = await member.db.from("leads").select("id").eq("workspace_id", W1);
     assert.ifError(before.error);
@@ -363,6 +376,53 @@ try {
       .eq("workspace_id", W1).eq("event_type", "member.removed").contains("payload", { target_user_id: member.id });
     assert.ifError(audit.error);
     assert.equal(audit.data.length, 1, "offboarding must create an audit event");
+    const repeated = await call(owner, "POST", "/api/workspaces/remove-member", {
+      workspace_id: W1, user_id: member.id,
+    }, W1);
+    assert.equal(repeated.status, 404, "a removed member cannot be removed twice");
+  });
+
+  await check("offboarding one workspace preserves access to another workspace", async () => {
+    const removed = await call(outsider, "POST", "/api/workspaces/remove-member", {
+      workspace_id: WB, user_id: dual.id,
+    }, WB);
+    assert.equal(removed.status, 200);
+    // The application falls back to another current membership when the
+    // requested workspace is no longer available.
+    const remaining = await leadNames(dual, WB);
+    assert.deepEqual(remaining, ["Alpha Lead"]);
+    const direct = await dual.db.from("leads").select("id").eq("workspace_id", WB);
+    assert.ifError(direct.error);
+    assert.equal(direct.data.length, 0);
+    assert.equal((await call(dual, "GET", "/api/leads", undefined, WA)).status, 200);
+  });
+
+  await check("operator offboarding blocks a synthetic non-owner across two workspaces", async () => {
+    await join(W1, member, "member");
+    await join(W2, member, "member");
+    const banned = await admin.auth.admin.updateUserById(member.id, { ban_duration: "24h" });
+    assert.ifError(banned.error);
+    for (const [actor, workspace] of [[owner, W1], [outsider, W2]]) {
+      const removed = await call(actor, "POST", "/api/workspaces/remove-member", {
+        workspace_id: workspace, user_id: member.id,
+      }, workspace);
+      assert.equal(removed.status, 200);
+      const direct = await member.db.from("leads").select("id").eq("workspace_id", workspace);
+      assert.ifError(direct.error);
+      assert.equal(direct.data.length, 0);
+      const audit = await admin.from("audit_logs").select("id")
+        .eq("workspace_id", workspace).eq("event_type", "member.removed")
+        .contains("payload", { target_user_id: member.id });
+      assert.ifError(audit.error);
+      assert.equal(audit.data.length, workspace === W1 ? 2 : 1);
+    }
+    for (const workspace of [W1, W2]) {
+      const api = await call(member, "GET", "/api/leads", undefined, workspace);
+      assert.ok([401, 403].includes(api.status), `former member returned ${api.status}`);
+    }
+    const fresh = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
+    const login = await fresh.auth.signInWithPassword({ email: member.email, password: member.password });
+    assert.ok(login.error, "a banned account must not sign in");
   });
 } finally {
   for (const id of workspaceIds) await admin.from("workspaces").delete().eq("id", id);

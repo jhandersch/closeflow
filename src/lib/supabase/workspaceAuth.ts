@@ -22,11 +22,11 @@ export async function getWorkspaceUserRole(supabase: SupabaseClient, workspaceId
         .eq("user_id", userId)
         .maybeSingle();
     if (error) {
-        console.error("WORKSPACE ROLE ERROR:", error);
+        console.error("WORKSPACE ROLE LOOKUP FAILED");
         return {
             ok: false,
             status: 500,
-            message: error.message,
+            message: "Could not verify workspace access.",
         };
     }
     if (!member) {

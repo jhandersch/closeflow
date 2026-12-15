@@ -22,11 +22,11 @@ Stand: 2026-12-15. Bezug: Sicherheitsliste 1.5 bis 1.16 (die Punkte 1 bis 16 der
 | 1.9 E-Mail-Verifizierung | Production meldet mailer_autoconfirm=false; das Dashboard bestätigt die aktivierte E-Mail-Bestätigung. Lokaler Bestätigungsflow und Ablehnung unbestätigter Anmeldung bestanden. Einladungsannahme verlangt bestätigte E-Mail. | Teilweise. Zustellung und Bestätigung mit einem kontrollierten Production-Postfach vor Launch nachweisen. |
 | 1.10 Passwort-Reset | Lokaler Recovery-Flow mit einmaliger Verwendung und Passwortwechsel bestanden; isolierter GoTrue-Test weist abgelaufene Tokens ab. CAPTCHA, PKCE-Callback und globale Abmeldung sind im Anwendungspfad vorhanden. Das Production-Dashboard zeigt 600 Sekunden E-Mail-OTP-Ablaufzeit. | Teilweise. Kontrollierte Zustellung, Einmaligkeit und Ablauf im Production-Flow vor Launch abnehmen. Die lokale Testkonfiguration verwendet eigene Fristen. |
 | 1.11 RBAC | Rollenmatrix und reale lokale API-Tests bestanden. Production-DB verlangt für Owner/Admin eine aktive AAL2-Sitzung; direkte Workspace-Erstellung ist gesperrt, die begrenzte Onboarding-RPC bleibt verfügbar. | Abgeschlossen für die vorhandenen Workspace-Rollen. Bei Rollen- und Richtlinienänderungen erneut prüfen. |
-| 1.12 Minimale Rechte | RLS- und Leak-Matrix sowie Legacy-Tabellen-Matrix bestanden. Production-Grants und Policies wurden nach Migration geprüft; ungenutzte interne Tabellen sind für Clientrollen gesperrt. | Teilweise. Die geprüften Pfade sind belegt. Vollständigkeit über alle Rechte sowie neue Tabellen, Views, Funktionen, Buckets und Routen bleiben zu prüfen. |
-| 1.13 Support und Administration | Workspace-Rollen sind getrennt; es gibt keine dedizierte Support-Rolle und keinen eingerichteten Support-Zugriff. | Teilweise. Vor Supportzugriff erlaubte Felder, Aktionen, Dauer, Zustimmung und Audit festlegen und Mandantentrennung testen. |
-| 1.14 Keine geteilten Admin-Konten | Ein Production-Auth-Konto und eine Owner-Mitgliedschaft inventarisiert. | Teilweise: Eine technische Inventur beweist keine individuelle Nutzung. Betreiber bestätigt persönliche Konten und MFA vor Aufnahme weiterer Personen. |
-| 1.15 Regelmäßige Prüfung | Inventur vom 2026-12-15 und Prüfverfahren unten dokumentiert. | Teilweise: Betreiber muss Plattform-Admin-Allowlist und persönliche Berechtigungen bestätigen. Nächste Prüfung am 2027-03-15. |
-| 1.16 Offboarding | Lokaler API-Test bestätigt sofortigen Workspace-Entzug für ein bereits angemeldetes Mitglied und Audit-Ereignis. Production-Helfer prüfen aktive Sitzung und aktuelle Mitgliedschaft. | Teilweise: Eine plattformweite Kontosperre mit globalem Sitzungswiderruf und Entzug aller Mitgliedschaften ist noch nicht abgenommen. Vor Kundenaufnahme einen getrennten, nur für Plattformadministratoren erlaubten Ablauf testen. |
+| 1.12 Minimale Rechte | RLS-, Leak-, Legacy- und privilegierte Rollenmatrix sowie lokale Live-API-Matrix erneut bestanden. Die Workspace-Rollenprüfung weist unbekannte Rollen ab und gibt interne Datenbankfehler nicht an Clients weiter. | Teilweise. Die geprüften Pfade sind belegt. Vollständigkeit über alle Rechte sowie neue Tabellen, Views, Funktionen, Buckets und Routen bleiben zu prüfen. |
+| 1.13 Support und Administration | Lokaler Rollenresolver trennt bestätigte Plattform-Admin- und Support-Identitäten. Konflikte gewähren keine Rolle. Support erhält keine Workspace-Mitgliedschaft und keinen Admin-Zugriff. Funktionstests prüfen diese Trennung. | Teilweise. Die Änderung ist lokal. Es gibt keinen eingerichteten Support-Datenzugriff. Vor dessen Einführung Umfang, Zustimmung, Ablaufzeit und Audit festlegen und testen. |
+| 1.14 Keine geteilten Admin-Konten | Production am 2026-12-15 mit einem bestätigten Auth-Konto, verifiziertem MFA und einer Owner-Mitgliedschaft inventarisiert. | Teilweise. Eine Inventur belegt keine individuelle Nutzung. Die verantwortliche Person muss persönliche Nutzung und getrennte Konten bestätigen. |
+| 1.15 Regelmäßige Prüfung | Wiederholbare, rein lesende Inventur in `scripts/access-review.sql` und lokalem Runner. Production-Inventur am 2026-12-15 ergab 1 Konto, 1 bestätigte E-Mail, 1 Konto mit verifiziertem MFA, 1 Owner-Mitgliedschaft und 0 offene Einladungen. | Teilweise. Betreiber muss die Plattform-Admin-Allowlist und die persönlichen Rechte abgleichen und die Prüfung bestätigen. Nächste Prüfung am 2027-03-15. |
+| 1.16 Offboarding | Lokale API prüft sofortigen Workspace-Entzug, Schutz von Ownern und Admins, Audit-Ereignisse und getrennte Mitgliedschaften. Ein synthetischer Test kombiniert Auth-Sperre mit Entzug in zwei Workspaces. | Teilweise. Ein einheitlicher, freigegebener plattformweiter Ablauf inklusive Sitzungskontrolle für sämtliche Zugriffspfade fehlt. Die Auth-Sperre allein widerruft vorhandene JWTs nicht sofort. |
 
 ## Wiederholung lokal
 
@@ -52,6 +52,31 @@ Verantwortlich ist der Workspace-Owner, später eine benannte Sicherheitsadminis
 
 Die Inventur vom 2026-12-15 ist keine bestätigte Betreiberprüfung. Der Inhalt der Plattform-Admin-Allowlist wurde nicht offengelegt oder mit der individuellen Identität abgeglichen. Nächster Termin: 2027-03-15.
 
+Die aggregierte Abfrage steht in `scripts/access-review.sql`. Sie kann mit einer autorisierten, lesenden Datenbanksitzung ausgeführt werden. Sie gibt keine E-Mail-Adressen aus. Für die lokale Wiederholung gilt
+
+```powershell
+$env:CLOSEFLOW_LOCAL_DB = "1"
+npm run review:access:local
+```
+
+In Vercel unter **Project → Settings → Environment Variables** die Produktionszuordnung von `CLOSEFLOW_ADMIN_EMAILS` mit den benannten Personen abgleichen. Nur persönlich zugeordnete Konten mit MFA zulassen. Ein gesetzter Wert allein bestätigt die Zuordnung nicht. Prüfer, Datum, Ergebnis und nächsten Termin im internen Prüfprotokoll festhalten. Adressen und Geheimnisse gehören nicht in dieses Repository.
+
+## Rollen und Support
+
+`CLOSEFLOW_ADMIN_EMAILS` und die optionale serverseitige Variable `CLOSEFLOW_SUPPORT_EMAILS` werden nur für bestätigte E-Mail-Identitäten ausgewertet. Bei Überschneidungen wird keine Plattformrolle vergeben. Die Support-Liste bleibt bis zur Freigabe leer. Die Rollenzuordnung selbst gewährt keinen Zugriff auf Workspace-Daten. Die bestehenden Admin-Routen verlangen zusätzlich AAL2. Der lokale Rollenresolver ist noch nicht in Production ausgerollt.
+
+Vor Einführung eines Support-Datenzugriffs müssen die erlaubten Felder und Aktionen, die Zustimmung des betroffenen Owners, eine Befristung sowie Protokollierung und Entzug festgelegt und mit getrennten Mandanten getestet werden.
+
+## Offboarding
+
+1. Identität und Zuständigkeit prüfen. Vor einer Sperre klären, welche Workspaces und Plattformrechte betroffen sind. Für Owner zuerst eine gesondert geprüfte Übergabe organisieren. Die bestehende Entfernen-Funktion schützt Owner.
+2. Eine erforderliche Auth-Sperre nur durch berechtigte Administration setzen und ihre Dauer dokumentieren. Eine Supabase-Sperre verhindert neue Anmeldungen während ihrer Laufzeit. Bereits ausgestellte Access-Tokens bleiben grundsätzlich bis zu ihrem Ablauf gültig.
+3. Die zuständigen Owner oder Admins entfernen die Mitgliedschaft in jedem betroffenen Workspace. Admins dürfen andere Admins und Owner nicht entfernen. Bei Plattform-Admins zusätzlich die serverseitige Allowlist prüfen und gegebenenfalls den Eintrag entfernen.
+4. Für jeden Workspace den Entzug und das zugehörige `member.removed`-Ereignis kontrollieren. Fehlende Audit-Ereignisse oder verbleibende Zugriffe als offenen Vorfall behandeln. Vorhandene Sitzungen und weitere persönliche Zugriffspfade gesondert prüfen.
+5. Den Vorgang mit Zeitpunkt, Verantwortlichem und Ergebnis dokumentieren. Der lokale synthetische Test deckt eine gesperrte Nicht-Owner-Identität in zwei Workspaces ab. Ein durchgängiger plattformweiter Sperr- und Sitzungswiderruf ist damit noch nicht nachgewiesen.
+
+Bei fehlender Übergabemöglichkeit oder unvollständiger Sperre den Vorgang eskalieren. Keine Konten oder Kundendaten als Ersatz für den Entzug löschen.
+
 ## Quellen
 
 - [Supabase Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
@@ -59,3 +84,4 @@ Die Inventur vom 2026-12-15 ist keine bestätigte Betreiberprüfung. Der Inhalt 
 - [Supabase sign out](https://supabase.com/docs/guides/auth/signout)
 - [Supabase Auth testing](https://supabase.com/docs/guides/auth/testing-auth-flows)
 - [Supabase password security](https://supabase.com/docs/guides/auth/password-security)
+- [Supabase User Management](https://supabase.com/docs/guides/auth/managing-user-data)
