@@ -16,6 +16,19 @@ Die entfernte Verbindung prüft das Zertifikat und den Hostnamen. Für Backup un
 
 `auth-data.sql` enthält Passwort-Hashes und MFA-Daten. Nie ins Repository legen und nur auf verschlüsselten Medien speichern.
 
+### Wenn Storage Dateien enthält
+
+Die Dateien im Supabase-Dashboard unter **Storage** herunterladen. Die Kopien auf dem verschlüsselten Zielmedium unter `<Exportordner>/<Bucket>/<Objektpfad>` ablegen. Unterordner und Dateinamen müssen dem Storage-Pfad entsprechen. Das Projekt-CA-Zertifikat unter **Database Settings → SSL Configuration** herunterladen.
+
+Beispiel für ein entsperrtes Laufwerk `F:` mit CA unter `F:\supabase-ca.crt` und Storage-Export unter `F:\CloseFlow-Storage-Export`
+
+```powershell
+New-Item -ItemType Directory -Path 'F:\CloseFlow-Backups' -Force
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost 'aws-1-eu-central-1.pooler.supabase.com' -DbUser 'postgres.itqzelpofshmzeajvmma' -DbRootCertificate 'F:\supabase-ca.crt' -OutDir 'F:\CloseFlow-Backups' -StorageBackupDir 'F:\CloseFlow-Storage-Export'
+```
+
+Das Skript fragt das Datenbankpasswort verdeckt ab. Es prüft Dateipfade und Größen gegen das aktuelle Storage-Inventar, kopiert die Dateien und vergleicht die lokalen SHA-256-Prüfsummen. Die Größenprüfung allein beweist die Übereinstimmung mit dem Serverinhalt nicht. Die Dateien deshalb direkt aus dem richtigen Projekt exportieren. Anschließend den erzeugten Backup-Ordner mit `verify-supabase-backup.ps1` prüfen. Storage-Dateien und Manifest gehören zur Sicherung.
+
 Nach jedem Lauf (und nach jedem Kopieren auf ein weiteres Medium) Prüfsummen und Vollständigkeit kontrollieren:
 
 ```powershell
