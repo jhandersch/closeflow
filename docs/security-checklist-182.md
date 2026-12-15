@@ -16,13 +16,13 @@ Die folgende Liste ist als Security-Backlog für eine professionelle SaaS- oder 
 
 CloseFlow Security-Tracker
 
-12/182 mit dokumentiertem Testnachweis im jeweiligen Prüfumfang
+14/182 mit dokumentiertem Nachweis im jeweiligen Prüfumfang
 
 `[x]` kennzeichnet Kontrollen mit bestandenem Test im dokumentierten Umfang. Historische und lokale Tests sind in den Nachweisen gekennzeichnet. `[~]` kennzeichnet teilweise umgesetzte oder dokumentierte Kontrollen mit offenen Prüfungen. `[ ]` kennzeichnet offene Kontrollen. Die Haken bescheinigen keine vollständige Live-Abnahme der gesamten Anwendung.
 
 1. Identität und Zugriffsschutz
 
-5/16
+7/16
 
 [x] Multi-Faktor-Authentifizierung (MFA) für alle privilegierten Konten — Production-Abdeckung 1/1 mit verifiziertem TOTP-Faktor. Der Kontoinhaber bestätigte die Live-Probe im selben Anmeldevorgang: beide geschützten API-Aufrufe werden nach Passwortanmeldung vor MFA abgewiesen und funktionieren nach MFA. Lokale AAL1/AAL2-Integrationstests für Audit- und Billing-Lesepfade bestanden 10/10, einschließlich Supabase-SSR-Cookies; Regression-Contracts bestanden 13/13. Der MFA-Gate-Fix ist auf Production `READY` ausgerollt. Die manuellen HTTP-Statuscodes wurden nicht erfasst; Details und Evidenzgrenze siehe [Fortschritt](security-audit-progress.md).
 [x] Passkeys/FIDO2 für privilegierte Konten — **abgeschlossen und lokal sowie live getestet**. Passkey ist der erste Faktor, TOTP der zweite. Auf Production wurde ein Passkey registriert und Passkey-Login bis zur TOTP-Abfrage durchgeführt; die Billing-Leseroute wurde vor TOTP abgewiesen und nach TOTP autorisiert. Der genaue HTTP-Status wurde im Browser nicht erfasst; lokale E2E-Tests bestanden 4/4 einschließlich AAL1-403 und AAL2-Zugriff. Passwort-plus-TOTP-Fallback wurde live geprüft. Hosted Supabase Passkeys bleiben Beta; Recovery bei Verlust beider Faktoren wurde nicht live erprobt. Details und Betriebsrisiko siehe [Fortschritt, Punkt 1.2](security-audit-progress.md).
@@ -37,8 +37,8 @@ CloseFlow Security-Tracker
 [x] RBAC (Role-Based Access Control) — Owner/Admin/Manager/Rep/Member/Viewer-Rollen werden serverseitig geprüft. Production-DB verlangt für Owner/Admin eine aktive AAL2-Sitzung; lokale Rollen-, RLS- und API-Matrizen bestanden. Details siehe [Zugangszyklus](security-access-lifecycle.md).
 [~] Least-Privilege-Prinzip — Lokale Rollen-, RLS-, Legacy- und API-Matrizen erneut bestanden. Die Rollenprüfung weist unbekannte Rollen ab und gibt interne Datenbankfehler nicht an Clients weiter. Vollständigkeit über alle Berechtigungen bleibt offen. [Nachweise](security-access-lifecycle.md).
 [~] Getrennte Rollen für Nutzer, Support und Administratoren — Lokaler Rollenresolver trennt bestätigte Plattform-Admin- und Support-Identitäten. Konflikte gewähren keine Rolle. Support erhält keine Workspace-Rechte. Lokale Funktionstests bestanden. Support-Datenzugriff und Production-Rollout bleiben offen. [Nachweise](security-access-lifecycle.md).
-[~] Keine gemeinsam genutzten Admin-Konten — Production-Inventur vom 2026-12-15 bestätigt ein Auth-Konto mit verifiziertem MFA und eine Owner-Mitgliedschaft. Individuelle Kontonutzung muss die verantwortliche Person bestätigen. [Nachweise](security-access-lifecycle.md).
-[~] Regelmäßige Überprüfung von Berechtigungen — Production-Inventur vom 2026-12-15 und wiederholbare lesende Abfrage dokumentiert. Persönlicher Abgleich der Plattform-Admin-Allowlist und Bestätigung fehlen. Nächster Termin 2027-03-15. [Nachweise](security-access-lifecycle.md).
+[x] Keine gemeinsam genutzten Admin-Konten — Production-Inventur vom 2026-12-15 bestätigt ein Auth-Konto mit verifiziertem MFA und eine Owner-Mitgliedschaft. Der Betreiber bestätigt die ausschließlich persönliche Nutzung und den alleinigen eigenen Eintrag in der Admin-Liste. [Nachweise](security-access-lifecycle.md).
+[x] Regelmäßige Überprüfung von Berechtigungen — Erste Production-Inventur vom 2026-12-15 und wiederholbare lesende Abfrage dokumentiert. Der Betreiber bestätigt die alleinige eigene Zuordnung in der Plattform-Admin-Liste. Vierteljährliche Wiederholung, nächster Termin 2027-03-15. [Nachweise](security-access-lifecycle.md).
 [~] Sofortige Sperrung ausgeschiedener Benutzer — Lokale API-Tests bestätigen Entzug, Audit und Schutz privilegierter Rollen. Synthetischer Test kombiniert Auth-Sperre mit Entzug in zwei Workspaces. Durchgängige plattformweite Sitzungssperre bleibt offen. [Nachweise](security-access-lifecycle.md).
 
 2. Datenbanksicherheit
