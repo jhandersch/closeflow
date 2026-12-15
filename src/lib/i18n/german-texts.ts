@@ -1625,6 +1625,8 @@ export const germanTextTranslations: Record<string, string> = {
   "Password must not exceed 72 UTF-8 bytes":
     "Das Passwort darf höchstens 72 UTF-8-Bytes umfassen.",
   "Password updated": "Passwort aktualisiert",
+  "Password updated, but other sessions could not be signed out. Sign in and sign out of all sessions in Settings.":
+    "Das Passwort wurde geändert, andere Sitzungen konnten jedoch nicht abgemeldet werden. Melden Sie sich an und beenden Sie in den Einstellungen alle Sitzungen.",
   "Password, active sessions, and 2FA readiness.":
     "Passwort, aktive Sitzungen und Zwei-Faktor-Authentifizierung.",
   "Passwords do not match": "Die Passwörter stimmen nicht überein.",

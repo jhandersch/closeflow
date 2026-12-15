@@ -10,9 +10,9 @@ import {
 } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { LogoMark } from "@/components/Logo";
+import { createSessionIdleMonitor } from "@/lib/sessionIdleMonitor";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const SESSION_ACTIVITY_THROTTLE_MS = 60 * 1000;
 
 export default function AuthGuard({
   children,
@@ -58,43 +58,52 @@ export default function AuthGuard({
           return;
         }
 
-        let idleTimer: ReturnType<typeof setTimeout> | null = null;
-        let lastActivityAt = Date.now();
+        if (!mounted) return;
         let signingOut = false;
 
         const signOutAfterInactivity = async () => {
           if (signingOut) return;
           signingOut = true;
-          await supabase.auth.signOut({ scope: "local" });
-          router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+          setLoading(true);
+          try {
+            const { error } = await supabase.auth.signOut({ scope: "local" });
+            if (error) console.warn("Local session sign-out failed.");
+          } catch {
+            console.warn("Local session sign-out failed.");
+          } finally {
+            router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+          }
         };
 
-        const resetIdleTimer = () => {
-          const now = Date.now();
-          if (now - lastActivityAt < SESSION_ACTIVITY_THROTTLE_MS) return;
-          lastActivityAt = now;
-          if (idleTimer) clearTimeout(idleTimer);
-          idleTimer = setTimeout(() => {
-            void signOutAfterInactivity();
-          }, SESSION_IDLE_TIMEOUT_MS);
+        const idle = createSessionIdleMonitor({
+          timeoutMs: SESSION_IDLE_TIMEOUT_MS,
+          now: Date.now,
+          schedule: (delay, callback) => {
+            const timer = setTimeout(callback, delay);
+            return () => clearTimeout(timer);
+          },
+          onTimeout: () => { void signOutAfterInactivity(); },
+        });
+        const onVisible = () => {
+          if (document.visibilityState === "visible") idle.check();
         };
-
-        idleTimer = setTimeout(() => {
-          void signOutAfterInactivity();
-        }, SESSION_IDLE_TIMEOUT_MS);
-        window.addEventListener("pointerdown", resetIdleTimer);
-        window.addEventListener("keydown", resetIdleTimer);
-        window.addEventListener("touchstart", resetIdleTimer);
+        window.addEventListener("pointerdown", idle.activity);
+        window.addEventListener("keydown", idle.activity);
+        window.addEventListener("touchstart", idle.activity);
+        window.addEventListener("pageshow", idle.check);
+        document.addEventListener("visibilitychange", onVisible);
 
         if (mounted) {
           setLoading(false);
         }
 
         cleanupIdle = () => {
-          if (idleTimer) clearTimeout(idleTimer);
-          window.removeEventListener("pointerdown", resetIdleTimer);
-          window.removeEventListener("keydown", resetIdleTimer);
-          window.removeEventListener("touchstart", resetIdleTimer);
+          idle.dispose();
+          window.removeEventListener("pointerdown", idle.activity);
+          window.removeEventListener("keydown", idle.activity);
+          window.removeEventListener("touchstart", idle.activity);
+          window.removeEventListener("pageshow", idle.check);
+          document.removeEventListener("visibilitychange", onVisible);
         };
       } catch (error) {
         console.error("AUTH GUARD ERROR:", error);

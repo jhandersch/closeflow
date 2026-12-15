@@ -11,6 +11,7 @@ import { translateText } from "@/lib/i18n";
 import HCaptchaWidget from "@/components/HCaptchaWidget";
 
 import { sanitizeNextPath } from "@/lib/safeRedirect";
+import { changePasswordAndRevokeSessions } from "@/lib/passwordChange";
 import { exceedsManagedPasswordByteLimit } from "@/lib/security/passwordPolicy.mjs";
 import {
     canUseManagedPasswordAuth,
@@ -844,17 +845,16 @@ export default function LoginPage() {
                     );
                 }
 
-                const { error } = await supabase.auth.updateUser({
-                    password,
-                });
+                const result = await changePasswordAndRevokeSessions(supabase.auth, password);
+                if (result.status === "update-failed") throw result.error;
 
-                if (error) {
-                    throw error;
+                if (result.status === "revocation-failed") {
+                    changeMode("login");
+                    setPassword("");
+                    setPasswordConfirm("");
+                    setError(translateText("Password updated, but other sessions could not be signed out. Sign in and sign out of all sessions in Settings."));
+                    return;
                 }
-
-                await supabase.auth.signOut({
-                    scope: "global",
-                });
 
                 setSuccess(
                     t(

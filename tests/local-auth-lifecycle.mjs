@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { changePasswordAndRevokeSessions } from "../src/lib/passwordChange.ts";
 
 if (process.env.CLOSEFLOW_LOCAL_AUTH_LIFECYCLE !== "1") {
   throw new Error("Set CLOSEFLOW_LOCAL_AUTH_LIFECYCLE=1 to run local synthetic Auth checks.");
@@ -70,8 +71,8 @@ try {
   const replay = await client().auth.verifyOtp({ type: "recovery", token_hash: link.properties.hashed_token });
   assert.ok(replay.error && !replay.data.session, "consumed recovery token was accepted again");
   const replacement = password();
-  requireOk(await recovery.auth.updateUser({ password: replacement }), "update local password");
-  requireOk(await recovery.auth.signOut({ scope: "global" }), "global sign-out after password change");
+  const passwordChange = await changePasswordAndRevokeSessions(recovery.auth, replacement);
+  assert.equal(passwordChange.status, "complete", "local password change or global sign-out failed");
   const otherRevoked = await otherDevice.auth.refreshSession({ refresh_token: otherSession.refresh_token });
   assert.ok(otherRevoked.error && !otherRevoked.data.session, "other session survived password change and global sign-out");
   await signIn(client(), fixture, replacement);

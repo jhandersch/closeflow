@@ -12,6 +12,7 @@ import {
   useAppPreferences,
 } from "@/components/AppPreferencesProvider";
 import { supabase } from "@/lib/supabase/client";
+import { changePasswordAndRevokeSessions } from "@/lib/passwordChange";
 import { exceedsManagedPasswordByteLimit } from "@/lib/security/passwordPolicy.mjs";
 import {
   canUseManagedPasswordAuth,
@@ -581,17 +582,16 @@ export default function SettingsPage() {
 
     setChangingPassword(true);
 
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
+    const result = await changePasswordAndRevokeSessions(supabase.auth, newPassword);
 
-    if (error) {
-      toast.error(toDisplayMessage(error, "Could not change password"));
+    if (result.status === "update-failed") {
+      toast.error(toDisplayMessage(result.error, "Could not change password"));
     } else {
-      await supabase.auth.signOut({
-        scope: "global",
-      });
-      toast.success(translateText("Password updated"));
+      if (result.status === "revocation-failed") {
+        toast.error(translateText("Password updated, but other sessions could not be signed out. Sign in and sign out of all sessions in Settings."));
+      } else {
+        toast.success(translateText("Password updated"));
+      }
       setNewPassword("");
       setConfirmPassword("");
       router.push("/login");
