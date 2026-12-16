@@ -9,10 +9,15 @@ param(
     [Parameter(Mandatory)][string]$DbHost,
     [Parameter(Mandatory)][string]$DbUser,
     [string]$DbPort = '5432',
-    [string]$OutDir = 'F:\CloseFlow-Backups'
+    [string]$OutDir = 'F:\CloseFlow-Backups',
+    [string]$DbRootCertificate,
+    [string]$StorageBackupDir
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'closeflow-db-tls.ps1')
+$tlsMount = Set-CloseFlowDatabaseTls -DatabaseHost $DbHost -RootCertificate $DbRootCertificate
+$tlsMountArgument = if ($tlsMount) { '--mount "' + $tlsMount + '"' } else { '' }
 if ($OutDir -match '\s') { throw 'OutDir darf keine Leerzeichen enthalten.' }
 if (-not (Test-Path -LiteralPath $OutDir)) { throw "Zielordner nicht gefunden: $OutDir" }
 docker info --format '{{.ServerVersion}}' | Out-Null
@@ -26,11 +31,13 @@ $env:PGHOST = $DbHost
 $env:PGPORT = $DbPort
 $env:PGUSER = $DbUser
 $env:PGDATABASE = 'postgres'
-$env:PGSSLMODE = 'require'
 $secure = Read-Host 'Supabase-Datenbankpasswort' -AsSecureString
 $env:PGPASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
 
-$dockerBase = 'docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE postgres:17'
+$dockerBase = "docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGSSLROOTCERT $tlsMountArgument postgres:17"
+$dockerArgs = @('run', '--rm', '-e', 'PGHOST', '-e', 'PGPORT', '-e', 'PGUSER', '-e', 'PGDATABASE', '-e', 'PGPASSWORD', '-e', 'PGSSLMODE', '-e', 'PGSSLROOTCERT')
+if ($tlsMount) { $dockerArgs += @('--mount', $tlsMount) }
+$dockerArgs += 'postgres:17'
 
 # Ausgabe per cmd-Umleitung, weil Docker-Bind-Mounts auf dieses USB-Laufwerk nicht zuverlaessig schreiben und PowerShell-Umleitung UTF-16 erzeugt.
 function Invoke-Dump([string]$Name, [string]$DumpArgs) {
@@ -45,7 +52,18 @@ try {
     $objects = cmd /c "$dockerBase psql -Atc ""select count(*) from storage.objects"""
     if ($LASTEXITCODE -ne 0) { throw 'Storage-Zaehlung fehlgeschlagen.' }
     if ([int]$objects -gt 0) {
-        throw "Storage enthaelt $objects Dateien. Die Dateiinhalte werden von diesem Skript nicht gesichert; Backup abgebrochen."
+        if (-not $StorageBackupDir) {
+            throw "Storage enthaelt $objects Dateien. Fuer eine vollstaendige Sicherung -StorageBackupDir angeben."
+        }
+        . (Join-Path $PSScriptRoot 'closeflow-storage-backup.ps1')
+        $inventorySql = "select coalesce(json_agg(json_build_object('bucket', bucket_id, 'name', name, 'size', (metadata->>'size')::bigint) order by bucket_id, name), '[]'::json) from storage.objects"
+        $inventoryJson = & docker @dockerArgs psql -Atc $inventorySql
+        if ($LASTEXITCODE -ne 0) { throw 'Storage-Inventar konnte nicht gelesen werden.' }
+        # Windows PowerShell 5.1 gibt JSON-Arrays als einzelnes Array aus.
+        $parsedInventory = ConvertFrom-Json -InputObject ($inventoryJson -join "`n")
+        $inventory = @($parsedInventory | ForEach-Object { $_ })
+        if ($inventory.Count -ne [int]$objects) { throw 'Storage-Inventar hat sich waehrend der Sicherung geaendert.' }
+        Copy-CloseFlowStorageBackup -Inventory $inventory -SourceDir $StorageBackupDir -DestinationDir (Join-Path $runDir 'storage-files')
     }
 
     Invoke-Dump 'public.sql' '--format=plain --no-owner --no-privileges --schema=public'

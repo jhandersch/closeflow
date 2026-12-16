@@ -2,6 +2,7 @@
 // authenticated user must see no rows outside their own disposable workspace,
 // in every public table (including tables without workspace_id).
 import pg from "pg";
+import { verifiedPostgresTls } from "./lib/verified-postgres-tls.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
 
@@ -40,7 +41,7 @@ if (useLocal) {
     user: "postgres",
     password: env.SUPABASE_DB_PASSWORD,
     database: "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: verifiedPostgresTls(),
   });
 }
 
@@ -53,12 +54,23 @@ const report = (ok, msg) => {
 await c.connect();
 try {
   await c.query("begin");
+  if (process.env.CLOSEFLOW_TEST_ACTIVE_MFA_RLS_MIGRATIONS === "YES") {
+    for (const file of [
+      "../supabase/migrations/20261215051424_secure_legacy_table_api_grants.sql",
+      "../supabase/migrations/20261215054154_require_active_mfa_for_workspace_privileges.sql",
+    ]) {
+      await c.query(fs.readFileSync(new URL(file, import.meta.url), "utf8"));
+    }
+    console.log("INFO tested active-MFA and legacy-table migrations transactionally");
+  }
   const ua = crypto.randomUUID();
+  const sessionA = crypto.randomUUID();
   const wa = crypto.randomUUID();
   await c.query(
     "insert into auth.users (id, instance_id, aud, role, email) values ($1,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',$2)",
     [ua, `closeflow-leak-${ua}@example.invalid`]
   );
+  await c.query("insert into auth.sessions (id,user_id,aal) values ($1,$2,'aal2')", [sessionA, ua]);
   await c.query(
     "insert into public.workspaces (id, name, owner_id, plan) values ($1,'CLOSEFLOW-LEAK-A',$2,'free')",
     [wa, ua]
@@ -100,7 +112,10 @@ try {
     const literal = (dt) =>
       ({ uuid: () => crypto.randomUUID(), text: () => "leak-seed", "character varying": () => "leak-seed", integer: () => 0, bigint: () => 0, numeric: () => 0, "double precision": () => 0, boolean: () => false, "timestamp with time zone": () => new Date(), date: () => new Date(), jsonb: () => "{}", json: () => "{}", ARRAY: () => "{}" })[dt]?.() ?? null;
     const hints = {
+      "platform_access_events.action": "suspended",
+      "platform_access_events.reason": "offboarding",
       "organization_audit_events.event_type": "invite_created",
+      "security_events.event_type": "mfa.recovery.started",
       "organization_invites.role": "Sales",
       "organization_members.role": "Sales",
       "user_integrations.provider": "google",
@@ -120,11 +135,14 @@ try {
         let ok = true;
         for (const col of own) {
           const isOwnerCol = ["workspace_id", "user_id"].includes(col.col);
-          if (!col.notnull && !isOwnerCol) continue;
+          // Keep the foreign fixture account active while seeding its integrations.
+          const restoredFixture = t === "account_access_suspensions" && col.col === "resumed_at";
+          if (!col.notnull && !isOwnerCol && !restoredFixture) continue;
           if (col.hasdef && !isOwnerCol) continue;
           const fk = fkOf.get(`${t}.${col.col}`);
           let v;
-          if (col.col === "workspace_id") v = wb;
+          if (restoredFixture) v = new Date();
+          else if (col.col === "workspace_id") v = wb;
           else if (hints[`${t}.${col.col}`] !== undefined) v = hints[`${t}.${col.col}`];
           else if (fk && fk.rns === "auth") v = ub;
           else if (fk && fk.rt === "workspaces") v = wb;
@@ -195,7 +213,7 @@ try {
     ]);
     await c.query("select set_config('request.jwt.claims',$1,true)", [
       JSON.stringify(
-        role === "anon" ? { role: "anon" } : { sub: ua, role: "authenticated" }
+        role === "anon" ? { role: "anon" } : { sub: ua, role: "authenticated", aal: "aal2", session_id: sessionA }
       ),
     ]);
 

@@ -33,6 +33,9 @@ type AdminUser = {
         company_name: string | null;
     };
     is_platform_admin: boolean;
+    is_suspended: boolean;
+    integration_cleanup_pending: boolean;
+    auth_suspension_pending: boolean;
 };
 
 const DEFAULT_TIMEZONE = "Europe/Berlin";
@@ -60,6 +63,40 @@ export default function AdminPage() {
 
     const [usersError, setUsersError] =
         useState<string | null>(null);
+    const [accessChanging, setAccessChanging] = useState<string | null>(null);
+    const [accessError, setAccessError] = useState<string | null>(null);
+
+    async function changeAccess(user: AdminUser, retryCleanup = false) {
+        const suspended = retryCleanup || !user.is_suspended;
+        const confirmation = suspended
+            ? translateText("Suspend this account for offboarding? CloseFlow access and new sign-ins will stop, and connected integrations will be revoked.")
+            : translateText("Restore this account? A new sign-in will be required.");
+        if (!window.confirm(confirmation)) return;
+        setAccessChanging(user.id);
+        setAccessError(null);
+        try {
+            const response = await fetch("/api/admin/account-access", {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    user_id: user.id,
+                    suspended,
+                    reason: suspended ? "offboarding" : "correction",
+                }),
+            });
+            if (!response.ok) throw new Error(await readApiError(response, translateText("Could not change account access.")));
+            const result = await response.json() as { integration_cleanup: "complete" | "pending"; auth_suspension: "complete" | "pending" };
+            const pending = result.integration_cleanup !== "complete";
+            const authPending = result.auth_suspension !== "complete";
+            setUsers(current => current.map(item => item.id === user.id ? { ...item, is_suspended: suspended, integration_cleanup_pending: pending, auth_suspension_pending: authPending } : item));
+            if (pending || authPending) setAccessError(translateText("Access is suspended. Some offboarding steps need review."));
+        } catch (error) {
+            setAccessError(error instanceof Error ? error.message : translateText("Could not change account access."));
+        } finally {
+            setAccessChanging(null);
+        }
+    }
 
     const [timezone, setTimezone] =
         useState(DEFAULT_TIMEZONE);
@@ -305,6 +342,9 @@ export default function AdminPage() {
                             {usersError}
                         </div>
                     ) : null}
+                    {accessError ? (
+                        <p role="alert" className="mt-4 text-sm text-rose-300">{accessError}</p>
+                    ) : null}
 
                     {!usersLoading &&
                     !usersError ? (
@@ -329,6 +369,7 @@ export default function AdminPage() {
 
                                         <th className="px-3 py-3 font-medium">
                                             {translateText("Role")}</th>
+                                        <th className="px-3 py-3 font-medium">{translateText("Account access")}</th>
                                     </tr>
                                 </thead>
 
@@ -394,6 +435,22 @@ export default function AdminPage() {
                                                 ) : (
                                                     <StatusBadge type="neutral">
                                                         {translateText("User")}</StatusBadge>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-4">
+                                                {user.is_suspended && <p className="mb-1 text-amber-400">{translateText("Access suspended")}</p>}
+                                                {(user.integration_cleanup_pending || user.auth_suspension_pending) && (
+                                                    <button type="button" className="mb-1 block text-amber-400 underline"
+                                                        disabled={accessChanging !== null} onClick={() => void changeAccess(user, true)}>
+                                                        {translateText("Retry offboarding steps")}
+                                                    </button>
+                                                )}
+                                                {!user.is_platform_admin && (
+                                                    <button type="button" className="text-cyan-400 underline"
+                                                        disabled={accessChanging !== null || user.integration_cleanup_pending || user.auth_suspension_pending}
+                                                        onClick={() => void changeAccess(user)}>
+                                                        {translateText(user.is_suspended ? "Restore access" : "Suspend access for offboarding")}
+                                                    </button>
                                                 )}
                                             </td>
                                         </tr>

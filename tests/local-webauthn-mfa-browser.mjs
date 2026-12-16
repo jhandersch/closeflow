@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only passkey-first-factor plus TOTP-MFA test using Chrome's virtual authenticator.
 // Requires a local Supabase stack with auth.passkey enabled, a running
 // Next.js server at http://localhost:3000, and the LOCAL_SUPABASE_* variables.
@@ -359,14 +360,13 @@ async function main() {
   userId = created.user.id;
 
   stage = "create synthetic privileged workspace";
-  const { data: workspace, error: workspaceError } = await admin
-    .from("workspaces")
+  const { data: workspace, error: workspaceError } = await localFixtures.from("workspaces")
     .insert({ name: `LOCAL-PASSKEY-${fixtureId}`, owner_id: userId, plan: "free" })
     .select("id")
     .single();
   if (workspaceError || !workspace) failWithCode(workspaceError);
   workspaceId = workspace.id;
-  const { error: memberError } = await admin.from("workspace_members").insert({
+  const { error: memberError } = await localFixtures.from("workspace_members").insert({
     workspace_id: workspaceId,
     user_id: userId,
     role: "owner",
@@ -660,7 +660,7 @@ try {
     }
   }
   if (workspaceId) {
-    const { error } = await admin.from("workspaces").delete().eq("id", workspaceId);
+    const { error } = await localFixtures.from("workspaces").delete().eq("id", workspaceId);
     if (error) {
       console.error(`Synthetic local workspace cleanup failed (${error.code || error.name}).`);
       process.exitCode = 1;

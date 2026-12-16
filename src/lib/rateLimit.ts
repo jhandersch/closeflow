@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "./supabase/admin";
 import { NextResponse } from "next/server";
 
 type RateLimitEntry = {
@@ -55,8 +55,9 @@ export function rateLimit(key: string, options: RateLimitOptions): RateLimitResu
 
 /**
  * Shared limiter backed by Postgres (works across serverless instances).
- * Falls back to the in-memory limiter if the database call fails, so an
- * outage of the limiter never blocks legitimate traffic.
+ * Uses an in-memory fallback only outside production. Production fails closed
+ * when the shared limiter is missing or unavailable so serverless instances
+ * cannot silently bypass the configured limit.
  */
 export async function checkRateLimit(key: string, options: RateLimitOptions): Promise<RateLimitResult> {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -67,9 +68,7 @@ export async function checkRateLimit(key: string, options: RateLimitOptions): Pr
             : rateLimit(key, options);
     }
     try {
-        const admin = createClient(url, serviceRole, {
-            auth: { persistSession: false, autoRefreshToken: false },
-        });
+        const admin = createAdminClient("rate-limit");
         const { data, error } = await admin.rpc("check_rate_limit", {
             p_key: key,
             p_limit: options.limit,

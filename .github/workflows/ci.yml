@@ -31,11 +31,13 @@ jobs:
           npm run test:maintenance
           npm run test:input-limits
           npm run test:alerting
+          npm run test:audit-log
           npm run test:csrf
           npm run test:integrations
           npm run test:csv
           npm run test:usage-quota
           npm run test:workspace-auth
+          npm run test:platform-roles
           npm run test:mfa-recovery
           npm run test:auth-session-security
           npm run test:security-error-contract
@@ -53,6 +55,9 @@ jobs:
           npm run test:cron-auth-contract
           npm run test:export-error-contract
           npm run test:backup-restore-safety-contract
+          npm run test:database-tls-contract
+          npm run test:security-headers
+          npm run test:stripe-webhook-signature
           npm run test:api-auth-surface-contract
           npm run test:monitoring-error-contract
           npm run test:integration-abuse-contract

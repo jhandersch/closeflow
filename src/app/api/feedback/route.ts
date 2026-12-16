@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { getRouteUser, loadWorkspaceForUser } from "@/lib/supabase/route";
-import { createFeedbackToken, verifyFeedbackToken } from "@/lib/feedbackToken";
-import { createClient } from "@supabase/supabase-js";
+import { createFeedbackToken, verifyFeedbackToken, isFeedbackSigningConfigured } from "@/lib/feedbackToken";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceRole) {
+    if (!isFeedbackSigningConfigured()) {
         return NextResponse.json({ error: "Feedback collection not configured" }, { status: 500 });
     }
     let body: {
@@ -40,7 +38,7 @@ export async function POST(request: Request) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId)) {
         return NextResponse.json({ error: "Invalid workspace_id" }, { status: 400 });
     }
-    if (!verifyFeedbackToken(workspaceId, feedbackToken, serviceRole)) {
+    if (!verifyFeedbackToken(workspaceId, feedbackToken)) {
         return NextResponse.json({ error: "Invalid feedback link" }, { status: 403 });
     }
     const limited = await checkRateLimit(`feedback:submit:${workspaceId}:${getClientIp(request)}`, { limit: 5, windowMs: 10 * 60 * 1000 });
@@ -51,9 +49,7 @@ export async function POST(request: Request) {
     if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
         return NextResponse.json({ error: "contact_email must be a valid email address" }, { status: 400 });
     }
-    const admin = createClient(url, serviceRole, {
-        auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = createAdminClient("feedback-submit");
     const { error: insertError } = await admin.from("audit_logs").insert({
         workspace_id: workspaceId,
         actor_user_id: null,
@@ -83,8 +79,7 @@ export async function GET(request: Request) {
     if (!workspace) {
         return NextResponse.json({ items: [] });
     }
-    const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceRole) {
+    if (!isFeedbackSigningConfigured()) {
         return NextResponse.json({ error: "Feedback links are not configured" }, { status: 500 });
     }
     const { data, error: feedbackError } = await supabase
@@ -101,6 +96,6 @@ export async function GET(request: Request) {
     return NextResponse.json({
         items: (data || []).map((row) => ({ id: row.id, ...(row.payload as object), submitted_at: row.created_at })),
         workspace_id: workspace.id,
-        feedback_token: createFeedbackToken(workspace.id, serviceRole),
+        feedback_token: createFeedbackToken(workspace.id),
     });
 }

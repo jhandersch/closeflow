@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-// A full script-src CSP needs per-request nonces for Next.js inline scripts;
-// until then clickjacking, sniffing and transport are covered here.
+// Request-specific script nonces are added by the application CSP.
+// These headers also cover responses outside the authenticated application.
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },

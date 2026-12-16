@@ -1,6 +1,6 @@
 # Kontroll-Mapping (ISO 27001 Annex A / NIST CSF / OWASP ASVS)
 
-Stand: 2026-11-05. Gruppiert nach Kontrollbereichen, **nicht** 1:1 nach der 182-Punkte-Liste des Betreibers (die Originaldatei lag bei der Erstellung nicht mehr vor). Status: ✅ umgesetzt und belegt · 🟡 teilweise · 👤 Betreiber · ☁️ Anbieter (Vercel/Supabase) · ⏳ später (siehe `post-company-todo.md`) · ❌ nicht erreichbar/nicht geplant.
+Stand: 2026-12-13. Gruppiert nach Kontrollbereichen, **nicht** 1:1 nach der 182-Punkte-Liste des Betreibers (die Originaldatei lag bei der Erstellung nicht mehr vor). Status: ✅ umgesetzt und belegt · 🟡 teilweise · 👤 Betreiber · ☁️ Anbieter (Vercel/Supabase) · ⏳ später (siehe `post-company-todo.md`) · ❌ nicht erreichbar/nicht geplant.
 
 Kein Zertifikat und keine Konformitätsaussage: ISO 27001 verlangt ein Managementsystem, das hier nicht existiert.
 
@@ -8,9 +8,9 @@ Kein Zertifikat und keine Konformitätsaussage: ISO 27001 verlangt ein Managemen
 | Kontrolle | Status | Beleg |
 |---|---|---|
 | Authentifizierung über Supabase Auth, bcrypt-Hashes | ✅ | Anbieter |
-| Argon2id für Passwörter | 🟡 | Gehostetes Supabase erstellt neue Hashes mit bcrypt und liest Argon2-Hashes nur für migrierte Konten. Kein unsicheres paralleles App-Hashing; Anbieterwechsel/Managed-Unterstützung nötig. Lokale Mindestlänge an App-Regel angepasst; Production-Einstellung noch abnehmen. |
+| Sichere Passwort-Hashes (Argon2id) | 🟡 | Production nutzt weiterhin Supabase-bcrypt (Cost 10), daher Punkt 1.3 offen. Lokal bestand Keycloak-Argon2id → Supabase-OIDC/PKCE bis durch CloseFlows Next.js-Callback; Session-Cookie und Onboarding-Weiterleitung gelangen. Beim zweiten OIDC-Login leitete CloseFlow zum MFA-Schritt; TOTP stellte AAL2 wieder her. Das föderierte Testkonto hatte keinen Supabase-Passwort-Hash und wurde gelöscht. Das opt-in Flag bleibt aus. Konten-/Datenmigration, Recovery-/Passkey-Übernahme, RLS-Regressionen, Providerbetrieb und Production-Cutover fehlen. Details: [Fortschritt, Punkt 1.3](security-audit-progress.md) und [IdP-Hostingentscheidung](argon2id-idp-hosting-decision.md). |
 | MFA für Nutzer | ✅ | in der App umgesetzt (Release-Matrix) |
-| Passkey als erster Faktor + TOTP als zweiter Faktor | 🟡 ☁️ | Lokal end-to-end mit Supabase Auth und Chrome-Virtual-Authenticator geprüft: Passkey-Registrierung und -Anmeldung, TOTP-Challenge danach, AAL1-Ablehnung und AAL2-Zugriff (4/4). Supabase Passkey Auth ist experimentell/Beta ([Dokumentation](https://supabase.com/docs/guides/auth/passkeys)); Production-Schalter, Deployment, echte Geräte und Recovery sind noch nicht abgenommen. WebAuthn als MFA-Zweitfaktor wurde am 2026-12-13 vom Hosted Auth mit HTTP 422 `Enabling of MFA with WebAuthn not currently supported` abgelehnt und ist nicht Teil dieser Variante. |
+| Passkey als erster Faktor + TOTP als zweiter Faktor | ✅ ☁️ | Lokal end-to-end mit Supabase Auth und Chrome-Virtual-Authenticator geprüft (4/4). Production: Passkey registriert; Login führte zur TOTP-Abfrage. Geschützte Billing-Route wurde vor TOTP abgewiesen und danach autorisiert (Antwortinhalte unterdrückt; HTTP-Statuscodes nicht aufgezeichnet). TOTP-Fallback wurde ebenfalls geprüft. Supabase Passkeys bleiben Beta; Wiederherstellung bei Verlust beider Faktoren nicht live getestet. WebAuthn als MFA-Zweitfaktor wurde am 2026-12-13 mit HTTP 422 abgelehnt. |
 | E-Mail-Bestätigung | ✅ | „Confirm email“ in Supabase, Betreiber bestätigt 2026-11-05 |
 | Rollen owner/admin/member, serverseitige Prüfung | ✅ | `workspaceAuth`, Tests `test:workspace-auth` |
 | Mandantentrennung (RLS, Tenancy-Guard) | ✅ | `lint:tenancy`, RLS-Tests |

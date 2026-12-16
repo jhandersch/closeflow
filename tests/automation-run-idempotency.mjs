@@ -2,6 +2,7 @@
 import pg from "pg";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
+import { verifiedPostgresTls } from "./lib/verified-postgres-tls.mjs";
 
 const isLocal = process.env.CLOSEFLOW_LOCAL_DB === "1";
 let client;
@@ -37,7 +38,7 @@ if (isLocal) {
     user: "postgres",
     password: env.SUPABASE_DB_PASSWORD,
     database: "postgres",
-    ssl: { rejectUnauthorized: false },
+    ssl: verifiedPostgresTls(),
   });
 }
 

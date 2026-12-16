@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createTrackedAzureOpenAIClient } from "@/lib/aiCost";
-import { createClient } from "@/lib/supabase/server";
+import { getRouteUser } from "@/lib/supabase/route";
 import { enforceAndTrackUsageLimit } from "@/lib/usageLimits";
 import { formatPersonalDealCostsForLead } from "@/lib/personalDealCosts";
 import { normalizeLanguage, type AppLanguage } from "@/lib/i18n";
@@ -102,16 +102,12 @@ function normalizeResponse(
   };
 }
 export async function POST(req: Request) {
-  const supabase = await createClient();
+  const { supabase, user, error: userError } = await getRouteUser(req);
   let locale: AppLanguage = "en";
   /*
    * AUTHENTICATION
    */
   try {
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
     if (userError || !user) {
       return NextResponse.json(
         {

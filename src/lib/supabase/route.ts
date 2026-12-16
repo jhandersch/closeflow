@@ -45,6 +45,11 @@ export async function createRouteSupabase(request: RouteRequest) {
 export async function getRouteUser(request: RouteRequest) {
     const supabase = await createRouteSupabase(request);
     const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) return { supabase, user: null, error };
+    const { data: active, error: sessionError } = await supabase.rpc("has_active_auth_session");
+    if (sessionError || active !== true) {
+        return { supabase, user: null, error: sessionError ?? new Error("Inactive session") };
+    }
     return {
         supabase,
         user,

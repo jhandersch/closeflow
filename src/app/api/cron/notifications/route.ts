@@ -5,6 +5,7 @@ import { sendNotificationEmail } from "@/lib/email";
 import { hasEmailConsent, publicBaseUrl } from "@/lib/emailAlerts";
 import { normalizeLanguage } from "@/lib/i18n";
 import { buildIdleLeadNotifications } from "@/lib/leadNotifications";
+import { getSuspendedAccountIds } from "@/lib/accountAccess";
 
 export const maxDuration = 60;
 
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const admin = createAdminClient();
+  const admin = createAdminClient("cron-notifications");
   const summary = { users: 0, emails: 0, errors: 0 };
   const baseUrl = publicBaseUrl();
 
@@ -45,7 +46,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Load failed" }, { status: 500 });
     }
 
+    let suspended: Set<string>;
+    try {
+      suspended = await getSuspendedAccountIds(admin, data.users.map(user => user.id));
+    } catch {
+      return NextResponse.json({ error: "Account access could not be verified." }, { status: 503 });
+    }
     for (const user of data.users) {
+      if (suspended.has(user.id)) continue;
       if (!user.email || !hasEmailConsent(user)) continue;
       summary.users += 1;
 

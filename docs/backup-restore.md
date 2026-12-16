@@ -4,15 +4,30 @@ Stand: 2026-10-27. Das Projekt läuft auf dem Supabase Free Plan ohne Provider-B
 
 ## Backup erstellen
 
-Voraussetzungen: Docker Desktop läuft, Zielmedium ist verschlüsselt (BitLocker To Go), Host und Benutzer stammen aus der Supabase-Verbindung „Session pooler“.
+Voraussetzungen sind ein laufendes Docker Desktop, ein verschlüsseltes Zielmedium (BitLocker To Go), Host und Benutzer aus der Supabase-Verbindung „Session pooler“ sowie das Projekt-CA-Zertifikat aus **Database Settings → SSL Configuration**.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>"
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost "<HOST>" -DbUser "<BENUTZER>" -DbRootCertificate "<PFAD-ZUR-CA.crt>"
 ```
 
 Das Passwort wird verdeckt abgefragt. Das Skript schreibt `backup-<Zeitstempel>` mit `public.sql`, `public-privileges.sql` (Schema mit Rechten, für den Restore), `auth-data.sql`, `storage-metadata.sql`, `migrations-ledger.sql` und `SHA256SUMS.txt`.
 
+Die entfernte Verbindung prüft das Zertifikat und den Hostnamen. Für Backup und beide Restore-Skripte kann der CA-Pfad auch über `CLOSEFLOW_DB_ROOT_CERT` gesetzt werden. Details stehen in [Datenbanksicherheit](security-database-controls.md).
+
 `auth-data.sql` enthält Passwort-Hashes und MFA-Daten. Nie ins Repository legen und nur auf verschlüsselten Medien speichern.
+
+### Wenn Storage Dateien enthält
+
+Die Dateien im Supabase-Dashboard unter **Storage** herunterladen. Die Kopien auf dem verschlüsselten Zielmedium unter `<Exportordner>/<Bucket>/<Objektpfad>` ablegen. Unterordner und Dateinamen müssen dem Storage-Pfad entsprechen. Das Projekt-CA-Zertifikat unter **Database Settings → SSL Configuration** herunterladen.
+
+Beispiel für ein entsperrtes Laufwerk `F:` mit CA unter `F:\supabase-ca.crt` und Storage-Export unter `F:\CloseFlow-Storage-Export`
+
+```powershell
+New-Item -ItemType Directory -Path 'F:\CloseFlow-Backups' -Force
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-supabase.ps1 -DbHost 'aws-1-eu-central-1.pooler.supabase.com' -DbUser 'postgres.itqzelpofshmzeajvmma' -DbRootCertificate 'F:\supabase-ca.crt' -OutDir 'F:\CloseFlow-Backups' -StorageBackupDir 'F:\CloseFlow-Storage-Export'
+```
+
+Das Skript fragt das Datenbankpasswort verdeckt ab. Es prüft Dateipfade und Größen gegen das aktuelle Storage-Inventar, kopiert die Dateien und vergleicht die lokalen SHA-256-Prüfsummen. Die Größenprüfung allein beweist die Übereinstimmung mit dem Serverinhalt nicht. Die Dateien deshalb direkt aus dem richtigen Projekt exportieren. Anschließend den erzeugten Backup-Ordner mit `verify-supabase-backup.ps1` prüfen. Storage-Dateien und Manifest gehören zur Sicherung.
 
 Nach jedem Lauf (und nach jedem Kopieren auf ein weiteres Medium) Prüfsummen und Vollständigkeit kontrollieren:
 

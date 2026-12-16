@@ -1,11 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-export type WorkspaceAccessRole =
-    | "owner"
-    | "admin"
-    | "sales_manager"
-    | "sales_rep"
-    | "member"
-    | "viewer";
+import { hasWorkspaceCapability, isWorkspaceRole, type WorkspaceAccessRole } from "../workspaceCapabilities";
+export type { WorkspaceAccessRole } from "../workspaceCapabilities";
 type WorkspaceRoleResult = {
     ok: true;
     role: WorkspaceAccessRole;
@@ -22,11 +17,11 @@ export async function getWorkspaceUserRole(supabase: SupabaseClient, workspaceId
         .eq("user_id", userId)
         .maybeSingle();
     if (error) {
-        console.error("WORKSPACE ROLE ERROR:", error);
+        console.error("WORKSPACE ROLE LOOKUP FAILED");
         return {
             ok: false,
             status: 500,
-            message: error.message,
+            message: "Could not verify workspace access.",
         };
     }
     if (!member) {
@@ -37,12 +32,7 @@ export async function getWorkspaceUserRole(supabase: SupabaseClient, workspaceId
         };
     }
     const role = String(member.role).toLowerCase();
-    if (role !== "owner" &&
-        role !== "admin" &&
-        role !== "sales_manager" &&
-        role !== "sales_rep" &&
-        role !== "member" &&
-        role !== "viewer") {
+    if (!isWorkspaceRole(role)) {
         return {
             ok: false,
             status: 403,
@@ -59,8 +49,7 @@ export async function requireWorkspaceAdmin(supabase: SupabaseClient, workspaceI
     if (!result.ok) {
         return result;
     }
-    if (result.role !== "owner" &&
-        result.role !== "admin") {
+    if (!hasWorkspaceCapability(result.role, "administer")) {
         return {
             ok: false,
             status: 403,
@@ -74,7 +63,7 @@ export async function requireWorkspaceOwner(supabase: SupabaseClient, workspaceI
     if (!result.ok) {
         return result;
     }
-    if (result.role !== "owner") {
+    if (!hasWorkspaceCapability(result.role, "own")) {
         return {
             ok: false,
             status: 403,

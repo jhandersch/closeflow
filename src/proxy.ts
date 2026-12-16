@@ -36,6 +36,7 @@ function withCsp(request: NextRequest) {
   response.headers.set(headerName, csp);
   return response;
 }
+
 export async function proxy(request: NextRequest) {
   if (isOversizedApiRequest(request.method, request.nextUrl.pathname, request.headers.get("content-length"))) {
     return NextResponse.json({ error: "Request body too large" }, { status: 413 });

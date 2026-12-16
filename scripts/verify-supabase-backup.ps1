@@ -51,8 +51,20 @@ foreach ($name in $requiredFiles) {
     Write-Host "OK  $name"
 }
 
-if ($expectedHashes.Count -lt $requiredFiles.Count -or $expectedHashes.Count -gt ($requiredFiles.Count + 1)) {
+if ($expectedHashes.Count -lt $requiredFiles.Count -or $expectedHashes.Count -gt ($requiredFiles.Count + 2)) {
     throw 'SHA256SUMS.txt enthaelt unerwartete oder fehlende Eintraege.'
+}
+
+$storageManifest = 'storage-files-manifest.json'
+if ($expectedHashes.ContainsKey($storageManifest)) {
+    $storageManifestPath = Join-Path $BackupDir $storageManifest
+    if (-not (Test-Path -LiteralPath $storageManifestPath -PathType Leaf)) { throw 'Storage-Manifest fehlt.' }
+    if ((Get-FileHash -LiteralPath $storageManifestPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHashes[$storageManifest]) { throw 'Storage-Manifest-Pruefsumme stimmt nicht ueberein.' }
+    . (Join-Path $PSScriptRoot 'closeflow-storage-backup.ps1')
+    Test-CloseFlowStorageBackup -BackupDir $BackupDir
+}
+elseif (Test-Path -LiteralPath (Join-Path $BackupDir 'storage-files')) {
+    throw 'Storage-Dateien ohne geprueftes Manifest.'
 }
 
 # Optional (erst seit 2026-10-20): Rechte-Datei fuer den Restore

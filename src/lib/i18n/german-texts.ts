@@ -1,6 +1,19 @@
 // German translations for UI texts that are looked up by their English text.
 // Keys are sorted alphabetically; each text appears exactly once.
 export const germanTextTranslations: Record<string, string> = {
+  "Access suspended": "Zugriff gesperrt",
+  "Access is suspended. Integration cleanup is pending. Please retry.": "Der Zugriff ist gesperrt. Die Trennung der Integrationen steht noch aus. Bitte erneut versuchen.",
+  "Access is suspended. Some offboarding steps need review.": "Der Zugriff ist gesperrt. Einige Schritte der Kontosperrung müssen geprüft werden.",
+  "Retry offboarding steps": "Sperrschritte erneut prüfen",
+  "Retry integration cleanup": "Integrationstrennung erneut versuchen",
+  "Suspend this account for offboarding? Existing CloseFlow access will stop and connected integrations will be revoked.": "Dieses Konto wegen Ausscheidens sperren? Bestehende CloseFlow-Zugriffe werden beendet und verbundene Integrationen widerrufen.",
+  "Suspend this account for offboarding? CloseFlow access and new sign-ins will stop, and connected integrations will be revoked.": "Dieses Konto wegen Ausscheidens sperren? CloseFlow-Zugriffe und neue Anmeldungen werden unterbunden und verbundene Integrationen widerrufen.",
+  "Account access": "Kontozugriff",
+  "Could not change account access.": "Der Kontozugriff konnte nicht geändert werden.",
+  "Restore access": "Zugriff wiederherstellen",
+  "Restore this account? A new sign-in will be required.": "Dieses Konto wieder freigeben? Eine erneute Anmeldung ist erforderlich.",
+  "Suspend access for offboarding": "Zugriff beim Ausscheiden sperren",
+  "Suspend this account for offboarding? Existing CloseFlow access will stop.": "Dieses Konto wegen Ausscheidens sperren? Bestehende CloseFlow-Zugriffe werden beendet.",
   "Add passkey": "Passkey hinzufügen",
   "Could not add passkey": "Passkey konnte nicht hinzugefügt werden.",
   "Could not remove passkey": "Passkey konnte nicht entfernt werden.",
@@ -462,6 +475,9 @@ export const germanTextTranslations: Record<string, string> = {
   Cancel: "Abbrechen",
   canceled: "Gekündigt",
   "Change password": "Passwort ändern",
+  "Identity-provider password, active sessions, and 2FA readiness.": "Passwort beim Identitätsanbieter, aktive Sitzungen und 2FA-Status.",
+  "Password is managed by your company identity provider.": "Dein Passwort wird beim Identitätsanbieter deines Unternehmens verwaltet.",
+  "Use your company identity provider to sign in.": "Melde dich über den Identitätsanbieter deines Unternehmens an.",
   "Changing plan...": "Tarif wird geändert …",
   "Checking billing permissions...":
     "Abrechnungsberechtigungen werden geprüft …",
@@ -1619,7 +1635,11 @@ export const germanTextTranslations: Record<string, string> = {
   Passive: "Unentschlossene",
   "Password must be at least 8 characters":
     "Das Passwort muss mindestens acht Zeichen lang sein.",
+  "Password must not exceed 72 UTF-8 bytes":
+    "Das Passwort darf höchstens 72 UTF-8-Bytes umfassen.",
   "Password updated": "Passwort aktualisiert",
+  "Password updated, but other sessions could not be signed out. Sign in and sign out of all sessions in Settings.":
+    "Das Passwort wurde geändert, andere Sitzungen konnten jedoch nicht abgemeldet werden. Melden Sie sich an und beenden Sie in den Einstellungen alle Sitzungen.",
   "Password, active sessions, and 2FA readiness.":
     "Passwort, aktive Sitzungen und Zwei-Faktor-Authentifizierung.",
   "Passwords do not match": "Die Passwörter stimmen nicht überein.",

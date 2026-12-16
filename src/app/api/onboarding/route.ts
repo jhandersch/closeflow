@@ -1,14 +1,38 @@
 import { translateText } from "@/lib/i18n";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { slugifyWorkspaceName, loadWorkspaceForUser, } from "@/lib/supabase/route";
+import { getRouteUser, slugifyWorkspaceName, loadWorkspaceForUser, } from "@/lib/supabase/route";
 import { readJsonObject } from "@/lib/requestValidation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 type QuickStartMode = "lead" | "demo";
+
+async function updateOnboardingMetadata(
+    request: Request,
+    supabase: Awaited<ReturnType<typeof getRouteUser>>["supabase"],
+    workspaceId: string,
+) {
+    const data = { onboarding_completed: true, workspace_id: workspaceId };
+    const authorization = request.headers.get("authorization");
+    if (authorization?.startsWith("Bearer ")) {
+        // A bearer-only client has no stored refresh session for auth.updateUser.
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+        if (!url || !key) throw new Error("Auth configuration unavailable.");
+        const response = await fetch(`${url.replace(/\/$/, "")}/auth/v1/user`, {
+            method: "PUT",
+            headers: { authorization, apikey: key, "content-type": "application/json" },
+            body: JSON.stringify({ data }),
+            signal: AbortSignal.timeout(10000),
+            cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Could not update onboarding metadata.");
+        return;
+    }
+    const { error } = await supabase.auth.updateUser({ data });
+    if (error) throw error;
+}
+
 export async function POST(request: Request) {
-    const supabase = await createClient();
-    const { data: { user }, error: userError, } = await supabase.auth.getUser();
+    const { supabase, user, error: userError } = await getRouteUser(request);
     if (userError || !user) {
         console.error("ONBOARDING AUTH ERROR:", userError);
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -62,8 +86,7 @@ export async function POST(request: Request) {
                     error: "Lead name and company are required",
                 }, { status: 400 });
             }
-            if (leadValueRaw &&
-                Number.isNaN(Number(leadValueRaw))) {
+            if (leadValueRaw && !Number.isFinite(Number(leadValueRaw))) {
                 return NextResponse.json({
                     error: "Lead value must be a valid number",
                 }, { status: 400 });
@@ -77,16 +100,7 @@ export async function POST(request: Request) {
             console.log("EXISTING WORKSPACE:", existingWorkspace.id);
             // A previous attempt may have failed after the workspace was created; finish onboarding on retry.
             if (user.user_metadata?.onboarding_completed !== true) {
-                const { error: retryMetadataError } = await supabase.auth.updateUser({
-                    data: {
-                        onboarding_completed: true,
-                        workspace_id: existingWorkspace.id,
-                    },
-                });
-                if (retryMetadataError) {
-                    console.error("ONBOARDING METADATA RETRY ERROR:", retryMetadataError);
-                    throw retryMetadataError;
-                }
+                await updateOnboardingMetadata(request, supabase, existingWorkspace.id);
             }
             return NextResponse.json({
                 ok: true,
@@ -99,12 +113,17 @@ export async function POST(request: Request) {
         // Create workspace.
         // --------------------------------------------------
         const { data: createdWorkspaces, error: workspaceError } = await supabase.rpc(
-            "create_workspace_with_limit",
+            "create_workspace_with_onboarding",
             {
                 p_name: companyName,
                 p_slug: slug,
                 p_industry: industry || null,
                 p_size: teamSize || null,
+                p_mode: quickStartMode,
+                p_lead_name: quickStartMode === "lead" ? leadName : null,
+                p_lead_company: quickStartMode === "lead" ? leadCompany : null,
+                p_lead_status: quickStartMode === "lead" ? leadStatus : null,
+                p_lead_value: quickStartMode === "lead" ? Number(leadValueRaw || 0) : null,
             },
         );
         if (workspaceError) {
@@ -127,50 +146,7 @@ export async function POST(request: Request) {
             id: createdWorkspace.workspace_id,
             slug: createdWorkspace.slug,
         };
-        // --------------------------------------------------
-        // Admin Client for privileged onboarding records.
-        // --------------------------------------------------
-        const admin = createAdminClient();
         console.log("WORKSPACE CREATED:", workspace.id);
-        // --------------------------------------------------
-        // Profil
-        // --------------------------------------------------
-        const { error: profileError, } = await admin
-            .from("profiles")
-            .upsert({
-            id: user.id,
-            company_name: companyName,
-        });
-        if (profileError) {
-            console.error("ONBOARDING PROFILE ERROR:", profileError);
-            throw profileError;
-        }
-        // --------------------------------------------------
-        // Quick Start: erster Lead
-        // --------------------------------------------------
-        if (quickStartMode === "lead") {
-            const parsedLeadValue = leadValueRaw
-                ? Number(leadValueRaw)
-                : 0;
-            const { error: leadError, } = await admin
-                .from("leads")
-                .insert({
-                workspace_id: workspace.id,
-                user_id: user.id,
-                name: leadName,
-                company: leadCompany,
-                status: leadStatus,
-                value: parsedLeadValue,
-                notes: null,
-                stage_changed_at: new Date().toISOString(),
-                last_activity_at: new Date().toISOString(),
-            });
-            if (leadError) {
-                console.error("ONBOARDING LEAD ERROR:", leadError);
-                throw leadError;
-            }
-            console.log("FIRST LEAD CREATED:", leadName);
-        }
         // --------------------------------------------------
         // Quick Start: Demo-Daten
         // --------------------------------------------------
@@ -206,16 +182,7 @@ export async function POST(request: Request) {
         // --------------------------------------------------
         // Complete onboarding.
         // --------------------------------------------------
-        const { error: metadataError, } = await supabase.auth.updateUser({
-            data: {
-                onboarding_completed: true,
-                workspace_id: workspace.id,
-            },
-        });
-        if (metadataError) {
-            console.error("ONBOARDING METADATA ERROR:", metadataError);
-            throw metadataError;
-        }
+        await updateOnboardingMetadata(request, supabase, workspace.id);
         console.log("ONBOARDING COMPLETED:", workspace.id);
         return NextResponse.json({
             ok: true,

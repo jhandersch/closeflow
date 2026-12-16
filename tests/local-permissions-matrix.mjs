@@ -1,9 +1,10 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Role and workspace-switching matrix against a LOCAL Supabase stack and a LOCAL Next.js server.
 // Covers smoke-run B22 (permissions matrix, server side) and B23 (workspace switching, data isolation).
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses to run unless both targets are loopback. Never reads .env.local.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const { LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL } = process.env;
@@ -31,6 +32,25 @@ const check = async (name, fn) => {
 
 const userIds = [];
 const workspaceIds = [];
+const totpCode = (base32Secret) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const character of base32Secret.replace(/=+$/, "").toUpperCase()) {
+    const value = alphabet.indexOf(character);
+    if (value < 0) throw new Error("Supabase returned an invalid TOTP secret.");
+    bits += value.toString(2).padStart(5, "0");
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((chunk) => Number.parseInt(chunk, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const value = ((digest[offset] & 0x7f) << 24)
+    | (digest[offset + 1] << 16)
+    | (digest[offset + 2] << 8)
+    | digest[offset + 3];
+  return String(value % 1_000_000).padStart(6, "0");
+};
 const makeUser = async (tag) => {
   const email = `closeflow-local-${tag}-${randomUUID()}@example.invalid`;
   const password = `Cf_${randomUUID()}_R8!`;
@@ -38,18 +58,37 @@ const makeUser = async (tag) => {
   assert.ifError(error);
   userIds.push(data.user.id);
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
-  const { data: session, error: signInError } = await client.auth.signInWithPassword({ email, password });
+  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(signInError);
-  return { id: data.user.id, token: session.session.access_token, db: client };
+  const { data: enrollment, error: enrollmentError } = await client.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: `local-permissions-${tag}-${randomUUID()}`,
+  });
+  assert.ifError(enrollmentError);
+  const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId: enrollment.id });
+  assert.ifError(challengeError);
+  const { data: verified, error: verifyError } = await client.auth.mfa.verify({
+    factorId: enrollment.id,
+    challengeId: challenge.id,
+    code: totpCode(enrollment.totp.secret),
+  });
+  assert.ifError(verifyError);
+  assert.ok(verified.access_token, "Supabase did not return an AAL2 session.");
+  const { error: setSessionError } = await client.auth.setSession({
+    access_token: verified.access_token,
+    refresh_token: verified.refresh_token,
+  });
+  assert.ifError(setSessionError);
+  return { id: data.user.id, token: verified.access_token, db: client, email, password };
 };
 const makeWorkspace = async (owner, tag, plan = "business") => {
-  const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: owner.id, plan }).select("id").single();
+  const ws = await localFixtures.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: owner.id, plan }).select("id").single();
   assert.ifError(ws.error);
   workspaceIds.push(ws.data.id);
   return ws.data.id;
 };
 const join = async (workspaceId, user, role) => {
-  const r = await admin.from("workspace_members").insert({ workspace_id: workspaceId, user_id: user.id, role });
+  const r = await localFixtures.from("workspace_members").insert({ workspace_id: workspaceId, user_id: user.id, role });
   assert.ifError(r.error);
 };
 const call = (user, method, path, body, cookie) =>
@@ -57,7 +96,10 @@ const call = (user, method, path, body, cookie) =>
     method,
     headers: {
       ...(user ? { authorization: `Bearer ${user.token}` } : {}),
-      ...(cookie ? { cookie: `closeflow_active_workspace=${cookie}` } : {}),
+      ...(cookie ? {
+        cookie: `closeflow_active_workspace=${cookie}`,
+        "x-closeflow-workspace-id": cookie,
+      } : {}),
       "content-type": "application/json",
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -68,7 +110,7 @@ const leadNames = async (user, cookie) => {
   return (await r.json()).map((l) => l.name).sort();
 };
 const seedLead = async (workspaceId, userId, name) => {
-  const r = await admin.from("leads").insert({ workspace_id: workspaceId, user_id: userId, name, company: `${name} Co`, status: "new", value: 1 });
+  const r = await localFixtures.from("leads").insert({ workspace_id: workspaceId, user_id: userId, name, company: `${name} Co`, status: "new", value: 1 });
   assert.ifError(r.error);
 };
 
@@ -97,6 +139,39 @@ try {
     for (const user of [owner, adminUser, member, viewer]) assert.equal((await call(user, "GET", "/api/leads", undefined, W1)).status, 200);
   });
 
+  await check("meetings and lead scores enforce workspace access through the live local API", async () => {
+    const seeded = await localFixtures.from("leads").insert({
+      workspace_id: W1, user_id: owner.id, name: "Local RLS meeting lead", status: "new",
+    }).select("id").single();
+    assert.ifError(seeded.error);
+    const leadId = seeded.data.id;
+    const meeting = await owner.db.from("meetings").insert({
+      lead_id: leadId, user_id: owner.id, title: "Local RLS meeting", starts_at: new Date().toISOString(),
+    }).select("id").single();
+    assert.ifError(meeting.error);
+    const visible = await viewer.db.from("meetings").select("id").eq("id", meeting.data.id);
+    assert.ifError(visible.error);
+    assert.equal(visible.data.length, 1, "viewer can read a workspace meeting");
+    const foreign = await outsider.db.from("meetings").select("id").eq("id", meeting.data.id);
+    assert.ok(foreign.error || foreign.data.length === 0, "unrelated workspace cannot read the meeting");
+    const denied = await viewer.db.from("meetings").insert({
+      lead_id: leadId, user_id: viewer.id, title: "Denied", starts_at: new Date().toISOString(),
+    });
+    assert.ok(denied.error, "viewer cannot create a meeting");
+    const score = await call(owner, "POST", "/api/ai/lead-score", {
+      lead: { id: leadId, status: "new", value: 1000, created_at: new Date().toISOString() },
+    }, W1);
+    assert.equal(score.status, 200, `lead score returned ${score.status}`);
+    const stored = await localFixtures.from("lead_scores").select("id").eq("lead_id", leadId);
+    assert.ifError(stored.error);
+    assert.equal(stored.data.length, 1, "authorized score was persisted");
+    const directScores = await owner.db.from("lead_scores").select("id").eq("lead_id", leadId);
+    assert.ok(directScores.error, "direct score reads are not granted");
+    const removed = await owner.db.from("meetings").delete().eq("id", meeting.data.id).select("id");
+    assert.ifError(removed.error);
+    assert.equal(removed.data.length, 1, "owner can delete the meeting");
+  });
+
   await check("only the owner may change workspace settings (admin, sales manager, member, viewer cannot)", async () => {
     for (const [label, user, shouldChange] of [["admin", adminUser, false], ["sales_manager", salesManager, false], ["member", member, false], ["viewer", viewer, false], ["owner", owner, true]]) {
       const r = await user.db.from("workspaces").update({ name: `LOCAL-w1-${label}` }).eq("id", W1).select("id");
@@ -105,7 +180,7 @@ try {
     }
     const takeover = await adminUser.db.from("workspaces").update({ owner_id: adminUser.id }).eq("id", W1).select("id");
     assert.ok(takeover.error || takeover.data.length === 0, "admin must not take over ownership");
-    const stored = await admin.from("workspaces").select("owner_id").eq("id", W1).single();
+    const stored = await localFixtures.from("workspaces").select("owner_id").eq("id", W1).single();
     assert.equal(stored.data.owner_id, owner.id);
   });
 
@@ -131,7 +206,7 @@ try {
       const bypass = await user.db.from("workspace_invites").insert({ workspace_id: W1, email: `${label}@example.invalid`, role: "owner", token: randomUUID() });
       assert.ok(bypass.error, `${label} must not insert invites directly (bypasses role checks and seat limit)`);
     }
-    const leftover = await admin.from("workspace_invites").select("id").eq("workspace_id", W1).in("email", ["admin@example.invalid", "sales_manager@example.invalid", "x@example.invalid"]);
+    const leftover = await localFixtures.from("workspace_invites").select("id").eq("workspace_id", W1).in("email", ["admin@example.invalid", "sales_manager@example.invalid", "x@example.invalid"]);
     assert.equal(leftover.data.length, 0);
   });
 
@@ -140,7 +215,7 @@ try {
       const ins = await user.db.from("workspace_members").insert({ workspace_id: W1, user_id: outsider.id, role: "member" });
       assert.ok(ins.error, `${label} must not insert memberships directly`);
     }
-    const ownerRow = await admin.from("workspace_members").select("role").eq("workspace_id", W1).eq("user_id", owner.id).single();
+    const ownerRow = await localFixtures.from("workspace_members").select("role").eq("workspace_id", W1).eq("user_id", owner.id).single();
     assert.equal(ownerRow.data.role, "owner");
     for (const [label, user] of [["admin", adminUser], ["sales_manager", salesManager]]) {
       const demote = await user.db.from("workspace_members").update({ role: "viewer" }).eq("workspace_id", W1).eq("user_id", owner.id).select("role");
@@ -150,7 +225,7 @@ try {
     }
     const sm = await salesManager.db.from("workspace_members").update({ role: "viewer" }).eq("workspace_id", W1).eq("user_id", member.id).select("role");
     assert.ok(sm.error || sm.data.length === 0, "sales_manager must not change roles directly");
-    const stillOwner = await admin.from("workspace_members").select("role").eq("workspace_id", W1).eq("user_id", owner.id).single();
+    const stillOwner = await localFixtures.from("workspace_members").select("role").eq("workspace_id", W1).eq("user_id", owner.id).single();
     assert.equal(stillOwner.data.role, "owner");
   });
 
@@ -173,7 +248,7 @@ try {
     assert.ok(selfEscalate.error || selfEscalate.data.length === 0, "admin must not escalate self");
     const ownerRestores = await setRole(owner, member, "member");
     assert.ifError(ownerRestores.error);
-    const rows = await admin.from("workspace_members").select("user_id").eq("workspace_id", W1);
+    const rows = await localFixtures.from("workspace_members").select("user_id").eq("workspace_id", W1);
     assert.ok(rows.data.some((r) => r.user_id === owner.id));
   });
 
@@ -184,7 +259,7 @@ try {
     }
     const ins = await member.db.from("workspace_members").insert({ workspace_id: W1, user_id: outsider.id, role: "owner" });
     assert.ok(ins.error, "member must not add members");
-    const stored = await admin.from("workspace_members").select("role").eq("workspace_id", W1).eq("user_id", member.id).single();
+    const stored = await localFixtures.from("workspace_members").select("role").eq("workspace_id", W1).eq("user_id", member.id).single();
     assert.equal(stored.data.role, "member");
   });
 
@@ -210,7 +285,7 @@ try {
         assert.ok([400, 401, 403, 404].includes(r.status), `${path} as non-manager returned ${r.status}`);
       }
     }
-    const members = await admin.from("workspace_members").select("user_id").eq("workspace_id", W1);
+    const members = await localFixtures.from("workspace_members").select("user_id").eq("workspace_id", W1);
     assert.equal(members.data.length, 5, "membership must be unchanged");
   });
 
@@ -266,13 +341,92 @@ try {
   await check("writes after switching land in the active workspace only", async () => {
     const r = await call(dual, "POST", "/api/leads", { name: "Switched Write", company: "Switched Co", status: "new", value: 1 }, WB);
     assert.equal(r.status, 200, await r.text());
-    const inA = await admin.from("leads").select("id").eq("workspace_id", WA).eq("name", "Switched Write");
-    const inB = await admin.from("leads").select("id").eq("workspace_id", WB).eq("name", "Switched Write");
+    const inA = await localFixtures.from("leads").select("id").eq("workspace_id", WA).eq("name", "Switched Write");
+    const inB = await localFixtures.from("leads").select("id").eq("workspace_id", WB).eq("name", "Switched Write");
     assert.equal(inA.data.length, 0);
     assert.equal(inB.data.length, 1);
   });
+
+  await check("offboarding protects owners and restricts admin removal", async () => {
+    for (const [actor, target] of [[owner, owner], [adminUser, owner], [adminUser, adminUser]]) {
+      const r = await call(actor, "POST", "/api/workspaces/remove-member", {
+        workspace_id: W1, user_id: target.id,
+      }, W1);
+      assert.equal(r.status, 403);
+    }
+    const stored = await localFixtures.from("workspace_members").select("user_id")
+      .eq("workspace_id", W1).in("user_id", [owner.id, adminUser.id]);
+    assert.ifError(stored.error);
+    assert.equal(stored.data.length, 2);
+  });
+
+  await check("offboarding removes workspace access from an already signed-in member", async () => {
+    const before = await member.db.from("leads").select("id").eq("workspace_id", W1);
+    assert.ifError(before.error);
+    assert.ok(before.data.length > 0, "member must have a meaningful workspace fixture");
+    const removed = await call(owner, "POST", "/api/workspaces/remove-member", {
+      workspace_id: W1, user_id: member.id,
+    }, W1);
+    assert.equal(removed.status, 200);
+    const after = await member.db.from("leads").select("id").eq("workspace_id", W1);
+    assert.ifError(after.error);
+    assert.equal(after.data.length, 0, "removed member must lose direct workspace access");
+    const api = await call(member, "GET", "/api/leads", undefined, W1);
+    assert.equal(api.status, 403, "removed member must lose API workspace access");
+    const audit = await localFixtures.from("audit_logs").select("id")
+      .eq("workspace_id", W1).eq("event_type", "member.removed").contains("payload", { target_user_id: member.id });
+    assert.ifError(audit.error);
+    assert.equal(audit.data.length, 1, "offboarding must create an audit event");
+    const repeated = await call(owner, "POST", "/api/workspaces/remove-member", {
+      workspace_id: W1, user_id: member.id,
+    }, W1);
+    assert.equal(repeated.status, 404, "a removed member cannot be removed twice");
+  });
+
+  await check("offboarding one workspace preserves access to another workspace", async () => {
+    const removed = await call(outsider, "POST", "/api/workspaces/remove-member", {
+      workspace_id: WB, user_id: dual.id,
+    }, WB);
+    assert.equal(removed.status, 200);
+    // The application falls back to another current membership when the
+    // requested workspace is no longer available.
+    const remaining = await leadNames(dual, WB);
+    assert.deepEqual(remaining, ["Alpha Lead"]);
+    const direct = await dual.db.from("leads").select("id").eq("workspace_id", WB);
+    assert.ifError(direct.error);
+    assert.equal(direct.data.length, 0);
+    assert.equal((await call(dual, "GET", "/api/leads", undefined, WA)).status, 200);
+  });
+
+  await check("operator offboarding blocks a synthetic non-owner across two workspaces", async () => {
+    await join(W1, member, "member");
+    await join(W2, member, "member");
+    const banned = await admin.auth.admin.updateUserById(member.id, { ban_duration: "24h" });
+    assert.ifError(banned.error);
+    for (const [actor, workspace] of [[owner, W1], [outsider, W2]]) {
+      const removed = await call(actor, "POST", "/api/workspaces/remove-member", {
+        workspace_id: workspace, user_id: member.id,
+      }, workspace);
+      assert.equal(removed.status, 200);
+      const direct = await member.db.from("leads").select("id").eq("workspace_id", workspace);
+      assert.ifError(direct.error);
+      assert.equal(direct.data.length, 0);
+      const audit = await localFixtures.from("audit_logs").select("id")
+        .eq("workspace_id", workspace).eq("event_type", "member.removed")
+        .contains("payload", { target_user_id: member.id });
+      assert.ifError(audit.error);
+      assert.equal(audit.data.length, workspace === W1 ? 2 : 1);
+    }
+    for (const workspace of [W1, W2]) {
+      const api = await call(member, "GET", "/api/leads", undefined, workspace);
+      assert.ok([401, 403].includes(api.status), `former member returned ${api.status}`);
+    }
+    const fresh = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
+    const login = await fresh.auth.signInWithPassword({ email: member.email, password: member.password });
+    assert.ok(login.error, "a banned account must not sign in");
+  });
 } finally {
-  for (const id of workspaceIds) await admin.from("workspaces").delete().eq("id", id);
+  for (const id of workspaceIds) await localFixtures.from("workspaces").delete().eq("id", id);
   for (const id of userIds) await admin.auth.admin.deleteUser(id);
 }
 

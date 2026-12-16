@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only import quota / concurrency / XLSX tests.
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses non-loopback targets. Never reads .env.local.
@@ -23,15 +24,17 @@ const check = async (name, fn) => {
   catch (e) { failures++; console.log(`FAIL ${name}: ${e.message}`); }
 };
 const userIds = [];
+const workspaceIds = [];
 const makeTenant = async (tag) => {
   const email = `closeflow-local-${tag}-${randomUUID()}@example.invalid`;
   const password = `Cf_${randomUUID()}_R8!`;
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   assert.ifError(error);
   userIds.push(data.user.id);
-  const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: data.user.id, plan: "free" }).select("id").single();
+  const ws = await localFixtures.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: data.user.id, plan: "free" }).select("id").single();
   assert.ifError(ws.error);
-  assert.ifError((await admin.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: data.user.id, role: "owner" })).error);
+  workspaceIds.push(ws.data.id);
+  assert.ifError((await localFixtures.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: data.user.id, role: "owner" })).error);
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
   const { data: s, error: e2 } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(e2);
@@ -46,8 +49,8 @@ const call = (t, method, path, body) =>
 const csvOf = (prefix, n, status = "new") =>
   ["name,company,status,value", ...Array.from({ length: n }, (_, i) => `${prefix}${i},Co ${prefix}${i},${status},1`)].join("\r\n");
 const stats = async (t) => {
-  const leads = await admin.from("leads").select("id,status,deleted_at").eq("workspace_id", t.workspaceId);
-  const acts = await admin.from("activities").select("id,lead_id,type").eq("workspace_id", t.workspaceId);
+  const leads = await localFixtures.from("leads").select("id,status,deleted_at").eq("workspace_id", t.workspaceId);
+  const acts = await localFixtures.from("activities").select("id,lead_id,type").eq("workspace_id", t.workspaceId);
   assert.ifError(leads.error); assert.ifError(acts.error);
   const active = leads.data.filter((l) => !l.deleted_at && ["new", "contacted", "proposal"].includes(l.status)).length;
   const ids = new Set(leads.data.map((l) => l.id));
@@ -116,8 +119,8 @@ try {
     assert.equal(rows[0].name, "Xlsx One");
   });
 } finally {
+  if (workspaceIds.length) await localFixtures.from("workspaces").delete().in("id", workspaceIds);
   for (const id of userIds) await admin.auth.admin.deleteUser(id).catch(() => {});
-  await admin.from("workspaces").delete().like("name", "LOCAL-%");
 }
 console.log(failures ? `FAILED: ${failures}` : "ALL PASS");
 process.exit(failures ? 1 : 0);

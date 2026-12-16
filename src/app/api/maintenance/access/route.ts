@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getClientIp } from "@/lib/rateLimit";
 import {
   BYPASS_COOKIE,
@@ -55,9 +55,7 @@ async function checkSharedRateLimit(key: string) {
   const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceRole) return { available: false as const };
   try {
-    const admin = createClient(url, serviceRole, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = createAdminClient("rate-limit");
     const { data, error } = await admin.rpc("check_rate_limit", {
       p_key: key,
       p_limit: RATE_LIMIT.limit,
