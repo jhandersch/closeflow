@@ -12,6 +12,12 @@ import {
   useAppPreferences,
 } from "@/components/AppPreferencesProvider";
 import { supabase } from "@/lib/supabase/client";
+import { changePasswordAndRevokeSessions } from "@/lib/passwordChange";
+import { exceedsManagedPasswordByteLimit } from "@/lib/security/passwordPolicy.mjs";
+import {
+  canUseManagedPasswordAuth,
+  isArgon2idAuthEnabled,
+} from "@/lib/security/authMode.mjs";
 import { IntegrationsSettings } from "@/components/IntegrationsSettings";
 import { normalizeLanguage, type AppLanguage } from "@/lib/i18n";
 
@@ -178,6 +184,9 @@ export default function SettingsPage() {
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const argon2idAuthEnabled = isArgon2idAuthEnabled(
+    process.env.NEXT_PUBLIC_ARGON2ID_AUTH_ENABLED
+  );
 
 
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -549,8 +558,20 @@ export default function SettingsPage() {
   };
 
   const changePassword = async () => {
+    if (!canUseManagedPasswordAuth(argon2idAuthEnabled)) {
+      toast.error(
+        translateText("Password is managed by your company identity provider.")
+      );
+      return;
+    }
+
     if (newPassword.length < 8) {
       toast.error(translateText("Password must be at least 8 characters"));
+      return;
+    }
+
+    if (exceedsManagedPasswordByteLimit(newPassword)) {
+      toast.error(translateText("Password must not exceed 72 UTF-8 bytes"));
       return;
     }
 
@@ -561,17 +582,16 @@ export default function SettingsPage() {
 
     setChangingPassword(true);
 
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
+    const result = await changePasswordAndRevokeSessions(supabase.auth, newPassword);
 
-    if (error) {
-      toast.error(toDisplayMessage(error, "Could not change password"));
+    if (result.status === "update-failed") {
+      toast.error(toDisplayMessage(result.error, "Could not change password"));
     } else {
-      await supabase.auth.signOut({
-        scope: "global",
-      });
-      toast.success(translateText("Password updated"));
+      if (result.status === "revocation-failed") {
+        toast.error(translateText("Password updated, but other sessions could not be signed out. Sign in and sign out of all sessions in Settings."));
+      } else {
+        toast.success(translateText("Password updated"));
+      }
       setNewPassword("");
       setConfirmPassword("");
       router.push("/login");
@@ -637,6 +657,13 @@ export default function SettingsPage() {
   };
 
   const sendMagicLink = async () => {
+    if (!canUseManagedPasswordAuth(argon2idAuthEnabled)) {
+      toast.error(
+        translateText("Use your company identity provider to sign in.")
+      );
+      return;
+    }
+
     if (!email.trim()) {
       toast.error(translateText("No email found for this account"));
       return;
@@ -1192,7 +1219,15 @@ export default function SettingsPage() {
           {translateText("Security")}</h2>
 
         <p className="mt-2 text-sm text-foreground/65">
-          {translateText("Password, active sessions, and 2FA readiness.")}</p>
+          {argon2idAuthEnabled
+            ? translateText("Identity-provider password, active sessions, and 2FA readiness.")
+            : translateText("Password, active sessions, and 2FA readiness.")}</p>
+
+        {argon2idAuthEnabled ? (
+          <div className="mt-4 rounded-xl border border-cyan-500/20 bg-cyan-500/10 p-4 text-sm text-foreground/80">
+            {translateText("Password is managed by your company identity provider.")}
+          </div>
+        ) : null}
 
         <div className="mt-4 rounded-xl border border-border-subtle bg-surface-2/60 p-4 text-sm text-foreground/75">
           <p>
@@ -1401,9 +1436,10 @@ export default function SettingsPage() {
           </label>
         </div>
 
-        <div className="mt-4 space-y-3">
+        {!argon2idAuthEnabled ? <div className="mt-4 space-y-3">
           <input
             type="password"
+            maxLength={72}
             value={newPassword}
             onChange={(event) =>
               setNewPassword(event.target.value)
@@ -1414,6 +1450,7 @@ export default function SettingsPage() {
 
           <input
             type="password"
+            maxLength={72}
             value={confirmPassword}
             onChange={(event) =>
               setConfirmPassword(event.target.value)
@@ -1421,9 +1458,9 @@ export default function SettingsPage() {
             placeholder={translateText("Confirm new password")}
             className="w-full rounded-xl border border-border-subtle bg-surface-2 px-4 py-3 text-foreground outline-none focus:border-cyan-400"
           />
-        </div>
+        </div> : null}
 
-        <button
+        {!argon2idAuthEnabled ? <button
           onClick={changePassword}
           disabled={changingPassword}
           className="mt-4 rounded-xl border border-border-subtle px-5 py-3 text-foreground hover:bg-foreground/5 disabled:opacity-60"
@@ -1431,14 +1468,14 @@ export default function SettingsPage() {
           {changingPassword
             ? translateText("Updating...")
             : translateText("Change password")}
-        </button>
+        </button> : null}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <button
+          {!argon2idAuthEnabled ? <button
             onClick={() => void sendMagicLink()}
             className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300"
           >
-            {translateText("Send magic sign-in link")}</button>
+            {translateText("Send magic sign-in link")}</button> : null}
 
           <button
             onClick={() => void logoutCurrentSession()}

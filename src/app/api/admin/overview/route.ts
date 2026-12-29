@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getRouteUser, requireAal2 } from "@/lib/supabase/route";
 import { isPlatformAdminUser } from "@/lib/platformAdmin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
@@ -22,9 +22,7 @@ export async function GET(request: Request) {
     if (!url || !serviceRole) {
         return NextResponse.json({ error: "Admin backend not configured" }, { status: 500 });
     }
-    const admin = createClient(url, serviceRole, {
-        auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = createAdminClient("admin-overview");
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const [workspacesRes, usersRes, leadsRes, subsRes, usageRes, errors24hRes, aiUsage30dRes] = await Promise.all([

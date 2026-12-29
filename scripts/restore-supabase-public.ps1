@@ -13,10 +13,12 @@ param(
     [Parameter(Mandatory)][string]$DbUser,
     [Parameter(Mandatory)][string]$BackupDir,
     [string]$DbPort = '5432',
-    [string]$ConfirmRef
+    [string]$ConfirmRef,
+    [string]$DbRootCertificate
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'closeflow-db-tls.ps1')
 $publicFile = Join-Path $BackupDir 'public.sql'
 if (-not (Test-Path -LiteralPath $publicFile)) { throw "public.sql nicht gefunden in $BackupDir" }
 if ($BackupDir -match '\s') { throw 'BackupDir darf keine Leerzeichen enthalten.' }
@@ -29,7 +31,8 @@ if ($answer -ne $ref) { throw 'Bestaetigung stimmt nicht. Abbruch, nichts veraen
 
 $env:PGHOST = $DbHost; $env:PGPORT = $DbPort; $env:PGUSER = $DbUser
 $env:PGDATABASE = 'postgres'
-$env:PGSSLMODE = if ($DbHost -match 'host\.docker\.internal|localhost|127\.0\.0\.1') { 'disable' } else { 'require' }
+$tlsMount = Set-CloseFlowDatabaseTls -DatabaseHost $DbHost -RootCertificate $DbRootCertificate
+$tlsMountArgument = if ($tlsMount) { '--mount "' + $tlsMount + '"' } else { '' }
 $secure = $null
 # Ein bereits gesetztes PGPASSWORD (nur fuer lokale Tests) wird verwendet, sonst verdeckte Abfrage.
 if (-not $env:PGPASSWORD) {
@@ -37,8 +40,9 @@ if (-not $env:PGPASSWORD) {
     $env:PGPASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
 }
 
-$envArgs = @('-e', 'PGHOST', '-e', 'PGPORT', '-e', 'PGUSER', '-e', 'PGDATABASE', '-e', 'PGPASSWORD', '-e', 'PGSSLMODE')
-$dockerBase = 'docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE postgres:17'
+$envArgs = @('-e', 'PGHOST', '-e', 'PGPORT', '-e', 'PGUSER', '-e', 'PGDATABASE', '-e', 'PGPASSWORD', '-e', 'PGSSLMODE', '-e', 'PGSSLROOTCERT')
+if ($tlsMount) { $envArgs += @('--mount', $tlsMount) }
+$dockerBase = "docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGSSLROOTCERT $tlsMountArgument postgres:17"
 $tmp = Join-Path $env:TEMP "cf-restore-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
@@ -79,7 +83,9 @@ try {
     if ($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $safetyPriv).Length -eq 0) { throw 'Vorab-Backup (Rechte) fehlgeschlagen.' }
 
     # Dinge ausserhalb von public, die das drop cascade mitreisst
-    $trg = Invoke-Sql "select pg_get_triggerdef(t.oid)||';' from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='auth' and c.relname='users' and not t.tgisinternal and pg_get_triggerdef(t.oid) ilike '%public.%'"
+    # Resolve the trigger function by OID. Its printed name can be unqualified
+    # when public is on search_path, even though DROP SCHEMA CASCADE removes it.
+    $trg = Invoke-Sql "with saved_path as materialized (select set_config('search_path','pg_catalog',true)) select pg_get_triggerdef(t.oid)||';' from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace join pg_proc f on f.oid=t.tgfoid join pg_namespace fn on fn.oid=f.pronamespace cross join saved_path where n.nspname='auth' and c.relname='users' and not t.tgisinternal and fn.nspname='public'"
     $pub = Invoke-Sql "select 'alter publication '||quote_ident(p.pubname)||' add table public.'||quote_ident(c.relname)||';' from pg_publication p join pg_publication_rel r on r.prpubid=p.oid join pg_class c on c.oid=r.prrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and p.pubname='supabase_realtime'"
 
     $privLines = Get-Content -LiteralPath $safetyPriv | Where-Object { $_ -match '^(GRANT|REVOKE|ALTER DEFAULT PRIVILEGES)' -and $_ -notmatch 'supabase_admin' }
@@ -90,7 +96,7 @@ try {
     "Wiederherzustellen nach dem Restore: $(@($privLines).Count) Rechte-Befehle, $(@($trg).Count) Auth-Trigger, $(@($pub).Count) Realtime-Tabellen"
 
     Write-Host 'Starte Restore in einer Transaktion ...'
-    cmd /c "(type ""$pre"" & type ""$publicFile"" & type ""$post"") | docker run --rm -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE postgres:17 psql -v ON_ERROR_STOP=1 --single-transaction -q -o NUL"
+    cmd /c "(type ""$pre"" & type ""$publicFile"" & type ""$post"") | docker run --rm -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGSSLROOTCERT $tlsMountArgument postgres:17 psql -v ON_ERROR_STOP=1 --single-transaction -q -o NUL"
     if ($LASTEXITCODE -ne 0) { throw 'Restore fehlgeschlagen. Die Transaktion wurde zurueckgerollt, Produktion ist unveraendert.' }
 
     Write-Host 'Pruefe Ergebnis ...'

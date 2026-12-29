@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Route-level integration test against a LOCAL Supabase stack and a LOCAL Next.js server.
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses to run unless both targets are loopback. Never reads .env.local.
@@ -37,14 +38,12 @@ const makeTenant = async (tag) => {
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   assert.ifError(error);
   const userId = data.user.id;
-  const ws = await admin
-    .from("workspaces")
+  const ws = await localFixtures.from("workspaces")
     .insert({ name: `LOCAL-${tag}`, owner_id: userId, plan: "free" })
     .select("id")
     .single();
   assert.ifError(ws.error);
-  const mem = await admin
-    .from("workspace_members")
+  const mem = await localFixtures.from("workspace_members")
     .insert({ workspace_id: ws.data.id, user_id: userId, role: "owner" });
   assert.ifError(mem.error);
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
@@ -65,9 +64,9 @@ const call = (tenant, method, path, body, raw) =>
 
 const counts = async (tenant) => {
   const [leads, acts, customers] = await Promise.all([
-    admin.from("leads").select("id,name").eq("workspace_id", tenant.workspaceId),
-    admin.from("activities").select("id,lead_id,type").eq("workspace_id", tenant.workspaceId),
-    admin.from("customers").select("id,contact").eq("workspace_id", tenant.workspaceId),
+    localFixtures.from("leads").select("id,name").eq("workspace_id", tenant.workspaceId),
+    localFixtures.from("activities").select("id,lead_id,type").eq("workspace_id", tenant.workspaceId),
+    localFixtures.from("customers").select("id,contact").eq("workspace_id", tenant.workspaceId),
   ]);
   for (const r of [leads, acts, customers]) assert.ifError(r.error);
   return { leads: leads.data, acts: acts.data, customers: customers.data };
@@ -109,8 +108,7 @@ try {
     const c = await counts(A);
     assert.equal(c.leads.length, 2);
     assert.equal(c.acts.filter((a) => a.type === "created").length, 2);
-    const alice = await admin
-      .from("leads")
+    const alice = await localFixtures.from("leads")
       .select("notes,value")
       .eq("workspace_id", A.workspaceId)
       .eq("name", "Alice Muster")
@@ -130,8 +128,7 @@ try {
     const duplicate = await second.json();
     assert.equal(second.status, 409, JSON.stringify(duplicate));
     assert.equal(typeof duplicate.duplicateLeadId, "string");
-    const duplicateRows = await admin
-      .from("leads")
+    const duplicateRows = await localFixtures.from("leads")
       .select("id")
       .eq("workspace_id", A.workspaceId)
       .eq("name", body.name)
@@ -140,8 +137,7 @@ try {
     assert.equal(duplicateRows.data.length, 1);
     const confirmed = await call(A, "POST", "/api/leads", { ...body, allowDuplicate: true });
     assert.equal(confirmed.status, 200, await confirmed.text());
-    const afterConfirmation = await admin
-      .from("leads")
+    const afterConfirmation = await localFixtures.from("leads")
       .select("id")
       .eq("workspace_id", A.workspaceId)
       .eq("name", body.name)
@@ -157,8 +153,7 @@ try {
       call(A, "POST", "/api/leads", body),
     ]);
     assert.deepEqual([first.status, second.status].sort(), [200, 409]);
-    const rows = await admin
-      .from("leads")
+    const rows = await localFixtures.from("leads")
       .select("id")
       .eq("workspace_id", A.workspaceId)
       .eq("name", body.name)
@@ -177,8 +172,7 @@ try {
     const [manualResponse, importResponse] = await Promise.all([manual, imported]);
     assert.ok([200, 409].includes(manualResponse.status), `manual status ${manualResponse.status}`);
     assert.equal(importResponse.status, 200, await importResponse.text());
-    const rows = await admin
-      .from("leads")
+    const rows = await localFixtures.from("leads")
       .select("id")
       .eq("workspace_id", A.workspaceId)
       .eq("name", name)
@@ -243,7 +237,7 @@ try {
   });
 } finally {
   for (const t of created) {
-    await admin.from("workspaces").delete().eq("id", t.workspaceId);
+    await localFixtures.from("workspaces").delete().eq("id", t.workspaceId);
     await admin.auth.admin.deleteUser(t.userId);
   }
 }

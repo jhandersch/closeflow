@@ -473,29 +473,558 @@ Der gepushte Feature-Branch-Commit `1c913348` wurde danach von Vercel in **23 Se
 als Preview gebaut** (`READY`, Deployment `dpl_S5421RuRyYDi4QNMFbSGMfoDxDFB`). Der Preview-Build
 berührt Production nicht; es wurde nichts promotet und kein Production-Feature-Flag gesetzt.
 
-**Production offen:** Das Dashboard-Feature „Passkeys (Beta)“ und `NEXT_PUBLIC_PASSKEY_AUTH_ENABLED`
-sind noch aus. Die WebAuthn-MFA-Konfiguration wird nicht erneut versucht; die neue Variante müsste
-den Hosted-Passkey-Schalter mit RP-ID `closeflowapp.de` und Origins `https://closeflowapp.de` sowie
-`https://www.closeflowapp.de` konfigurieren. Vor der Umschaltung sind wegen des Beta-Status eine
-separate Freigabe und ein Rückfallplan erforderlich. Danach sind Production-Read-back, Deployment,
-Passkey-Registrierung und -Anmeldung auf echtem Gerät, TOTP-Zwang, AAL1/AAL2-API-Probe, TOTP-Fallback
-und Recovery auf der offiziellen Domain zu dokumentieren. Wartungsmodus, CAPTCHA-Widget und echte
-Gerätezeremonie können nur live nach Freigabe des Betreibers abgenommen werden.
+**Production-Abnahme 2026-12-13:** Supabase Passkey Authentication ist im Dashboard eingeschaltet
+(RP-ID `closeflowapp.de`, Anzeigename `CloseFlow`, Origins `https://closeflowapp.de` und
+`https://www.closeflowapp.de`). Das Production-Flag `NEXT_PUBLIC_PASSKEY_AUTH_ENABLED=true` wurde
+für Vercel gesetzt. Commit `b271856537ceb81ce62d033f741cfafaf58c4028` ist als Production-Deployment
+READY und bedient beide offiziellen Hosts.
 
-### Checklistenpunkt 1.3: Passwort-Hashes (Argon2id)
+Im Production-Konto blieb TOTP aktiviert. Die Sicherheitseinstellungen zeigten zunächst keinen
+Passkey; nach der vom Betreiber am Gerät bestätigten Registrierung wurde ein Passkey gelistet. Danach
+wurden beide Loginpfade durchlaufen: Passwort plus TOTP und Passkey bis zur TOTP-Challenge, danach
+TOTP bis zum Dashboard. In der Pause vor TOTP wurde die geschützte Billing-Leseroute in einer
+separaten Browser-Registerkarte abgewiesen; nach TOTP lieferte sie die erwartete autorisierte
+Antwort. Der Antwortinhalt blieb unterdrückt; die HTTP-Statuscodes wurden im Browser nicht erfasst.
+Die lokale Route liefert laut Implementierung bei verweigertem AAL2 403; lokale E2E-Tests belegen
+AAL1-403 und AAL2-Erfolg (4/4). Kein CRM-Datensatz wurde als Teil des Tests geändert.
 
-Die aktuelle offizielle Supabase-Dokumentation bestätigt, dass gehostetes Supabase Passwörter
-mit bcrypt und zufälligem Salt speichert. Argon2-Hashes werden bei migrierten Konten gelesen,
-neue Passwortkonten erhalten jedoch weiterhin bcrypt. Die Anwendung darf dafür keine eigene
-Passwortdatenbank oder selbst gebaute Hash-Umgehung einführen. Argon2id ist deshalb mit dem
-gewählten Managed-Auth-Anbieter derzeit nicht erfüllbar; für strikte Argon2id-Vorgabe wäre eine
-unterstützte Managed-Option oder ein geplanter Auth-Anbieterwechsel mit sicherer Migration nötig.
-[Supabase Password Security](https://supabase.com/docs/guides/auth/password-security),
-[Supabase Auth0-Migration (Hash-Unterstützung)](https://supabase.com/kb/guides/migrate-from-auth0).
+**Abgeschlossen:** Passkey-Registrierung und -Login, TOTP als zweiter Faktor, TOTP-Fallback,
+AAL1-Ablehnung vor TOTP und AAL2-Zugriff danach. **Verbleibendes Betriebsrisiko:** Hosted Supabase
+Passkeys sind Beta. Die Recovery bei Verlust beider Faktoren wurde nicht live getestet; in den
+Kontoeinstellungen standen keine ungenutzten Recovery-Codes bereit. `next build` war in dieser
+Umgebung zuvor wegen nicht erreichbarer Google-Fonts offen; der Production-Deploy-Build ist READY.
+WebAuthn als MFA-Zweitfaktor bleibt wegen der früheren HTTP-422-Ablehnung deaktiviert.
 
-Im Projekt verlangen Registrierung und Passwortänderung bereits mindestens 8 Zeichen. Die lokale
-Supabase-Konfiguration stand noch auf 6; `minimum_password_length` ist jetzt auf 8 angeglichen,
-ohne zusätzliche Zeichenklassen zu erzwingen. Die Production-Einstellung ist über die verfügbaren
-Supabase-Projektdaten nicht sichtbar und wurde nicht geändert. Die Argon2id-Checklistenzeile bleibt
-offen; die lokale Konfigurationsänderung ist noch nicht durch einen CLI-Neustart des Auth-Stacks
-übernommen.
+### Checklistenpunkt 1.3: Sichere Passwort-Hashes
+
+**Status: offen.** Die Liste fordert ausdrücklich Argon2id. Argon2id ist OWASP zufolge die bevorzugte
+Wahl; wenn der
+Managed-Auth-Anbieter es für neue Konten nicht anbietet, führt Supabase gehostete Passwörter mit
+bcrypt und zufälligem Salt. OWASP ASVS 5.0 Appendix C führt bcrypt ab Cost 10 als approved auf;
+OWASP Password Storage empfiehlt bcrypt mit Work Factor mindestens 10 als Fallback und begrenzt
+seine Eingabe auf 72 Byte. CloseFlow nutzt Supabase Auth als einzige Passwort- und Hashverwaltung;
+es gibt keine eigene oder parallel gespeicherte Passwortdatenbank.
+
+Nachweise zum Abschluss:
+
+- Ein rein aggregierter Production-Check fand ein Konto mit bcrypt Cost 10. Es wurden weder Hash,
+  E-Mail noch Nutzerkennung ausgegeben und keine Production-Daten geändert.
+- Der synthetische lokale Supabase-Test bestätigte bcrypt Cost mindestens 10, unterschiedliche
+  Salts bei identischem Passwort, erfolgreiche Anmeldung bei genau 72 UTF-8-Bytes und Ablehnung
+  bei 73 Bytes ohne Kontoanlage.
+- Die App erzwingt die 72-Byte-Grenze in Registrierung, Passwort-Reset und Einstellungen. Der
+  Contract-Test prüft auch Mehrbytezeichen, damit die Grenze in Bytes statt Zeichen gilt.
+- Die vorhandenen Session-Widerruf-/Recovery-Regressionen liefen ebenfalls erfolgreich.
+
+Argon2id selbst ist nicht aktiv; deshalb bleibt der Listenpunkt offen. Der geprüfte bcrypt-Fallback
+ist ein sicherer, ASVS-zugelassener Zwischenstand, ersetzt aber die explizite Argon2id-Anforderung
+nicht. Für den Abschluss braucht es eine unterstützte Managed-Option oder einen Architektur- und
+Anbieterwechsel mit vollständiger Migrations-, MFA-, RLS- und Rollback-Abnahme. Es wurde keine
+Production-Auth-Einstellung verändert und kein echtes Passwort übermittelt.
+[OWASP ASVS 5.0, Appendix C](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x92-Appendix-C_Cryptography.md),
+[OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html),
+[Supabase Password Security](https://supabase.com/docs/guides/auth/password-security).
+
+Die Auth-Konfiguration wurde zusätzlich geprüft: Production ist im Free-Tarif; „Prevent use of leaked
+passwords“ ist aus und laut Dashboard erst ab Pro verfügbar. „Secure password change“ und „Require
+current password when updating“ sind ebenfalls aus. Die Anwendung übergibt bei `updateUser` weder
+Reauthentifizierungs-Nonce noch aktuelles Passwort; diese Schalter wurden daher nicht aktiviert, um
+den bestehenden Passwortwechsel nicht zu brechen. Das sind separate Härtungsmaßnahmen und kein
+Gegenbeleg für Algorithmus, Work Factor oder Salt dieses Kontrollpunkts.
+
+Die Projekt-Policy verlangt mindestens 8 Zeichen. Die lokale Supabase-Konfiguration setzt
+`minimum_password_length = 8`; ein Contract-Test stellt die Übereinstimmung mit den App-Flows sicher.
+Der Production-Mindestwert war im Dashboard für diesen Nachweis nicht lesbar. Das betrifft die
+Mindestlänge, nicht die geprüfte Hashpolicy.
+
+**Testlauf, 2026-12-13:** `tests/local-auth-bcrypt-policy.mjs` prüfte den lokalen Managed-Auth-Hash,
+Salt-Eindeutigkeit und 72-/73-Byte-Verhalten mit synthetischen Konten; alle Proben bestanden, Konten
+wurden bereinigt. `tests/password-policy-contract.test.mjs`,
+`tests/auth-session-security.test.mjs` und `tests/mfa-recovery.test.mjs` liefen zusammen mit
+`node --test --test-isolation=none tests/password-policy-contract.test.mjs tests/auth-session-security.test.mjs tests/mfa-recovery.test.mjs`
+erfolgreich (6/6). `tsc --noEmit --pretty false` bestand.
+ESLint auf den geänderten Dateien hatte 0 Fehler und 9 bereits vorhandene Warnungen. Der Contract-Test
+belegt die App-Grenze; die lokale Auth-Probe belegt das Verhalten der lokalen Supabase-Version. Die
+Production-Aussage stützt sich separat auf den aggregierten Cost-Check, nicht auf einen Signup mit
+echtem Konto.
+
+#### Prüfung eines Argon2id-Anbieterwechsels
+
+Die geforderte Argon2id-Umstellung ist weiterhin ein offenes Release-Gate. Der lokale bcrypt-Nachweis
+deckt nur die sichere Zwischenlösung ab, nicht den Listenpunkt.
+
+Als Kandidat wurde **Keycloak 26+ als OIDC-Anbieter vor Supabase Auth** identifiziert. Supabase
+unterstützt Keycloak als OAuth-Anbieter. Keycloaks aktuelle Implementierung setzt im Nicht-FIPS-Modus
+`argon2` mit `type = id` und Version 1.3 als Standard. Ein lokaler, nicht persistenter
+Keycloak-26.7.5-Testcontainer meldete für einen synthetischen Nutzer `algorithm=argon2`, `type=id`,
+`version=1.3` und fünf Hash-Iterationen. Es wurden weder Passwort noch Hashwert ausgegeben.
+
+Quellen:
+[Keycloak Passwort-Hash-Implementierung](https://github.com/keycloak/keycloak/blob/main/crypto/default/src/main/java/org/keycloak/crypto/hash/Argon2Parameters.java),
+[Supabase „Sign in with Keycloak“](https://supabase.com/docs/guides/auth/social-sign-in/auth-keycloak).
+
+**Lokaler OIDC-/PKCE-End-to-End-Test, 2026-12-13 bestanden:**
+`tests/local-auth-argon2id-keycloak-oidc.mjs` konfigurierte einen kurzlebigen Keycloak-Realm mit
+expliziter Argon2id-Policy, meldete einen synthetischen Nutzer über den Keycloak-OIDC-Provider an
+Supabase GoTrue an und tauschte den PKCE-Code durch CloseFlows Next.js-Callback gegen eine
+Supabase-Session. Der Test bestätigte Onboarding, richtete TOTP auf dem synthetischen Konto ein,
+führte einen zweiten OIDC-Login aus und bestätigte die Weiterleitung zur CloseFlow-MFA-Seite sowie
+den erfolgreichen TOTP-Abschluss mit AAL2. Die Datenbankabfrage bestätigte zugleich
+`encrypted_password IS NULL OR = ''` und eine Keycloak-Identität. Der erforderliche `openid email
+profile`-Scope ist gesetzt. Testnutzer und Realm wurden bereinigt; die ursprüngliche lokale
+Auth-Instanz wurde wiederhergestellt und antwortete gesund. Es wurden keine Production-Daten oder
+-Einstellungen verändert. Der Test bestätigt nicht Production-Hosting, Passwortänderung,
+Recovery, bestehende Konten, Passkey-Übernahme oder Tenant-RLS unter dem Anbieterwechsel.
+
+Der Broker-Weg kann damit lokal Supabase-JWTs und -UUIDs sowie Supabase-TOTP als zweiten Faktor
+weiterverwenden. Supabase dokumentiert automatisches Verknüpfen
+von Identitäten mit übereinstimmender E-Mail; dafür müssen E-Mail-Adressen eindeutig und verifiziert
+sein. Das allein belegt noch nicht die Erhaltung von MFA-Faktoren, Passkeys und Workspace-Zugriffen.
+Die Supabase-Admin-API dokumentiert das Setzen eines Passworts und das Löschen eines ganzen Kontos,
+aber keine unterstützte Operation zum gezielten Entfernen nur des gespeicherten Passwort-Credentials.
+Das Abschalten des E-Mail-Anbieters würde Passwort-Login verhindern, belegt aber nicht, dass bereits
+gespeicherte bcrypt-Hashes aus `auth.users` entfernt oder in Argon2id umgewandelt wurden. Daher ist
+Keycloak als OAuth-Broker allein aktuell kein nachgewiesener Weg zur strikten Erfüllung. Es darf keine
+direkte Manipulation an `auth.users` geben. Der nächste Architekturentscheid muss entweder (a) eine
+vom Managed-Anbieter garantierte Argon2id-Erzeugung oder (b) einen vollständigen Auth-Wechsel mit
+getesteter Daten-/UUID-Migration vorsehen; das bloße Abschalten des Passwort-UI reicht nicht.
+
+**Lokaler Credential-Entfernungstest, 2026-12-13:** Mit der laufenden lokalen Supabase-CLI wurde
+ein zufälliges Testkonto angelegt und anschließend `auth.admin.updateUserById(id, { password: null })`
+aufgerufen. Die API akzeptierte den Nullwert ohne Änderung; ein leerer String wurde abgelehnt, und die
+bisherige zufällige Testpassphrase authentifizierte weiterhin. Das Konto wurde danach über die
+Admin-API gelöscht. Es wurden weder Passwort noch Hash noch Auth-Schlüssel ausgegeben. Damit sind
+`{ password: null }` und `{ password: "" }` als Entfernungsmethoden widerlegt. Der
+reproduzierbare lokale Test ist `tests/local-auth-password-credential-removal.mjs`; er ist auf
+`localhost`/`127.0.0.1` beschränkt.
+
+**Wiederholung der synthetischen lokalen Auth-Proben, 2026-12-13:** Erneut bestanden: Passwort-
+Credential-Entfernung (widerlegt), Kontoanlage ohne Passwort (bietet keinen hashfreien Benutzer),
+temporäre E-Mail-Freigabe (nur synthetisches Konto), vollständige Schema-Inventur sowie UUID-Transfer.
+Der Transfer-Harness prüft jetzt nach dem Löschen des Alt-Testkontos den Fortbestand jeder einzelnen
+der 21 übertragenen App-Referenzspalten. Alle Testkonten und Fixtures werden bereinigt; keine
+Production-Daten wurden verändert.
+
+**Zusätzlicher lokaler Befund, 2026-12-13:** Auch `auth.admin.createUser({ email })` erzeugte lokal
+einen 60 Zeichen langen bcrypt-format Credential-Wert, obwohl kein Passwort übergeben wurde. Der
+synthetische Nutzer wurde gelöscht; der Hashwert wurde nicht gelesen oder ausgegeben. Damit taugt die
+Admin-Erstellung ohne Passwort nicht als hashfreier Ersatzkonto-Weg. Nachweis: `tests/local-auth-admin-create-without-password.mjs`.
+
+Im GoTrue-OAuth-Quellpfad wird der neue externe Nutzer ohne Passwort an `models.NewUser` übergeben;
+der Modellcode erstellt einen Hash nur für nichtleere Passwörter. Der oben dokumentierte lokale
+OIDC-/PKCE-Laufzeitnachweis bestätigt dieses Verhalten auch mit der installierten lokalen
+Supabase-Auth-Version. Er bestätigt keine Production-Version oder Migration eines bestehenden
+Kontos. Quellen: [Supabase GoTrue OAuth-/Signup-Code](https://github.com/supabase/auth/blob/master/internal/api/signup.go),
+[GoTrue User-Modell](https://github.com/supabase/auth/blob/master/internal/models/user.go).
+
+Die lokale, rein lesende Fremdschlüssel-Inventur fand **23** Constraints auf `auth.users`: interne
+Sessions, TOTP-Faktoren und Passkeys sowie 15 Constraints in `public`-Tabellen. Eine zusätzliche
+Schema-Suche fand **8 weitere UUID-Spalten mit nutzerbezogenen Namen ohne FK**. Mehrere öffentliche
+Beziehungen (u. a. Profile, Team-/Workspace-Mitgliedschaften und Workspaces) löschen sich bei
+Kontolöschung kaskadierend. Eine UUID-Ersetzung muss daher zuerst einen vollständigen, getesteten
+Datentransfer für diese Referenzen haben; ein einfaches Löschen/Neuanlegen würde Daten und Faktoren
+verlieren. Reproduzierbare rein lesende Inventur: `tests/local-auth-user-reference-inventory.mjs`.
+
+| Öffentliche Fremdschlüssel-Referenz | Löschverhalten |
+| --- | --- |
+| `ai_conversations.user_id` | cascade |
+| `audit_logs.actor_user_id` | set null |
+| `calendar_events.user_id` | cascade |
+| `leads.created_by` | set null |
+| `mfa_recovery_codes.user_id` | cascade |
+| `notifications.user_id` | cascade |
+| `platform_admins.user_id` | cascade |
+| `profiles.id` | cascade |
+| `security_events.actor_user_id` | set null |
+| `tasks.assigned_to`, `tasks.created_by` | set null |
+| `team_members.user_id` | cascade |
+| `user_integrations.user_id` | cascade |
+| `workspace_members.user_id` | cascade |
+| `workspaces.owner_id` | cascade |
+
+Die lokalen Unique-Indizes zeigen weitere Migrationsregeln: `profiles.id` ist Primärschlüssel; ein
+OAuth-Erstlogin kann bereits ein neues Profil erzeugt haben, daher muss das alte Profil gezielt mit
+dem neuen zusammengeführt werden. `team_members(team_id,user_id)`,
+`workspace_members(workspace_id,user_id)`, `user_integrations(user_id,provider)` und
+`calendar_events(user_id,google_event_id)` haben zusammengesetzte Eindeutigkeit. Diese Zeilen müssen
+bei einem Nutzerwechsel auf Duplikate geprüft werden. `mfa_recovery_codes(user_id,code_hash)` und
+die internen TOTP-/Passkey-Faktoren werden nicht kopiert: sie sind vor dem Löschen des Alt-Kontos zu
+widerrufen und danach neu einzurichten. Das Dateninventar gibt diese Unique-Indizes aus, ohne
+Nutzerwerte zu lesen.
+
+Zusätzlich zu prüfen und bei der Migration nach fachlicher Semantik korrekt zu behandeln sind diese
+UUID-Spalten ohne FK auf `auth.users` (die Spaltensemantik muss vor jedem Update einzeln geprüft
+werden):
+
+| UUID-Spalte ohne FK | Hinweis |
+| --- | --- |
+| `activities.user_id` | Aktivitätsautor/Benutzerbezug |
+| `leads.owner_id`, `leads.user_id` | Besitzer-/Benutzerbezug; Repo-Migration beabsichtigt den FK für `owner_id`, lokal fehlt er |
+| `organization_audit_events.actor_user_id` | Audit-Akteur; RLS nutzt Organisationsmitgliedschaft |
+| `organization_invites.invited_by` | Einladender; nicht bei FK-Löschung abgesichert |
+| `organization_members.member_user_id` | Mitglieds-UUID; RLS vergleicht mit `auth.uid()` |
+| `organizations.owner_user_id` | Organisationsbesitzer; RLS vergleicht mit `auth.uid()` |
+| `tasks.user_id` | Aufgabenbenutzer; im Schema kein FK, zusätzlich zu `assigned_to`/`created_by` |
+
+Ein kompletter Wechsel braucht deshalb vermutlich neue Supabase-User-UUIDs. Vor dem OAuth-Login
+muss die alte E-Mail-Identität kontrolliert freigemacht werden, damit Supabase die bestehende
+verifizierte E-Mail nicht automatisch wieder mit der bcrypt-behafteten User-ID verknüpft. Danach
+müssen die App-Datensätze der alten UUID auf die OAuth-erzeugte UUID übertragen werden; vorhandene
+TOTP-/Passkey-Faktoren sind neu einzurichten. Diese Reihenfolge wird zuerst mit ausschließlich
+synthetischen lokalen Daten entwickelt und getestet; es ist keine Production-Änderung erfolgt.
+
+**E-Mail-Freigabe-Primitiv lokal getestet, 2026-12-13:** Bei einem synthetischen Konto konnte die
+Admin-API die Adresse auf eine zufällige temporäre Adresse ändern. Das alte Passwort funktionierte
+weiterhin nur mit dieser temporären Adresse; die ursprüngliche Adresse authentifizierte nicht mehr.
+Das Konto wurde gelöscht. Das bestätigt nur das temporäre Freigeben der E-Mail, nicht den OIDC-Login,
+die User-UUID-Übertragung oder Hashfreiheit des OAuth-Kontos. Wiederholbarer Test:
+`tests/local-auth-temporary-email-move.mjs`.
+
+**Synthetischer lokaler Datenübergang getestet, 2026-12-13:** `tests/local-auth-user-reference-transfer.mjs`
+legt zufällige Alt-/Ersatzkonten sowie Testzeilen in den CRM-, Workspace-, Organisations-, Audit-,
+Integrations- und Aufgabenbereichen an. Der Harness migriert alle 21 referenzierenden App-Spalten,
+führt die vorhandenen Profilwerte in das Ersatzprofil zusammen, löscht das Alt-Konto und bestätigt,
+danach für jede einzelne der 21 App-Referenzen, dass mindestens eine Testzeile beim Ersatzkonto
+erhalten blieb. Recovery-Codes werden bewusst nicht übertragen und
+fallen beim Löschen des Alt-Kontos weg; das ist nötig, damit sie nach Neu-Einrichtung der Faktoren
+nicht als gültig gelten. Beide Testkonten und alle synthetischen Datensätze werden anschließend
+gelöscht. Das testet den Daten-UUID-Transfer, **nicht** OAuth, Argon2id oder die Migration bestehender
+TOTP-/Passkey-Faktoren. Es wurde keine Production-Datenänderung vorgenommen.
+
+**Schemaabweichung beim FK-Inventar:** `supabase migration list` zeigt die lokale Datenbank bis zur
+aktuellen Repo-Migration `20261121170000` angewendet. Trotzdem besitzt `public.leads.owner_id` lokal
+keinen FK auf `auth.users`, obwohl `20260716_closeflow_revenue_os_foundation.sql` ihn über
+`ADD COLUMN IF NOT EXISTS ... REFERENCES auth.users(id)` deklarierte. Da die Spalte bereits existiert,
+kann `IF NOT EXISTS` die fehlende Constraint nicht nachträglich ergänzen. Vor einer ID-Übertragung
+müssen Migrationen und reales Schema deshalb abgeglichen werden; das Migrationsjournal allein reicht
+nicht als Schema-Nachweis.
+
+Quellen: [Supabase Auth Identities](https://supabase.com/docs/guides/auth/identities),
+[Supabase Admin `updateUserById`](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid),
+[Supabase Admin `deleteUser`](https://supabase.com/docs/reference/javascript/auth-admin-deleteuser).
+
+Ein direkter Wechsel auf Supabase Third-Party Auth wäre eine größere Umstellung: alle Provider-JWTs
+müssen `role=authenticated` enthalten; `auth.uid()` wandelt `sub` in UUID um und schlägt für nicht-
+UUID-Subjects fehl. CloseFlow verwendet Supabase-AAL/MFA und zahlreiche Supabase-Auth-Funktionen; deren
+Claims, RLS-Verhalten, Account-Verwaltung und Erholung müssten neu implementiert und geprüft werden.
+Quelle: [Supabase Third-Party Auth / Custom OIDC](https://supabase.com/docs/guides/auth/third-party/custom-oidc).
+
+**Prototyp-Gates, aktueller Stand:** (1) erledigt: Keycloak-Credential-Metadaten
+`algorithm=argon2`, `type=id`, `version=1.3`, fünf Iterationen; (2) erledigt: synthetischer
+Keycloak-Login über Supabase OIDC bis zum PKCE-Token, leeres Supabase-Passwortfeld und vorhandene
+Keycloak-Identität lokal nachgewiesen. Der frühere Discovery-/OAuth-Fehler wurde durch den
+erforderlichen `openid`-Scope behoben. Der Discovery-Aufruf über den lokalen Alias
+`http://keycloak.localtest.me:8081/realms/master/.well-known/openid-configuration` kam ein Ergebnis
+`URL:Phishing`. Beim erneuten Abruf mit gestarteter Keycloak-26.7.5-Testinstanz antwortete der
+Endpunkt mit `HTTP 403`; der Response-Header lautete `Server: Avast WebShield [malicious URL
+blocked]`, die Antwort-IP war `127.0.0.1`. Damit ist eine Blockantwort durch Avast WebShield
+bestätigt. Der Kontoinhaber sah dabei kein Popup; im lokalen `WebShield.txt`-Protokoll war keine
+Alert-ID zu diesem Host vorhanden. Auf ausdrückliche Nutzerfreigabe wurde Web Guard einmal für
+zehn Minuten manuell pausiert. Derselbe Discovery-Endpunkt antwortete in dieser Pause mit
+`HTTP 200` und dem erwarteten Issuer `http://keycloak.localtest.me:8081/realms/master`. Damit ist
+die Ursache der vorherigen 403-Antwort durch einen kontrollierten A/B-Test bestätigt. Es wurde kein
+alternativer Hostname oder IP-Weg benutzt. Der kurzlebige Testcontainer wurde nach der Probe gestoppt
+und entfernt; das Bootstrap-Kennwort wurde nicht ausgegeben. (3) offen:
+  bestehendes Konto korrekt mit derselben CloseFlow-Identität verknüpfen oder mit getesteter
+Datensatzmigration migrieren, (4) erledigt für den lokalen Loginpfad: TOTP stoppt den zweiten
+OIDC-Login an der CloseFlow-MFA-Seite und stellt nach Codeprüfung AAL2 wieder her; Production- und
+API-Regression bleiben offen, (5) bestehende Passkeys und Recovery funktionieren oder haben einen getesteten
+Wiederherstellungsweg, (6) Supabase-Passwortidentität ist danach nachweislich entfernt/deaktiviert
+und kann nicht als bcrypt-Fallback genutzt werden, (7) Mandanten-RLS und Logout/Session-Widerruf
+bestehen Regressionstests. Bis jedes Gate bestanden und ein Betreiber die zusätzliche
+Keycloak-Infrastruktur (Betrieb, Updates, Backup, Monitoring, Domain und E-Mail) festgelegt hat,
+ist dieser Anbieterwechsel nicht releasefähig; Punkt 1.3 bleibt offen. Es erfolgte keine Production-
+Änderung.
+
+Der lokale OIDC-Test greift nicht auf den Browser oder Avast-Webschutz zu: Requests an den nur lokal
+verwendeten Keycloak-Testhost wurden direkt an `127.0.0.1` geleitet und der erwartete Host-Header
+gesetzt. Avast wurde dafür nicht erneut deaktiviert. Der zuvor beschriebene Discovery-/WebGuard-Test
+ist historische Diagnose; er ist kein offener Schritt des inzwischen bestandenen lokalen
+OIDC-/PKCE-Tests.
+
+#### Noch offene Release-Gates für Argon2id
+
+Die Untersuchung des aktuellen Codes zeigt, dass dieser Kontrollpunkt mehrere Nutzerpfade betrifft;
+ein zusätzlicher OAuth-Button allein wäre kein sicherer Cutover:
+
+| Bereich | Aktueller Pfad | Erforderliche Cutover-Abnahme |
+| --- | --- | --- |
+| Registrierung und Anmeldung | E-Mail/Passwort sowie Google und Microsoft/Azure in `src/app/(auth)/login/page.tsx` | Neue Registrierungen und bestehende Konten landen bei derselben Supabase-Identität; keine Passwortanmeldung fällt unbemerkt auf bcrypt zurück. |
+| Passwort-Reset | Supabase Recovery-Mail, Callback und `updateUser({ password })` in `src/app/(auth)/login/page.tsx` und `src/app/auth/callback/route.ts` | Reset/Änderung laufen über den Argon2id-Anbieter; MFA- und globale Session-Widerrufregeln bleiben wirksam. |
+| Einstellungen und API | Passwortänderungen in `src/app/(dashboard)/settings/page.tsx`; privilegierte Endpunkte prüfen AAL2 über `src/lib/supabase/route.ts` | Provider-Wechsel darf Supabase-Benutzer-ID, Workspace-Zuordnung, Berechtigungen und AAL2-Schutz nicht lockern. |
+| Bestehende Konten | Supabase `auth.users` plus MFA-/Passkey-Faktoren | Entweder gleiche UUID per unterstützter Kontoverknüpfung nachweisen oder vollständigen UUID-Transfer aller App-Referenzen testen; keine zweite Benutzeridentität und kein Passwort-/Hash-Export. |
+| Regression und Rücknahme | Lokale und Production-Smoke-Tests im `tests/`-Verzeichnis | Neue und bestehende Testnutzer bestehen Anmeldung, Recovery, TOTP/Passkey, Logout, Session-Widerruf und tenant-isolierte API-Tests; Rücknahme kann bcrypt nicht versehentlich wieder als Passwortweg öffnen. |
+
+Der lokale OIDC-Prototyp ist technisch nachgewiesen; die Produktumstellung ist noch nicht umgesetzt.
+Zum Abschluss braucht es einen dauerhaften Keycloak-Betrieb mit Domain/TLS, E-Mail-Zustellung,
+Backup/Restore, Monitoring, Update-Verantwortung und Secrets-Verwaltung. Danach sind alle obigen
+Cutover-Pfade in einer produktionsgleichen Umgebung abzunehmen. Für Production muss außerdem ein
+konkreter Migrationsplan die bestehende bcrypt-Identität, dieselbe CloseFlow-UUID oder die getestete
+Übertragung aller App-Referenzen sowie die Neueinrichtung von TOTP/Passkeys behandeln. Die bestehende
+Production-Konfiguration wurde nicht geändert. Bis der Anbieterwechsel und sämtliche Regressionen
+abgenommen sind, bleibt Supabase Auth mit dem geprüften bcrypt-Cost-10-Fallback aktiv und Punkt 1.3
+offen.
+
+**Cloudflare-DNS-Cutover, 2026-12-14:** Die Zone `closeflowapp.de` läuft im Free-Plan. Beim
+vollständigen Abgleich der IONOS-DNS-Zone (14 Records) mit Cloudflares automatischem Import (11)
+wurden drei fehlende Einträge gefunden und ergänzt: `s1-ionos._domainkey`,
+`s2-ionos._domainkey` und `mfa-test`. IONOS bestätigte nach ausdrücklicher Nutzerfreigabe die
+Änderung auf `fish.ns.cloudflare.com` und `jermaine.ns.cloudflare.com`. Beide öffentlichen
+Resolver (`1.1.1.1`, `8.8.8.8`) liefern die neue Delegation und Antworten für alle 11 abgefragten
+Web-/Mail-DNS-Namen, einschließlich IONOS-MX/SPF/DKIM/DMARC und `mfa-test`; ein DS-Record wurde
+nicht zurückgegeben. Root-IP und beide MX-Records entsprechen der bisherigen IONOS-Konfiguration.
+Der Live-Webaufruf im Browser zeigt weiterhin die vorgesehene CloseFlow-Wartungsseite und
+Cloudflare bestätigt inzwischen „Your domain is now protected by Cloudflare“. Der TLS-Modus ist
+„Automatic SSL/TLS“, aktuell „Full“; „Full (Strict)“ wurde noch nicht aktiviert. Reale
+Ein-/Ausgangs-Mailtests stehen aus; TCP-Verbindungen zu beiden IONOS-MX-Servern auf Port 25 und
+`smtp.ionos.de` auf Port 587 waren erfolgreich, jedoch wurde keine Nachricht gesendet. Ein direkter
+Shell-HTTPS-Test scheiterte an lokaler Proxy-/TLS-Konfiguration
+und ist kein Website-Fehlernachweis. Ein Named Tunnel ist noch nicht aktiv; kein Keycloak-Endpunkt
+ist öffentlich erreichbar. Der separate HTTPS-Aufruf von `mfa-test.closeflowapp.de` scheiterte
+mit `ERR_CONNECTION_REFUSED`: Der DNS-only-CNAME zeigt auf `www.closeflowapp.de`, aber der Hostname
+ist nicht dem Vercel-Projekt zugeordnet. Cloudflare meldet dazu die Offenlegung einer IP durch einen
+DNS-only-Eintrag. Der Hostname muss korrekt zugeordnet oder für den Testtunnel reserviert werden.
+Details und Reihenfolge stehen in
+[`argon2id-idp-hosting-decision.md`](argon2id-idp-hosting-decision.md).
+
+**Nächste konkrete Release-Schritte:** (1) Hosting- und Kostenentscheidung aus
+[`argon2id-idp-hosting-decision.md`](argon2id-idp-hosting-decision.md) ausführen; (2) bei einem
+dauerhaften Test-IdP den provider-only Login, Fehler-/Abbruchpfade und die Session-Rücknahme erneut
+abnehmen; (3) Registrierung, Recovery, Passwortänderung, MFA/Passkey, Logout, Session-Widerruf und
+RLS regressionssicher testen; (4) Konten-/Referenzmigration und Rücknahme mit synthetischen Konten
+validieren; (5) erst nach Betreiberfreigabe und Wartungsfenster Supabase-E-Mail-/Passwortlogin
+deaktivieren und Production-Hashspeicherung prüfen. Der lokale Next.js-Callbackpfad ist inzwischen
+end-to-end belegt. Ein lokaler Test kann die Produktions-Hashanforderung nicht bestätigen.
+
+**Lokale Implementierungsvorbereitung, 2026-12-14:** CloseFlow enthält nun einen opt-in-Pfad über
+`NEXT_PUBLIC_ARGON2ID_AUTH_ENABLED=true`: die Login-Oberfläche bietet dann Keycloak mit `openid
+email profile`, verbirgt Supabase-Passwort-, Reset-, Magic-Link-, Google- und Microsoft-Pfade und
+verlangt im Callback die Keycloak-Identität. Wenn für das Konto TOTP als nächster Faktor gilt,
+führt der Callback zuerst zur bestehenden AAL2-Challenge. Einstellungen erlauben in diesem Modus
+keine Supabase-Passwortänderung oder Magic-Link-Anmeldung. Der Schalter ist nicht gesetzt und bleibt
+standardmäßig `false`. Diese UI-/Callback-Regeln sind keine Ersatzmaßnahme für das Deaktivieren des
+Supabase-E-Mail-/Passwortanbieters: direkte Auth-API-Aufrufe wären sonst weiterhin möglich. Der
+Schalter darf erst nach eingerichtetem IdP, Migration aller bestehenden Hashes und Abnahme der
+Regressionen aktiviert werden.
+
+Verifiziert am 2026-12-14: `tests/argon2id-auth-mode.test.mjs` und
+`tests/password-policy-contract.test.mjs` bestanden zusammen mit Session-/Recovery-Regressionen
+8/8; `tsc --noEmit --pretty false` bestand;
+ESLint auf den geänderten TypeScript-/Testdateien meldete 0 Fehler und 11 Warnungen (Hook-, `any`-
+und `<img>`-Warnungen). Mit dem Flag nur im lokalen Next.js-Prozess fehlten im Browser Passwortfelder,
+Passwort-Reset, Magic Link, Google und Microsoft; Keycloak-CTA und vorhandener Passkey-Pfad blieben.
+Anschließend bestand `tests/local-auth-argon2id-keycloak-oidc.mjs` den vollständigen synthetischen
+Login über Keycloak, Supabase OIDC/PKCE und CloseFlows echten `/auth/callback`; der Callback setzte
+das Session-Cookie und leitete ein neues Konto nach `/onboarding`. Nach TOTP-Einrichtung leitete ein
+zweiter OIDC-Login zur MFA-Seite; die Codeprüfung stellte AAL2 wieder her. SQL bestätigte keinen
+Supabase-Passwort-Hash und eine Keycloak-Identität; der synthetische Nutzer sowie der temporäre
+Keycloak-Container wurden entfernt. Der originale lokale Supabase-Auth-Container wurde wiederhergestellt
+und `/auth/v1/health` antwortete HTTP 200. `npm run build` kam zuvor nicht bis zur Anwendungsprüfung,
+weil die Umgebung Manrope und Space Grotesk nicht von `fonts.googleapis.com` abrufen konnte. Es wurde
+kein Production-Feature-Flag gesetzt und keine Production-Auth-Konfiguration geändert.
+
+**Lokale Regressionen, 2026-12-14:** Nach Korrektur der Test-Fixtures bestanden die direkte
+RLS-Cross-Tenant-Matrix (20 mandantenfähige Tabellen einschließlich Workspace- und Viewer-Negativfällen), der
+Leak-Check mit synthetischen Fremdmandanten-Zeilen in allen 33 Tabellen sowie die lokale
+Rollen-/Workspace-Switching- und Invite-Matrix vollständig. Die Fixture-Korrekturen bilden die
+aktiven AAL2-Sitzungsanforderungen, korrekte Nutzer-/Lead-Referenzen und den erlaubten
+`security_events.event_type` ab; es wurde keine Anwendungspolitik geändert. Sechs
+Argon2id-/Passwort-/Session-/MFA- und Workspace-Contracttests bestanden (11/11), dazu
+`npm run lint:tenancy`. Beide Datenbankmatrizen laufen transaktional mit Rollback; der API-Test
+bereinigt seine synthetischen Konten und Workspaces. Diese lokalen Regressionen schließen die
+RLS-/Rollenfreigabe für den lokalen Prototyp; Production-RLS, bestehende Kontenmigration,
+Recovery-/Passkey-Übernahme und Production-Cutover bleiben offen.
+
+Die sechs isolierten lokalen Auth-/Migrationsproben wurden danach seriell wiederholt und bestanden:
+`local-auth-bcrypt-policy`, `local-auth-password-credential-removal`,
+`local-auth-admin-create-without-password`, `local-auth-temporary-email-move`,
+`local-auth-user-reference-inventory` (read-only) und `local-auth-user-reference-transfer`.
+Die Befunde entsprechen den zuvor dokumentierten Limitationen; synthetische Auth-Konten und
+übertragene Fixtures wurden jeweils bereinigt. Der initiale Aufruf ohne prozesslokal gesetzte
+Testvariablen wurde vor jedem Datenzugriff abgewiesen; der anschließende Lauf nutzte ausschließlich
+`127.0.0.1`.
+
+**Synthetische Bestandskonto-Migration, 2026-12-14:** Der lokale OIDC-Test wurde zu einem
+zusammenhängenden Cutover-Szenario erweitert und bestanden. Er legt ein altes Supabase-Passwortkonto
+mit TOTP und Workspace-/Lead-Daten an, verschiebt dessen E-Mail über die unterstützte Supabase
+Admin-API auf eine temporäre `.invalid`-Adresse und meldet anschließend dieselbe ursprüngliche
+Adresse per Keycloak-Argon2id über OIDC/PKCE an. Supabase erzeugt dabei eine neue UUID ohne
+Passwort-Hash. Der Test überträgt Profil, Workspace-Eigentum, Mitgliedschaft sowie Lead-Benutzer-,
+Besitzer- und Erstellerfelder; danach löscht er das Alt-Konto ebenfalls über die Admin-API. SQL
+bestätigt, dass das alte Auth-Konto und dessen TOTP-Faktor entfernt sind. Nach Neueinrichtung von
+TOTP hat die Ersatzidentität per AAL2 lesenden Zugriff auf den übertragenen Workspace und CRM-Lead;
+der zweite OIDC-Login verlangt wieder TOTP. Kein `auth.users`-Schreibzugriff, kein echtes Konto,
+keine Kundendaten und keine Production-Konfiguration wurden verwendet. Zusammen mit dem separaten
+21-Spalten-Transfer-Test ist damit die lokale synthetische Migrationssequenz erprobt. Das ist keine
+Production-Migration: Betreiber, dauerhafter EU-IdP, Recovery-/Passkey-Reenrollment sowie
+Production- und Rollback-Abnahme bleiben Voraussetzung für den Listenabschluss.
+
+**Nachtest nach Cloudflare-Cutover, 2026-12-14:** Die Argon2id-Auth-Mode- und
+Passwort-Policy-Contracts bestanden erneut direkt mit Node (jeweils 2/2). Die parallele
+Ausführung über `node --test` scheiterte an `spawn EPERM` des Test-Runners in der aktuellen
+Windows-Umgebung. Der erste Wiederholungslauf des vollständigen OIDC-Migrationstests brach vor
+jeder Testdatenänderung am Docker-Aufruf ab, weil der Workspace-Sandboxprozess keinen Zugriff auf
+die Docker-Pipe erhielt. Das Skript wurde gehärtet: Es fordert nur die für den Test benötigten
+`docker inspect`-Felder an und liest das Keycloak-Bootstrappasswort nur im Container; der Wert wird
+weder ausgegeben noch an den Host übergeben. Im anschließend freigegebenen lokalen Docker-Lauf
+bestand der komplette synthetische OIDC-/PKCE-Bestandskonto-Cutover erneut. Die Testkonten,
+Workspace-/Lead-Fixtures und der Test-Realm wurden im `finally`-Cleanup entfernt; die ursprüngliche
+lokale Supabase-Auth-Instanz wurde wiederhergestellt. Es gab keine Production-Datenänderung.
+
+**Cloudflare-Tunnel-Testaufbau, 2026-12-14:** Der benannte Tunnel `closeflow-idp-test`
+(`d6a335ab-218e-458c-b8dd-d26e0d0dd728`) läuft mit genau einem offiziellen
+`cloudflare/cloudflared:latest`-Connector (Image-Version 2026.12.0) und vier registrierten
+Verbindungen. Der Connector hängt nur am lokalen `supabase_network_closeflow`, veröffentlicht
+keinen Host-Port und liest sein Token per Read-only-Mount aus einer Datei. Die ältere Connector-
+Instanz wurde getrennt. Das Token wurde nicht in Argumenten oder Logs ausgegeben; die temporäre
+Secret-Datei liegt in einem BitLocker-geschützten Verzeichnis. Ein dauerhaftes IdP-Hosting oder
+ein automatischer Neustart nach Host-/Docker-Neustart ist damit nicht belegt.
+
+Für den Test existiert der synthetische Keycloak-Realm `closeflow-argon2id-live-test` mit expliziter
+Argon2id-Policy. Der öffentliche Host `idp-test.closeflowapp.de` zeigt per Tunnel-DNS-Route auf
+einen isolierten Nginx-Proxy im lokalen Supabase-Netz. Die Cloudflare-Route erlaubt nur die OIDC-
+Discovery, Protokoll- und Login-Action-Pfade dieses Realms sowie statische `/resources/`-Assets;
+der Proxy leitet ebenfalls nur diese festgelegten Pfade weiter und antwortet für alles Übrige mit
+404. Im Cloudflare-Dashboard ist genau dieser Host, die Pfadregex und der interne Dienst
+`http://closeflow-idp-test-proxy:8080` sichtbar. Die öffentliche HTTPS-Discovery liefert JSON mit
+Issuer `https://idp-test.closeflowapp.de/realms/closeflow-argon2id-live-test`. Interne Negativtests
+ergaben 404 für Master-Realm, Admin-UI und Account-UI. Die wiederholbare Live-Probe
+`node --use-system-ca tests/public-argon2id-idp-smoke.mjs` bestätigt öffentlich über HTTPS
+Discovery `200`, OIDC-Autorisierung mit einer absichtlich unbekannten Client-ID `400` sowie 404
+für Master-Realm, `/admin/`, Account-UI und Client-Registrierung. Die erste Probe ohne
+`--use-system-ca` scheiterte an der lokalen Zertifikatskette (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`);
+mit System-CA blieb die normale TLS-Zertifikatsprüfung aktiv. Der direkte Browseraufruf von
+`/admin/` zeigte ebenfalls `ERR_HTTP_RESPONSE_CODE_FAILURE`. Die Testprobe überträgt keine
+Credentials, verwendet keinen Client und legt weder Testkonto noch Auth-Daten an.
+
+Die Route ist ohne Cloudflare Access erreichbar, beschränkt sich aber auf einen synthetischen
+Test-Realm und gewährt noch keinen Zugriff auf CRM-Daten oder Production-Auth-Konfiguration. Der
+Zero-Trust-Free-Checkout verlangte trotz $0-Plan Abrechnungsdaten, rechtliche Zustimmung und eine
+ausdrückliche Autorisierung für Gebühren jenseits der Free-Limits. Kein Zahlungsdatensatz und keine
+dieser Zustimmungen wurden übermittelt; der Checkout wurde verlassen. Kein OIDC-Client oder
+Testkonto für den Supabase-Production-Callback wurde angelegt und kein Provider-Secret an Supabase
+übertragen. Der Tunnel bleibt ein temporärer Testtransport, kein dauerhafter oder freigegebener
+Produktions-IdP; Punkt 1.3 bleibt offen.
+
+**Öffentlicher OIDC-/PKCE- und Bestandskonto-Test, 2026-12-14:** Der vorhandene lokale
+Migrationstest unterstützt jetzt den ausdrücklich gesetzten Modus `CLOSEFLOW_PUBLIC_TEST_IDP=1`.
+Er nutzt den oben genannten öffentlichen Test-Issuer und erzeugt darin einen kurzlebigen
+confidential OIDC-Client mit exaktem Loopback-Callback `http://127.0.0.1:54321/auth/v1/callback`,
+aktivem Standard Authorization Code Flow und deaktivierten Direct Grants, Implicit Flow und
+Service Accounts. Ein zufälliger synthetischer Nutzer wird erstellt; der Test liest und bestätigt
+Argon2id (`type=id`, Version 1.3), führt den OIDC-/PKCE-Login durch den Cloudflare-Tunnel in die
+lokale Supabase-Auth aus und bestätigt die neue hashfreie lokale Supabase-Identität. Danach prüft
+er Passwort-Altidentität mit temporärer `.invalid`-Adresse, Übertragung von Workspace-/CRM-
+Referenzen, Entfernung des Alt-Auth-Kontos und MFA-Faktors, TOTP-Neueinrichtung, RLS-Lesezugriff
+auf Workspace und Lead sowie erneuten OIDC-Login bis zur AAL2-TOTP-Challenge. Ergebnis: PASS.
+Client und Keycloak-Nutzer, Supabase-Testkonten und Fixtures wurden im `finally`-Cleanup entfernt;
+der persistente synthetische Realm blieb bestehen. Ein anschließender read-only Zähler fand null
+temporäre Client-IDs mit `closeflow-supabase-local-` und null synthetische Nutzer mit `argon2id-`;
+die lokale Supabase-Auth-Health antwortete HTTP `200`. Client-Secret und synthetisches Passwort
+wurden nicht ausgegeben;
+das Secret wurde nur dem lokalen Test-Auth-Container übergeben. Weder Production-Auth noch
+Production-Daten wurden verändert. Das beweist den öffentlichen Testpfad, aber weiterhin kein
+dauerhaftes Hosting, keine Recovery-/Passkey-Übernahme oder Production-Cutover-/Rollback-Abnahme.
+Der unveränderte Standardlauf des gleichen Harness mit kurzlebigem loopback-only Keycloak-Realm
+bestand anschließend ebenfalls; auch dieser Lauf stellte die lokale Auth-Instanz wieder her und
+bereinigte seine temporären Testdaten.
+
+**Temporärer Supabase-Production-OIDC-Livecheck, 2026-12-14:** Nach ausdrücklicher Freigabe
+wurde der Keycloak-Provider in Supabase Production ausschließlich für einen synthetischen
+End-to-End-Test aktiviert. Der wiederholbare, opt-in geschützte Test
+`tests/public-production-keycloak-oidc.mjs` folgte dem HTTPS-OIDC-Redirect zum synthetischen
+Keycloak-Realm, meldete dort das Testkonto an, tauschte den Callback-Code per PKCE gegen eine
+Supabase-Session und bestätigte die Session mit `/auth/v1/user`. Das Ergebnis war PASS; die
+Supabase-Identität war `keycloak`, `encrypted_password` war NULL. Passwort, Client-Secret,
+Authorization-Code und Tokens wurden nicht protokolliert. Der Testkonto-Datensatz und seine
+Keycloak-Identität wurden anschließend aus Supabase Production gelöscht; eine gezielte
+read-only SQL-Nachprüfung ergab 0 Treffer. Der Provider wurde im Supabase-Dashboard gespeichert
+und nach erneutem Öffnen als **DISABLED** bestätigt. Der synthetische Keycloak-Nutzer und der
+temporäre OIDC-Client wurden im lokalen Realm gelöscht; eine erneute Client-Abfrage ergab keine
+Treffer. Der App-Feature-Flag blieb aus. Die Provider-Schalterstellung ist zurückgesetzt; die
+Supabase-Providermaske kann Client-ID, Realm-URL und das gespeicherte Secret weiterhin als
+deaktivierte Konfiguration enthalten. Es wurde kein bestehendes Konto migriert, kein produktiver
+Login umgestellt und keine Kundendaten gelesen oder verändert. Der Livecheck belegt nur den
+temporären Supabase-OIDC-/PKCE-Transport mit einer synthetischen Identität. Er belegt weder einen
+dauerhaft betriebenen Argon2id-IdP noch Argon2id-Hashes bestehender Produktionskonten, deren
+MFA-/Passkey-Reenrollment oder Cutover und Rollback. Punkt 1.3 bleibt daher offen.
+
+**Read-only Production-Migrationsinventar, 2026-12-14:** Aggregierte Auth-Metadaten zeigen genau
+ein Production-Konto, eine E-Mail-Identität, einen nichtleeren Passwort-Credential-Datensatz und
+einen verifizierten TOTP-Faktor. Es wurden weder Adresse, Passwort-Hash, Faktor-Secret noch
+Anwendungsinhalte ausgelesen. In `public` gibt es keine Foreign Keys auf `auth.users`; der
+Schemaabgleich fand 26 UUID-Spalten mit möglichen Nutzerreferenzen plus `profiles.id`. Count-only-
+Abfragen fanden Referenzen in sechs dieser Spalten (31 Zeilen) und genau ein `profiles`-Zeile
+(insgesamt 32 zu übertragende Verweise). Produktionsbezüge betreffen `activities`, `audit_logs`,
+`leads`, `tasks`, `workspace_members` und `workspaces`; Recovery-Codes bleiben an das alte
+Konto gebunden und müssen beim Löschen invalidiert werden. Weitere Production-Tabellen mit
+Nutzer-UUIDs (`ai_generations`, `companies`, `deals`, `meetings`, `notes`, `subscriptions` und
+`mfa_recovery_codes`) fehlen in beiden lokalen Supabase-Schemata; in Production sind die ersten
+sechs derzeit ohne Referenzzeilen. Der lokale Transfer-Test deckt diese sechs Tabellen daher
+noch nicht als synthetische Fixtures ab. Vor einer Migration müssen sie entweder in den Test-
+Fixture-/Transfervertrag aufgenommen oder nachgewiesen aus dem Produktpfad entfernt werden.
+Der Produktionsaccount wurde nicht verändert.
+
+**Lokaler Keycloak-Passwort-Reset, 2026-12-14:** Der neue opt-in Test
+`tests/local-keycloak-password-reset.mjs` richtet einen kurzlebigen Realm mit Argon2id ein,
+verlangt eine Reset-Mail über den öffentlichen „Forgot Password“-Pfad, fängt sie ausschließlich
+in der lokalen Mailpit-Instanz ab und führt den Einmal-Link bis zum Passwortwechsel aus. Das
+synthetische neue Passwort meldete anschließend über den OIDC Authorization-Code-Flow erfolgreich
+an; das alte Passwort wurde abgewiesen. Die Credential-Metadaten nach dem Reset bestätigten
+`algorithm=argon2`, `type=id`, Version `1.3`. Der Testclient lässt Direct Grants und Implicit Flow
+aus; Reset-Realm und exakte synthetische Mail wurden bereinigt, es wurde keine externe Nachricht
+versendet. `npm run test:local-keycloak-password-reset` ist als reproduzierbarer Einstieg registriert
+(vorher `CLOSEFLOW_LOCAL_KEYCLOAK_PASSWORD_RESET=1` setzen). Das schließt die lokale synthetische
+Recovery-Probe; die Test-Policy mit fünf Hash-Iterationen dient nur der Laufzeit und ist kein
+Production-Parameter. E-Mail-Zustellung, Wiederherstellung und Supportablauf des dauerhaften
+Production-IdP bleiben offen.
+### Checklistenpunkt 1.3 — kostenfreier Arbeitsmodus bis zur Verkaufschance (2026-12-14)
+
+Der Betreiber hat entschieden, bis zu einer konkreten Verkaufschance ohne neue Hostingkosten weiterzuarbeiten. In diesem Zeitraum sind lokale Docker-/Keycloak-/Mailpit-Tests mit synthetischen Konten sowie Code-, Schema-, Migrations- und Regressionstests zulässig. Der temporäre Cloudflare-Tunnel ist ausschließlich ein begrenzter Testpfad; der lokale Rechner ist kein dauerhaft verfügbarer Production-IdP. Es wird kein kostenpflichtiger Host angelegt, keine kostenpflichtige/überzugsfähige Free-Plan-Aktivierung bestätigt und kein reales Kundenkonto bzw. Production-Konto migriert.
+
+Vor Annahme echter Kundenkonten/-daten oder bezahltem Launch bleibt als Release-Gate ein dauerhafter EU-IdP mit benannter Betriebsverantwortung, Domain/TLS, Recovery-Mail, Backup-/Restore-Probe, Monitoring, Update-/Incident-Prozess und getesteter Rücknahme. Danach müssen die lokal bereits getesteten Registrierungs-, Recovery-, MFA-/Passkey-, Rollen-/RLS- und Referenztransferpfade in einer produktionsgleichen Umgebung erneut abgenommen werden; erst nach kontrolliertem Cutover und Nachweis der Argon2id-Hashes darf 1.3 geschlossen werden. Der Stand **2/182** in diesem historischen Abschnitt beschreibt den Fortschritt zum damaligen Zeitpunkt; Punkt **1.3 bleibt offen**. Die Entscheidung und Grenzen sind zusätzlich in [`argon2id-idp-hosting-decision.md`](argon2id-idp-hosting-decision.md) festgehalten.
+
+Kostenfreie Nachprüfung am 2026-12-14: `tests/argon2id-auth-mode.test.mjs` 2/2 und `tests/password-policy-contract.test.mjs` 2/2 bestanden. `npm run test:local-keycloak-password-reset` bestand end-to-end mit lokaler Mailpit-Zustellung, Argon2id v1.3, erfolgreichem neuen Passwort und abgewiesenem alten Passwort; keine externe Mail wurde versendet. `node tests/local-auth-argon2id-keycloak-oidc.mjs` bestand den synthetischen Kontenwechsel über lokalen Keycloak/OIDC, neue hashfreie Supabase-Identität, CRM-/Workspace-Referenzen, TOTP-Neueinrichtung, RLS-Zugriff und erneuten AAL2-Login. Production wurde von diesen Tests nicht angesprochen. Die lokalen Tests beweisen weiterhin nicht, dass die Production-Identität Argon2id nutzt oder dass ein dauerhafter IdP betrieben wird.
+
+Read-only Production-Schemacheck am 2026-12-14: `ai_generations`, `companies`, `deals`, `meetings`, `notes` und `subscriptions` existieren in Production, fehlen aber in den lokalen Schemata. Alle sechs enthalten `user_id` mit FK auf `auth.users(id) ON DELETE CASCADE`; die sechs Tabellen haben jeweils 0 Zeilen. Der vorherige Bericht „keine öffentlichen FKs“ war dadurch unvollständig und ist korrigiert. `tests/local-auth-argon2id-keycloak-oidc.mjs` bildet jetzt die bestätigten FK-/Cascade-Eigenschaften in einem zufällig benannten, isolierten lokalen Schema mit synthetischen Konten nach und prüft nach Transfer und Löschung des alten Auth-Kontos, dass die sechs Referenzzeilen mit der neuen UUID bestehen bleiben. Das ist ein belastbarer Semantiktest, aber keine exakte Kopie aller Tabellenrichtlinien oder ein Production-Cutover.
+
+Argon2id-Parameternachweis am 2026-12-14: Ein neuer reproduzierbarer Test startet einen kurzlebigen Keycloak-26.7.5-Container nur auf `127.0.0.1`, setzt `KC_SPI_PASSWORD_HASHING__ARGON2__TYPE=id`, Version `1.3`, `MEMORY=19456`, `ITERATIONS=2`, `PARALLELISM=1` und prüft die gespeicherten Credential-Metadaten. `npm run test:local-keycloak-argon2id-parameters` bestand; weder Passwort noch Hashwert wurden ausgegeben, Container und temporäre Bootstrap-Datei wurden entfernt. Der Keycloak-Dokumentationswert für Speicher ist 7168 KiB; deshalb ist die Provider-Konfiguration für den späteren EU-Host ein verpflichtendes Release-Gate. Die separate lokale OIDC-/Migrationsprobe belegt weiterhin den End-to-End-Pfad, verwendet aber den bestehenden Testcontainer mit Default-Parametern; eine kombinierte Hochparameter-Integration ist bei Einrichtung des permanenten Hosts erneut abzunehmen. OWASP-Mindestwerte und Keycloak-Provideroptionen: [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [Keycloak All Provider Config](https://www.keycloak.org/server/all-provider-config).
+
+Erweiterter Kontenmigrationsnachweis am 2026-12-14: Der vollständige synthetische E2E-Lauf wurde nach der Erweiterung erneut bestanden. Er setzt alte UUID-Referenzen in allen aktuell befüllten Production-Spalten (activities.user_id, audit_logs.actor_user_id, leads.user_id, tasks.user_id, workspace_members.user_id und workspaces.owner_id) sowie in `profiles.id` um; zusätzlich prüft er `leads.owner_id`/`created_by`, alle drei Tasks-Bezüge und die sechs isolierten FK/CASCADE-Fixtures. Nach Löschen des alten Auth-Kontos blieben die Daten mit der Ersatz-UUID bestehen; MFA-Neueinrichtung, RLS-Lesezugriff und Wiederholungslogin auf AAL2 bestanden. Das sind ausschließlich lokale synthetische Fixture-Daten.
+
+### Checklistenpunkt 1.4 — Schutz vor Brute-Force und Credential Stuffing (2026-12-15)
+
+Die Production-Auth-Konfiguration wurde im Supabase-Dashboard ausschließlich lesend geprüft. Unter **Authentication → Attack Protection** ist CAPTCHA eingeschaltet; der ausgewählte Anbieter ist hCaptcha und ein Secret ist gespeichert (der Secret-Wert wurde nicht offengelegt). Die dazugehörigen Production-Rate-Limits sind ebenfalls sichtbar: 30 Sign-up-/Sign-in-Anfragen pro IP in 5 Minuten, 150 Token-Refresh-Anfragen pro IP in 5 Minuten sowie 30 Token-Verifizierungen pro IP in 5 Minuten. Die hCaptcha-Oberfläche in CloseFlow blockiert Passwort-Login, Registrierung und Passwort-Reset ohne Sitekey/Token und reicht den einmaligen Token an Supabase Auth weiter; die Regression-Contracts dafür liegen in `tests/hcaptcha-auth-contract.test.mjs`.
+
+Lokaler synthetischer Negativtest gegen `127.0.0.1:54321`: Für eine vorhandene, eigens angelegte Testidentität mit falschem Passwort und eine zufällig nicht existierende Adresse kamen jeweils HTTP 400 und identische Antwortkörper zurück. Das Testkonto wurde im `finally`-Pfad über die lokale Admin-API gelöscht. Ein zusätzlicher Loopback-Burst mit 151 falschen Passwort-Token-Anfragen erhielt 151-mal HTTP 400 und keine HTTP-429-Antwort. Supabase dokumentiert ausdrücklich, dass der lokale CLI-Stack keine Rate-Limits ausführt; dieser Burst war daher erwartungsgemäß ohne Drosselung und ist kein gültiger Rate-Limit-Test ([Local development workflow](https://supabase.com/docs/guides/local-development/cli-workflows)).
+
+**Isolierter kostenfreier Auth-Laufzeittest:** `tests/local-auth-rate-limit.mjs` startet einen eigenen offiziellen Supabase-GoTrue-Container `v2.199.0` und einen frischen Postgres-17-Container mit zufälligen temporären Kennwörtern. Das Testnetz ist privat, der API-Port ausschließlich an `127.0.0.1` gebunden; es werden keine Production-Daten oder -Secrets verwendet. Mit `GOTRUE_RATE_LIMIT_TOKEN_REFRESH=150` und dem vertrauenswürdigen Testheader `X-Forwarded-For` erhielt dieselbe synthetische IP nach dem erlaubten Burst aus 30 falschen Passwortversuchen HTTP 429; mit einer zweiten synthetischen IP gab derselbe Endpunkt unabhängig HTTP 400 zurück. Damit sind Durchsetzung und IP-Bucket-Isolation getestet. Testcontainer und Docker-Netz wurden im Cleanup entfernt und das Fehlen zurückgelassener Testcontainer read-only bestätigt. Die im lokalen CLI-Stack nicht testbare Drosselung ist damit durch den isolierten GoTrue-Laufzeitnachweis ersetzt. Ein erneuter Lauf am 2026-12-15 konnte nicht starten: Docker verweigerte dem Prozess den Zugriff auf seine Named Pipe. Es wurden dabei keine Container angelegt; der zuvor erfolgreich dokumentierte Laufzeitnachweis bleibt bestehen.
+
+Die Regression-Contracts `hcaptcha-auth-contract`, `rate-limit-fail-closed`, `critical-rate-limit-coverage` und `api-auth-surface-contract` bestanden zusammen **8/8** mit `node --test --test-isolation=none`; der Testharness bestand `node --check`. Der synthetische, einmalige Production-Loginversuch ohne CAPTCHA-Token wurde anschließend aus dem lokalen Browser ausgeführt. Supabase antwortete **HTTP 400**, `error_code: captcha_failed`, Meldung „captcha protection: request disallowed (no captcha_token found)“. Das belegt die serverseitige Ablehnung ohne Token auf dem tatsächlich angesprochenen Production-Auth-Endpunkt. Es wurden ausschließlich `.invalid`-Adresse und synthetisches Passwort verwendet; es gab keinen Token, keine gültigen Zugangsdaten und keinen Production-Burst. Die Antwortinhalte wurden vom Betreiber manuell zurückgemeldet. Die nur für diesen Nachweis eingerichtete lokale Probe wurde nach Erhalt des Ergebnisses aus `src/proxy.ts` entfernt.
+
+„Prevent use of leaked passwords“ ist im Production-Dashboard **deaktiviert** und laut Dashboard nur im Supabase-Pro-Tarif oder höher verfügbar. Es wurde kein Tarifwechsel und keine kostenpflichtige Aktivierung vorgenommen, wie für kostenabhängige Tests/Erweiterungen vereinbart. Production-CAPTCHA und Rate-Limit-Konfiguration sind verifiziert; hCaptcha-Wiring, Account-Enumeration, GoTrue-429-Verhalten, Client-IP-Isolation und die serverseitige Ablehnung eines fehlenden CAPTCHA-Tokens sind durch synthetische Tests, Contracttests und den Production-Negativtest belegt. **Punkt 1.4 ist für den kostenfreien Produktumfang abgeschlossen.** Die optionale Prüfung geleakter Passwörter bleibt wegen der Supabase-Pro+-Tarifgrenze kostenabhängig zurückgestellt und ist keine aktivierte Kontrolle; vor einer Tarifänderung oder Aktivierung ist erneut über Kosten zu entscheiden. **Punkt 1.5 (separates Rate-Limiting-Checklistenelement) bleibt offen.** Supabase dokumentiert CAPTCHA für Login/Registrierung/Passwort-Reset und Auth-IP-Rate-Limits einschließlich 429-Verhalten: [CAPTCHA-Schutz](https://supabase.com/docs/guides/auth/auth-captcha), [Auth-Rate-Limits](https://supabase.com/docs/guides/auth/rate-limits), [Passwortschutz und Tarifgrenze](https://supabase.com/docs/guides/auth/password-security).
+### Checklistenpunkte 1.5 bis 1.16 — Zugriffszyklus und Rollen (2026-12-15)
+
+Die Auth-Laufzeitprobe mit synthetischen lokalen Konten bestätigte Refresh-Rotation, globale
+Abmeldung einer zweiten Sitzung, einmalige Recovery-Verwendung, Passwortwechsel, Ablehnung
+des alten Passworts und E-Mail-Bestätigung. Ein separater, kurzlebiger GoTrue-/Postgres-Lauf
+bestätigte die Ablehnung abgelaufener Recovery-Tokens sowie HTTP 429 und getrennte IP-Buckets
+am Recovery-Endpunkt. Es wurden keine externen E-Mails versendet. Production meldet öffentlich
+`mailer_autoconfirm=false` und `disable_signup=false`. Production-Zustellung, OTP-Frist und
+Rotationseinstellungen sind damit noch nicht vollständig abgenommen.
+
+Die Production-Migrationen `20261215051424` und `20261215054154` schränken Rechte interner
+Tabellen ein und verlangen für privilegierte Workspace-Zugriffe eine aktive AAL2-Sitzung.
+Der Katalog wurde nach Anwendung geprüft. Die lokale Rollen-, RLS- und Leak-Matrix bestand
+für 20 mandantenfähige Tabellen und 34 Fremdmandanten-Fixtures. Die lokale API-Matrix
+bestätigte den sofortigen Entzug einer Workspace-Mitgliedschaft für ein bereits angemeldetes
+Mitglied und das zugehörige Audit-Ereignis. Die privilegierte RLS-Matrix prüfte AAL1/AAL2,
+ungültige und widerrufene Sitzungen sowie Onboarding. Testdaten wurden bereinigt bzw.
+zurückgerollt. Siehe [Zugangszyklus](security-access-lifecycle.md) für Einzelstatus und Grenzen.
+
+Punkt 1.5 ist für Auth-Drosselung abgeschlossen; 1.11 und 1.12 sind für die geprüften
+Workspace-Pfade abgeschlossen. 1.6 bis 1.10 und 1.13 bis 1.16 bleiben mit den dort
+beschriebenen Nachweisen oder Betreiberentscheidungen teilweise offen. Kostenpflichtige
+Sitzungsgrenzen wurden nicht aktiviert. Die Migrationstabelle und die lokalen SQL-Dateien
+enthalten nun dieselben 60 Versionsnummern und Namen; sieben bereits angewendete ältere
+Migrationen wurden aus der gespeicherten Migrationshistorie als Quelldateien ergänzt.

@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   }
 
   const since = new Date(Date.now() - WINDOW_HOURS * 60 * 60 * 1000).toISOString();
-  const { data, error } = await createAdminClient()
+  const { data, error } = await createAdminClient("cron-alerts")
     .from("audit_logs")
     .select("event_type, created_at")
     .like("event_type", "error.%")

@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const admin = createAdminClient();
+  const admin = createAdminClient("cron-automations");
   const summary = { automations: 0, runs: 0, errors: 0 };
 
   const { data: automations, error } = await admin

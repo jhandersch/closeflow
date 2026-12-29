@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyStripeWebhook } from "@/lib/stripeWebhookSignature";
 
 const resolvePlanFromPrice = (
     priceId: string | null | undefined,
@@ -64,27 +65,19 @@ export async function POST(request: Request) {
 
     const stripe = new Stripe(stripeSecretKey, {});
 
-    const supabase = createClient(
-        supabaseUrl,
-        supabaseServiceRoleKey,
-        {
-            auth: {
-                persistSession: false,
-                autoRefreshToken: false,
-            },
-        },
-    );
+    const supabase = createAdminClient("billing");
 
     let event: Stripe.Event;
 
     try {
-        event = stripe.webhooks.constructEvent(
+        event = verifyStripeWebhook(
+            stripe,
             body,
             signature,
             webhookSecret,
         );
-    } catch (error) {
-        console.error("Stripe webhook signature error:", error);
+    } catch {
+        console.error("Stripe webhook signature verification failed.");
 
         return NextResponse.json(
             { error: "Invalid webhook signature" },

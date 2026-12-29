@@ -158,7 +158,7 @@ export async function recordAiUsageEvent(workspaceId: string, userId: string, fe
     let client = auditClient;
     if (!client) {
         const { createAdminClient } = await import("./supabase/admin");
-        client = createAdminClient();
+        client = createAdminClient("ai-usage");
     }
     const { error } = await client.from("audit_logs").insert({
         workspace_id: workspaceId,

@@ -1,4 +1,5 @@
 import { createAdminClient } from "../supabase/admin";
+import { getSuspendedAccountIds } from "../accountAccess";
 import { decryptJson, encryptJson, isEncryptionConfigured } from "./crypto";
 import {
   getGoogleAccessToken,
@@ -7,6 +8,7 @@ import {
 } from "./google";
 
 export type IntegrationProvider = "google" | "slack";
+type IntegrationStatus = { provider: IntegrationProvider; account_label: string | null; scopes: string[] };
 
 export async function saveIntegration(
   userId: string,
@@ -15,50 +17,38 @@ export async function saveIntegration(
   accountLabel: string | null,
   scopes: string[] = [],
 ) {
-  const { error } = await createAdminClient()
-    .from("user_integrations")
-    .upsert({
-      user_id: userId,
-      provider,
-      encrypted_credentials: encryptJson(credentials),
-      account_label: accountLabel,
-      scopes,
-      updated_at: new Date().toISOString(),
+  const { error } = await createAdminClient("integrations")
+    .rpc("save_user_integration", {
+      p_user: userId, p_provider: provider, p_credentials: encryptJson(credentials),
+      p_label: accountLabel, p_scopes: scopes,
     });
   if (error) throw new Error(error.message);
 }
 
-export async function loadIntegration<T>(userId: string, provider: IntegrationProvider) {
-  const { data, error } = await createAdminClient()
-    .from("user_integrations")
-    .select("encrypted_credentials, account_label, scopes")
-    .eq("user_id", userId)
-    .eq("provider", provider)
+export async function loadIntegration<T>(userId: string, provider: IntegrationProvider, forRevocation = false) {
+  const { data, error } = await createAdminClient("integrations")
+    .rpc("read_user_integration", { p_user: userId, p_provider: provider, p_for_revocation: forRevocation })
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
+  const row = data as Omit<IntegrationStatus, "provider"> & { encrypted_credentials: string };
   return {
-    credentials: decryptJson<T>(data.encrypted_credentials),
-    accountLabel: data.account_label as string | null,
-    scopes: (data.scopes ?? []) as string[],
+    credentials: decryptJson<T>(row.encrypted_credentials),
+    accountLabel: row.account_label,
+    scopes: row.scopes ?? [],
   };
 }
 
 export async function loadIntegrationStatus(userId: string) {
-  const { data, error } = await createAdminClient()
-    .from("user_integrations")
-    .select("provider, account_label, scopes")
-    .eq("user_id", userId);
+  const { data, error } = await createAdminClient("integrations")
+    .rpc("list_user_integrations", { p_user: userId });
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []) as IntegrationStatus[];
 }
 
 export async function deleteIntegration(userId: string, provider: IntegrationProvider) {
-  const { error } = await createAdminClient()
-    .from("user_integrations")
-    .delete()
-    .eq("user_id", userId)
-    .eq("provider", provider);
+  const { error } = await createAdminClient("integrations")
+    .rpc("delete_user_integration", { p_user: userId, p_provider: provider });
   if (error) throw new Error(error.message);
 }
 
@@ -66,6 +56,7 @@ export async function deleteIntegration(userId: string, provider: IntegrationPro
 export async function getGoogleAccessForUser(userId: string, scope: string) {
   const config = getGoogleConfig();
   if (!config || !isEncryptionConfigured()) return null;
+  if ((await getSuspendedAccountIds(createAdminClient("account-status"), [userId])).has(userId)) return null;
   const integration = await loadIntegration<GoogleCredentials>(userId, "google");
   if (!integration || !integration.credentials.scopes.includes(scope)) return null;
   return getGoogleAccessToken(integration.credentials, config);

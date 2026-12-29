@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only Stripe webhook integration test (signed with a local test secret).
 // Server must run with STRIPE_WEBHOOK_SECRET=whsec_local_test, STRIPE_PRO_PRICE_ID=price_local_pro,
 // STRIPE_BUSINESS_PRICE_ID=price_local_business. Never contacts Stripe.
@@ -21,7 +22,7 @@ const userIds = [];
 const makeWs = async (tag) => {
   const u = await admin.auth.admin.createUser({ email: `closeflow-local-${tag}-${randomUUID()}@example.invalid`, password: `Cf_${randomUUID()}_R8!`, email_confirm: true });
   assert.ifError(u.error); userIds.push(u.data.user.id);
-  const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: u.data.user.id, plan: "free" }).select("id").single();
+  const ws = await localFixtures.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: u.data.user.id, plan: "free" }).select("id").single();
   assert.ifError(ws.error);
   return ws.data.id;
 };
@@ -34,7 +35,7 @@ const post = (event, { sign = true, secret = SECRET, header } = {}) => {
 };
 const evt = (type, object) => ({ id: `evt_${randomUUID()}`, object: "event", api_version: "2025-01-01", created: Math.floor(Date.now() / 1000), type, data: { object }, livemode: false });
 const sub = (id, customer, price, extra = {}) => ({ id, object: "subscription", customer, status: "active", items: { object: "list", data: [{ price: { id: price }, current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30 }] }, ...extra });
-const row = async (ws) => (await admin.from("subscriptions").select("*").eq("workspace_id", ws)).data || [];
+const row = async (ws) => (await localFixtures.from("subscriptions").select("*").eq("workspace_id", ws)).data || [];
 
 try {
   const A = await makeWs("stripeA");
@@ -96,9 +97,9 @@ try {
   });
 
   await check("checkout.session.completed without workspace_id metadata writes nothing", async () => {
-    const before = (await admin.from("subscriptions").select("id")).data.length;
+    const before = (await localFixtures.from("subscriptions").select("id")).data.length;
     assert.equal((await post(evt("checkout.session.completed", { id: "cs_5", object: "checkout.session", customer: "cus_x", subscription: "sub_x", metadata: {} }))).status, 200);
-    assert.equal((await admin.from("subscriptions").select("id")).data.length, before);
+    assert.equal((await localFixtures.from("subscriptions").select("id")).data.length, before);
   });
   await check("billing semantics: scheduled cancel keeps paid plan until period end; expired/unknown status falls to free", async () => {
     const C = await makeWs("stripeC");

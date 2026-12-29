@@ -3,8 +3,37 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 
 import { decryptJson, encryptJson, signOAuthState, verifyOAuthState } from "../src/lib/integrations/crypto.ts";
-import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, listGoogleCalendarEvents, mapGoogleEvent, sendGmail } from "../src/lib/integrations/google.ts";
+import { buildGoogleAuthUrl, buildRawEmail, createGoogleCalendarEvent, listGoogleCalendarEvents, mapGoogleEvent, revokeGoogleToken, sendGmail } from "../src/lib/integrations/google.ts";
+import { cleanSuspendedIntegrations } from "../src/lib/integrations/accountCleanup.ts";
 const key = randomBytes(32).toString("base64");
+
+test("revocation requires a successful provider response", async () => {
+  await revokeGoogleToken("synthetic", async (_url, init) => {
+    assert.equal(init.method, "POST");
+    assert.equal(init.body.get("token"), "synthetic");
+    return { ok: true, status: 200 };
+  });
+  await assert.rejects(revokeGoogleToken("synthetic", async () => ({ ok: false, status: 503 })));
+  await assert.rejects(revokeGoogleToken("synthetic", async () => { throw new Error("offline"); }));
+});
+
+test("suspended integration cleanup retains unconfirmed and unsupported grants", async () => {
+  const calls = [];
+  const deps = {
+    list: async () => [{ provider: "google" }],
+    revokeGoogle: async () => { calls.push("revoke"); },
+    finish: async provider => { calls.push(`finish:${provider}`); },
+  };
+  assert.equal(await cleanSuspendedIntegrations(deps), "complete");
+  assert.deepEqual(calls, ["revoke", "finish:google"]);
+  calls.length = 0;
+  assert.equal(await cleanSuspendedIntegrations({ ...deps, revokeGoogle: async () => { throw new Error("offline"); } }), "pending");
+  assert.deepEqual(calls, []);
+  assert.equal(await cleanSuspendedIntegrations({ ...deps, list: async () => [{ provider: "slack" }] }), "pending");
+  assert.equal(await cleanSuspendedIntegrations({ ...deps, list: async () => { throw new Error("offline"); } }), "pending");
+  assert.equal(await cleanSuspendedIntegrations({ ...deps, finish: async () => { throw new Error("offline"); } }), "pending");
+  assert.equal(await cleanSuspendedIntegrations({ ...deps, list: async () => [] }), "complete");
+});
 
 test("encryption round-trips and rejects tampering or wrong keys", () => {
   const payload = encryptJson({ refreshToken: "secret" }, key);

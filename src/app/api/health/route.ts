@@ -20,7 +20,7 @@ const REQUIRED_ENV = [
 ];
 async function checkDatabase() {
     try {
-        const admin = createAdminClient();
+        const admin = createAdminClient("health");
         const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error(translateText("timeout"))), 4000));
         const query = admin.from("workspaces").select("id", { head: true, count: "exact" }).limit(1);
         const result = await Promise.race([query, timeout]);

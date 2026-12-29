@@ -16,11 +16,13 @@ param(
     [Parameter(Mandatory)][string]$BackupDir,
     [string]$DbPort = '5432',
     [string]$PrivilegesFile,
+    [string]$DbRootCertificate,
     [switch]$GrantsOnly,
     [switch]$ShowPassword
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'closeflow-db-tls.ps1')
 $productionRef = 'itqzelpofshmzeajvmma'
 $publicFile = Join-Path $BackupDir 'public.sql'
 $authFile = Join-Path $BackupDir 'auth-data.sql'
@@ -39,7 +41,9 @@ $answer = Read-Host "Das ueberschreibt public im Projekt '$ref'. Zur Bestaetigun
 if ($answer -ne $ref) { throw 'Bestaetigung stimmt nicht. Abbruch, nichts veraendert.' }
 
 $env:PGHOST = $DbHost; $env:PGPORT = $DbPort; $env:PGUSER = $DbUser
-$env:PGDATABASE = 'postgres'; $env:PGSSLMODE = 'require'
+$tlsMount = Set-CloseFlowDatabaseTls -DatabaseHost $DbHost -RootCertificate $DbRootCertificate
+$tlsMountArgument = if ($tlsMount) { '--mount "' + $tlsMount + '"' } else { '' }
+$env:PGDATABASE = 'postgres'
 $secure = $null
 if ($ShowPassword) {
     $plain = Read-Host 'Datenbankpasswort des TESTprojekts (sichtbar)'
@@ -50,8 +54,9 @@ if ($ShowPassword) {
 $env:PGPASSWORD = $plain.Trim()
 $plain = $null
 
-$envArgs = @('-e', 'PGHOST', '-e', 'PGPORT', '-e', 'PGUSER', '-e', 'PGDATABASE', '-e', 'PGPASSWORD', '-e', 'PGSSLMODE')
-$dockerBase = 'docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE postgres:17'
+$envArgs = @('-e', 'PGHOST', '-e', 'PGPORT', '-e', 'PGUSER', '-e', 'PGDATABASE', '-e', 'PGPASSWORD', '-e', 'PGSSLMODE', '-e', 'PGSSLROOTCERT')
+if ($tlsMount) { $envArgs += @('--mount', $tlsMount) }
+$dockerBase = "docker run --rm -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGSSLROOTCERT $tlsMountArgument postgres:17"
 $tmp = Join-Path $env:TEMP "cf-fresh-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
@@ -84,7 +89,7 @@ function Compare-Counts($Expected, [string]$Label) {
 
 function Invoke-Restore([string[]]$Files) {
     $parts = ($Files | ForEach-Object { "type ""$_""" }) -join ' & '
-    cmd /c "($parts) | docker run --rm -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE postgres:17 psql -v ON_ERROR_STOP=1 --single-transaction -q -o NUL"
+    cmd /c "($parts) | docker run --rm -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE -e PGSSLROOTCERT $tlsMountArgument postgres:17 psql -v ON_ERROR_STOP=1 --single-transaction -q -o NUL"
     return $LASTEXITCODE
 }
 

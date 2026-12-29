@@ -10,9 +10,12 @@ import {
 } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { LogoMark } from "@/components/Logo";
+import { createSessionIdleMonitor } from "@/lib/sessionIdleMonitor";
+import { createSessionActivityReporter } from "@/lib/sessionActivityReporter";
+import { listenForSessionActivity } from "@/lib/sessionActivityEvents";
 
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const SESSION_ACTIVITY_THROTTLE_MS = 60 * 1000;
+const SESSION_ACTIVITY_REPORT_INTERVAL_MS = 60 * 1000;
 
 export default function AuthGuard({
   children,
@@ -58,43 +61,76 @@ export default function AuthGuard({
           return;
         }
 
-        let idleTimer: ReturnType<typeof setTimeout> | null = null;
-        let lastActivityAt = Date.now();
+        if (!mounted) return;
         let signingOut = false;
 
         const signOutAfterInactivity = async () => {
           if (signingOut) return;
           signingOut = true;
-          await supabase.auth.signOut({ scope: "local" });
-          router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+          setLoading(true);
+          try {
+            const { error } = await supabase.auth.signOut({ scope: "local" });
+            if (error) console.warn("Local session sign-out failed.");
+          } catch {
+            console.warn("Local session sign-out failed.");
+          } finally {
+            router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+          }
         };
 
-        const resetIdleTimer = () => {
-          const now = Date.now();
-          if (now - lastActivityAt < SESSION_ACTIVITY_THROTTLE_MS) return;
-          lastActivityAt = now;
-          if (idleTimer) clearTimeout(idleTimer);
-          idleTimer = setTimeout(() => {
-            void signOutAfterInactivity();
-          }, SESSION_IDLE_TIMEOUT_MS);
-        };
+        const reporter = createSessionActivityReporter({
+          now: Date.now,
+          intervalMs: SESSION_ACTIVITY_REPORT_INTERVAL_MS,
+          send: async () => {
+            const { data, error } = await supabase.rpc("touch_active_auth_session");
+            if (error?.code === "PT403") return "expired";
+            if (error) return "unavailable";
+            return data === true ? "active" : "expired";
+          },
+        });
+        const initialActivity = await reporter.report();
+        if (!mounted) return;
+        if (initialActivity === "expired") {
+          await signOutAfterInactivity();
+          return;
+        }
 
-        idleTimer = setTimeout(() => {
-          void signOutAfterInactivity();
-        }, SESSION_IDLE_TIMEOUT_MS);
-        window.addEventListener("pointerdown", resetIdleTimer);
-        window.addEventListener("keydown", resetIdleTimer);
-        window.addEventListener("touchstart", resetIdleTimer);
+        const idle = createSessionIdleMonitor({
+          timeoutMs: SESSION_IDLE_TIMEOUT_MS,
+          now: Date.now,
+          schedule: (delay, callback) => {
+            const timer = setTimeout(callback, delay);
+            return () => clearTimeout(timer);
+          },
+          onTimeout: () => { void signOutAfterInactivity(); },
+        });
+        const onVisible = () => {
+          if (document.visibilityState === "visible") idle.check();
+        };
+        let lastReportCheckAt = Number.NEGATIVE_INFINITY;
+        const onActivity = () => {
+          idle.activity();
+          if (signingOut) return;
+          const time = Date.now();
+          if (time >= lastReportCheckAt && time - lastReportCheckAt < 1000) return;
+          lastReportCheckAt = time;
+          void reporter.report().then(result => {
+            if (mounted && result === "expired") void signOutAfterInactivity();
+          });
+        };
+        const stopListening = listenForSessionActivity(window, onActivity);
+        window.addEventListener("pageshow", idle.check);
+        document.addEventListener("visibilitychange", onVisible);
 
         if (mounted) {
           setLoading(false);
         }
 
         cleanupIdle = () => {
-          if (idleTimer) clearTimeout(idleTimer);
-          window.removeEventListener("pointerdown", resetIdleTimer);
-          window.removeEventListener("keydown", resetIdleTimer);
-          window.removeEventListener("touchstart", resetIdleTimer);
+          idle.dispose();
+          stopListening();
+          window.removeEventListener("pageshow", idle.check);
+          document.removeEventListener("visibilitychange", onVisible);
         };
       } catch (error) {
         console.error("AUTH GUARD ERROR:", error);

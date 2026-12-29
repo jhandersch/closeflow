@@ -1,6 +1,6 @@
 import { translateText } from "@/lib/i18n";
 import type { Metadata } from "next";
-import { Manrope, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { AppPreferencesProvider, LocalizedContent } from "@/components/AppPreferencesProvider";
 import ToastProvider from "@/components/ToastProvider";
@@ -8,14 +8,18 @@ import AppDialogProvider from "@/components/AppDialogProvider";
 import CookieNotice from "@/components/CookieNotice";
 import "./globals.css";
 
-const geistSans = Manrope({
+const manrope = localFont({
+  src: "./fonts/Manrope.ttf",
+  weight: "200 800",
+  display: "swap",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
 });
 
-const geistMono = Space_Grotesk({
+const spaceGrotesk = localFont({
+  src: "./fonts/SpaceGrotesk.ttf",
+  weight: "300 700",
+  display: "swap",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -32,7 +36,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${spaceGrotesk.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only AAL1/AAL2 integration tests for privileged read routes.
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY,
 // LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL. Refuses non-loopback targets and only
@@ -146,15 +147,14 @@ const get = (path, token, workspaceId, session) => {
 
 try {
   const owner = await makeOwner();
-  const { data: workspace, error: workspaceError } = await admin
-    .from("workspaces")
+  const { data: workspace, error: workspaceError } = await localFixtures.from("workspaces")
     .insert({ name: `LOCAL-MFA-${fixtureId}`, owner_id: owner.userId, plan: "free" })
     .select("id")
     .single();
   assert.ifError(workspaceError);
   createdWorkspaceId = workspace.id;
 
-  const { error: memberError } = await admin.from("workspace_members").insert({
+  const { error: memberError } = await localFixtures.from("workspace_members").insert({
     workspace_id: workspace.id,
     user_id: owner.userId,
     role: "owner",
@@ -183,7 +183,7 @@ try {
   }
 } finally {
   if (createdWorkspaceId) {
-    const { error } = await admin.from("workspaces").delete().eq("id", createdWorkspaceId);
+    const { error } = await localFixtures.from("workspaces").delete().eq("id", createdWorkspaceId);
     if (error) {
       failures += 1;
       console.error("FAIL cleanup synthetic workspace");

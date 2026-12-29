@@ -4,6 +4,7 @@ import {
   createFeedbackToken,
   FEEDBACK_TOKEN_TTL_MS,
   verifyFeedbackToken,
+  isFeedbackSigningConfigured,
 } from "../src/lib/feedbackToken.ts";
 
 test("feedback tokens bind a public link to exactly one workspace", () => {
@@ -50,4 +51,20 @@ test("feedback tokens bind a public link to exactly one workspace", () => {
     ),
     false,
   );
+});
+
+test("default feedback signing requires its own configured secret", () => {
+  const previous = process.env.FEEDBACK_SIGNING_SECRET;
+  try {
+    delete process.env.FEEDBACK_SIGNING_SECRET;
+    assert.equal(isFeedbackSigningConfigured(), false);
+    assert.throws(() => createFeedbackToken("workspace"), /not configured/);
+    process.env.FEEDBACK_SIGNING_SECRET = "local-test-signing-secret-with-32-characters";
+    assert.equal(isFeedbackSigningConfigured(), true);
+    const token = createFeedbackToken("workspace");
+    assert.equal(verifyFeedbackToken("workspace", token), true);
+  } finally {
+    if (previous === undefined) delete process.env.FEEDBACK_SIGNING_SECRET;
+    else process.env.FEEDBACK_SIGNING_SECRET = previous;
+  }
 });

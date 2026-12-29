@@ -53,6 +53,19 @@ Alte Schlüssel immer widerrufen, nicht nur ersetzen. Secrets nie in Chat, Ticke
 - Ursache dauerhaft beheben, Test ergänzen, der das Problem künftig fängt.
 - Diesen Plan bei Bedarf anpassen.
 
+## Beweissicherung
+
+1. Vor Änderungen Zeitpunkt in UTC, betroffene Systeme, verfügbare Logquellen und die handelnde Person im Vorfallbericht festhalten.
+2. Relevante Originalprotokolle mit dem kleinsten nötigen Zeitraum exportieren. Zugriff auf den verschlüsselten Ablageort beschränken. Keine Tokens, Passwörter oder personenbezogenen Inhalte in öffentliche Tickets kopieren.
+3. Für jede Exportdatei eine SHA-256-Prüfsumme erstellen. Dateiname, Zeitpunkt, Quelle, Prüfsumme und Übergaben im Bericht dokumentieren. Originale erhalten und Auswertungen an Kopien durchführen.
+4. Bei einer Weitergabe Empfänger und Zweck festhalten. Aufbewahrung und Löschung mit der verantwortlichen Person abstimmen.
+
+## Kommunikation und Verantwortung
+
+Der Betreiber koordiniert Einstufung, Eindämmung und Freigabe. Eine Vertretung und erreichbare Dienstleisterkontakte sind vor dem Kundenbetrieb einzutragen. Bei möglicher Datenschutzverletzung Zeitpunkt der Kenntnisnahme, Art und Umfang, betroffene Personen, mögliche Folgen und Schutzmaßnahmen erfassen. Der Verantwortliche bewertet die Meldepflicht und dokumentiert die Entscheidung. Externe Mitteilungen werden vor dem Versand freigegeben.
+
+Eine Mitteilung enthält den bekannten Sachstand, betroffene Funktionen, bereits ergriffene Maßnahmen, nächste Schritte und einen Kontakt. Unbestätigte Ursachen bleiben als solche gekennzeichnet. Die Wiederherstellung folgt `disaster-recovery.md`. Nach Abschluss werden Zeitlinie, Entscheidungen, verbleibende Risiken und Folgemaßnahmen erfasst.
+
 ## Kontakte und Zugänge (vom Betreiber zu pflegen)
 
 - 2FA aktiv bei: GitHub, Vercel, Supabase, Azure, Resend, Stripe, Google Cloud.

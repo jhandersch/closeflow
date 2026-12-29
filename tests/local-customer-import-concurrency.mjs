@@ -1,3 +1,4 @@
+import { localFixtures } from "./local-fixtures.mjs";
 // Local-only customer import concurrency / limits tests.
 // Required env: LOCAL_SUPABASE_URL, LOCAL_SUPABASE_SERVICE_KEY, LOCAL_SUPABASE_PUBLIC_KEY, BASE_URL.
 // Refuses non-loopback targets. Never reads .env.local.
@@ -29,9 +30,9 @@ const makeTenant = async (tag) => {
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   assert.ifError(error);
   userIds.push(data.user.id);
-  const ws = await admin.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: data.user.id, plan: "free" }).select("id").single();
+  const ws = await localFixtures.from("workspaces").insert({ name: `LOCAL-${tag}`, owner_id: data.user.id, plan: "free" }).select("id").single();
   assert.ifError(ws.error);
-  assert.ifError((await admin.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: data.user.id, role: "owner" })).error);
+  assert.ifError((await localFixtures.from("workspace_members").insert({ workspace_id: ws.data.id, user_id: data.user.id, role: "owner" })).error);
   const client = createClient(LOCAL_SUPABASE_URL, LOCAL_SUPABASE_PUBLIC_KEY, authOpts);
   const { data: s, error: e2 } = await client.auth.signInWithPassword({ email, password });
   assert.ifError(e2);
@@ -46,9 +47,9 @@ const call = (t, path, body) =>
 const csvOf = (prefix, n) =>
   ["contact,company,revenue", ...Array.from({ length: n }, (_, i) => `${prefix}${i},Co ${prefix}${i},10`)].join("\r\n");
 const stats = async (t) => {
-  const leads = await admin.from("leads").select("id,status").eq("workspace_id", t.workspaceId);
-  const custs = await admin.from("customers").select("id,lead_id").eq("workspace_id", t.workspaceId);
-  const acts = await admin.from("activities").select("id,lead_id,type").eq("workspace_id", t.workspaceId);
+  const leads = await localFixtures.from("leads").select("id,status").eq("workspace_id", t.workspaceId);
+  const custs = await localFixtures.from("customers").select("id,lead_id").eq("workspace_id", t.workspaceId);
+  const acts = await localFixtures.from("activities").select("id,lead_id,type").eq("workspace_id", t.workspaceId);
   assert.ifError(leads.error); assert.ifError(custs.error); assert.ifError(acts.error);
   const leadIds = new Set(leads.data.map((l) => l.id));
   const created = acts.data.filter((a) => a.type === "created");
@@ -81,7 +82,7 @@ try {
     const rows = Array.from({ length: 50 }, (_, i) => ({
       workspace_id: B.workspaceId, user_id: B.userId, name: `Act${i}`, company: `ActCo${i}`, status: "new", value: 1,
     }));
-    assert.ifError((await admin.from("leads").insert(rows)).error);
+    assert.ifError((await localFixtures.from("leads").insert(rows)).error);
     const r = await call(B, "/api/customers/import", { csv: csvOf("K", 5) });
     const j = await r.json();
     assert.equal(r.status, 200, JSON.stringify(j));
